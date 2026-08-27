@@ -8,22 +8,26 @@ const rl = readline.createInterface({
 let produtos = [];
 
 //menu
-function menu(){
-    console.log("1- Cadastrar produto")
-    console.log("2- Pesquisar")
-    console.log("3- Sair")
+function menu() {
+    console.log("1- Cadastrar produto");
+    console.log("2- Pesquisar");
+    console.log("3- Sair");
+
     rl.question("Escolha uma opção: ", opcao => {
+        opcao = opcao.trim();
+
+        if (opcao === "1") {
+            cadastrarProduto();
+        } else if (opcao === "2") {
+            pesquisaId();
+        } else if (opcao === "3") {
+            console.log("sair");
+        } else {
+            console.log("opcao invalida");
+        }
     });
-    if (opcao==="1"){
-        cadastrarProduto
-    }
-    else if(opcao==="2"){
-        pesquisaId
-    }
-    else{
-        console.log("sair")
-    }
 }
+
 menu()
 
 //verificar id exitente
@@ -36,7 +40,7 @@ function verificarId(id) {
 }
 
 function cadastrarProduto() {
-    rl.question("Digite o nome do produto: ", (nome) => {
+    rl.question("Digite o nome do produto: ", nome => {
         rl.question("Informe o ID do produto: ", (id) => {
 
             let produtoExistente = verificarId(id);
@@ -45,8 +49,8 @@ function cadastrarProduto() {
                 console.log("ID já existe");
                 cadastrarProduto()
             } else {
-
-                rl.question("Informe o preço do produto: ", (preco) => {
+                
+                rl.question("Informe o preço do produto: ", preco => {
                     rl.question("Informe o estoque do produto: ", (estoque) => {
 
                         let produto = {
@@ -56,27 +60,30 @@ function cadastrarProduto() {
                             estoque: Number(estoque)
                         };
 
-                        if (nome !== "" && id > 0 && preco > 0 && estoque >= 0) {
+                        if (nome !== "" && produto.id > 0 && produto.preco > 0 && produto.estoque >= 0) {
                             console.log("Produto válido");
 
-                            produtos.push(produto);
+                            produtos.push(produto)
 
-                            console.log(produtos);
+                            console.log(produtos)
 
+                            //continuar cadastro
                             rl.question("Quer cadastrar outro produto (sim/nao): ", (resposta) => {
+                                resposta=resposta.trim().toLocaleLowerCase()
 
                                 if (resposta === "sim") {
-                                    console.log("Vamos cadastrar outro");
+                                    console.log("Vamos cadastrar outro")
                                     cadastrarProduto();
                                 } else {
-                                    console.log("Fim de cadastro");
-                                    rl.close();
+                                    console.log("Fim de cadastro")
+                                    menu()
+                                    
                                 }
 
-                            });
+                            })
 
                         } else {
-                            console.log("Dados inválidos");
+                            console.log("Dados inválidos")
                         }
 
                     });
@@ -88,22 +95,23 @@ function cadastrarProduto() {
     });
 }
 
-cadastrarProduto()
+
 
 //pesquisa por id
 function pesquisaId() {
     rl.question("Digite o ID que deseja procurar: ", (id) => {
 
         let produtoExistente = produtos.find((produto) => {
-            return produto.id === Number(id);
+            return produto.id === Number(id)
             
         })
         if(produtoExistente){
             console.log("o ID já existe",produtoExistente)
+            menu()
         }else{
             console.log("Produto nao existe")
+            menu()
         }
 
     })
 }
-pesquisaId()
