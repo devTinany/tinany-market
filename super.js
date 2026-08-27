@@ -1,42 +1,72 @@
-const readline= require("readline")
-const rl=readline.createInterface({
-    input:process.stdin,
-    output:process.stdout
-    
-})
- rl.question("qual é o seu nome:" , nome =>{
-    console.log(nome)
-    rl.close()
+const readline = require("readline");
 
- })
+const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+});
 
-let produtos=[]
+let produtos = [];
 
-rl.question("Digite o nome do produto: ", (nome) => {
-
-    rl.question("Informe o ID do produto: ", (id) => {
-        
-        rl.question("Informe o preço do produto: ", (preco) => {
-            rl.question("informe o estoque do produto:", estoque=>{
-                    let produto = {
-                        nome: nome,
-                        id: Number(id),
-                        preco: Number (preco),
-                        estoque: Number (estoque)
-                    };
-                    if (nome !== "" && id > 0  && preco > 0 && estoque >=0 ){
-                        console.log("nome valido");
-                         produtos.push(produto)
-                    } else {
-                        console.log("dados invalidos")
-                    }
-                   
-                   
-                    console.log(produtos)
-            })
-
-        });
-
+//verificar id exitente
+function verificarId(id) {
+    let produtoExistente = produtos.find((produto) => {
+        return produto.id === Number(id);
     });
 
-});
+    return produtoExistente;
+}
+
+function cadastrarProduto() {
+    rl.question("Digite o nome do produto: ", (nome) => {
+        rl.question("Informe o ID do produto: ", (id) => {
+
+            let produtoExistente = verificarId(id);
+
+            if (produtoExistente) {
+                console.log("ID já existe");
+                cadastrarProduto()
+            } else {
+
+                rl.question("Informe o preço do produto: ", (preco) => {
+                    rl.question("Informe o estoque do produto: ", (estoque) => {
+
+                        let produto = {
+                            nome: nome,
+                            id: Number(id),
+                            preco: Number(preco),
+                            estoque: Number(estoque)
+                        };
+
+                        if (nome !== "" && id > 0 && preco > 0 && estoque >= 0) {
+                            console.log("Produto válido");
+
+                            produtos.push(produto);
+
+                            console.log(produtos);
+
+                            rl.question("Quer cadastrar outro produto (sim/nao): ", (resposta) => {
+
+                                if (resposta === "sim") {
+                                    console.log("Vamos cadastrar outro");
+                                    cadastrarProduto();
+                                } else {
+                                    console.log("Fim de cadastro");
+                                    rl.close();
+                                }
+
+                            });
+
+                        } else {
+                            console.log("Dados inválidos");
+                        }
+
+                    });
+                });
+
+            }
+
+        });
+    });
+}
+
+cadastrarProduto();
