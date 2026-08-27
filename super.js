@@ -20,11 +20,18 @@ rl.question("Digite o nome do produto: ", (nome) => {
             rl.question("informe o estoque do produto:", estoque=>{
                     let produto = {
                         nome: nome,
-                        id: id,
-                        preco: preco,
-                        estoque: estoque
+                        id: Number(id),
+                        preco: Number (preco),
+                        estoque: Number (estoque)
                     };
-                    produtos.push(produto)
+                    if (nome !== "" && id > 0  && preco > 0 && estoque >=0 ){
+                        console.log("nome valido");
+                         produtos.push(produto)
+                    } else {
+                        console.log("dados invalidos")
+                    }
+                   
+                   
                     console.log(produtos)
             })
 
