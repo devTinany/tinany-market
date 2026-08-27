@@ -7,6 +7,25 @@ const rl = readline.createInterface({
 
 let produtos = [];
 
+//menu
+function menu(){
+    console.log("1- Cadastrar produto")
+    console.log("2- Pesquisar")
+    console.log("3- Sair")
+    rl.question("Escolha uma opção: ", opcao => {
+    });
+    if (opcao==="1"){
+        cadastrarProduto
+    }
+    else if(opcao==="2"){
+        pesquisaId
+    }
+    else{
+        console.log("sair")
+    }
+}
+menu()
+
 //verificar id exitente
 function verificarId(id) {
     let produtoExistente = produtos.find((produto) => {
@@ -69,7 +88,7 @@ function cadastrarProduto() {
     });
 }
 
-cadastrarProduto();
+cadastrarProduto()
 
 //pesquisa por id
 function pesquisaId() {
@@ -87,3 +106,4 @@ function pesquisaId() {
 
     })
 }
+pesquisaId()
