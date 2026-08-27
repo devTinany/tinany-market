@@ -70,3 +70,20 @@ function cadastrarProduto() {
 }
 
 cadastrarProduto();
+
+//pesquisa por id
+function pesquisaId() {
+    rl.question("Digite o ID que deseja procurar: ", (id) => {
+
+        let produtoExistente = produtos.find((produto) => {
+            return produto.id === Number(id);
+            
+        })
+        if(produtoExistente){
+            console.log("o ID já existe",produtoExistente)
+        }else{
+            console.log("Produto nao existe")
+        }
+
+    })
+}
