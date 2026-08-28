@@ -12,6 +12,7 @@ function menu() {
     console.log("1- Cadastrar produto");
     console.log("2- Pesquisar");
     console.log("3- Sair");
+   
 
     rl.question("Escolha uma opção: ", opcao => {
         opcao = opcao.trim();
@@ -22,8 +23,10 @@ function menu() {
             pesquisaId();
         } else if (opcao === "3") {
             console.log("sair");
+             rl.close()
         } else {
             console.log("opcao invalida");
+            menu()
         }
     });
 }
@@ -46,7 +49,7 @@ function cadastrarProduto() {
             let produtoExistente = verificarId(id);
 
             if (produtoExistente) {
-                console.log("ID já existe");
+                console.log("Produto encontrado");
                 cadastrarProduto()
             } else {
                 
@@ -69,6 +72,7 @@ function cadastrarProduto() {
 
                             //continuar cadastro
                             rl.question("Quer cadastrar outro produto (sim/nao): ", (resposta) => {
+
                                 resposta=resposta.trim().toLocaleLowerCase()
 
                                 if (resposta === "sim") {
@@ -101,17 +105,40 @@ function cadastrarProduto() {
 function pesquisaId() {
     rl.question("Digite o ID que deseja procurar: ", (id) => {
 
-        let produtoExistente = produtos.find((produto) => {
-            return produto.id === Number(id)
-            
-        })
-        if(produtoExistente){
-            console.log("o ID já existe",produtoExistente)
-            menu()
-        }else{
-            console.log("Produto nao existe")
-            menu()
-        }
+        let idNumero = Number(id);
 
+        //verificar se é um numero valido
+        if (Number.isNaN(idNumero)) {
+            console.log("ID inválido");
+            menu();
+        } else {
+            let produtoExistente = produtos.find((produto) => {
+                return produto.id === idNumero;
+            });
+
+            if (produtoExistente) {
+                console.log("Produto encontrado:", produtoExistente);
+                menu();
+            } else {
+                console.log("Produto não existe");
+                menu();
+            }
+        }
+    });
+}
+
+//menuPesquisa
+function menuPesquisa(){
+    rl.question("1-pesquisar por nome: | 2-pesquisar por ID:" , opcao=>{
+        opcao=opcao.trim()
+        if(opcao==="1"){
+            pesquisaNome()
+        } else if (opcao==="2"){
+            pesquisaId()
+        } else{
+            console.log("opcao invalida")
+            menuPesquisa()
+        }
     })
+    
 }
