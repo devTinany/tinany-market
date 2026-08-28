@@ -20,7 +20,7 @@ function menu() {
         if (opcao === "1") {
             cadastrarProduto();
         } else if (opcao === "2") {
-            pesquisaId();
+            menuPesquisa();
         } else if (opcao === "3") {
             console.log("sair");
              rl.close()
@@ -99,7 +99,39 @@ function cadastrarProduto() {
     });
 }
 
+//menuPesquisa
+function menuPesquisa(){
+    rl.question("1-pesquisar por nome: | 2-pesquisar por ID:" , opcao=>{
+        opcao=opcao.trim()
+        if(opcao==="1"){
+            pesquisaNome()
+        } else if (opcao==="2"){
+            pesquisaId()
+        } else{
+            console.log("opcao invalida")
+            menuPesquisa()
+        }
+    })
+    
+}
 
+//pesquisaNome
+function pesquisaNome(){
+    rl.question("digite o nome do produto para pesquisar:", nome=>{
+        nome= nome.trim().toLocaleLowerCase()
+        let produtoExistente = produtos.find((produto) => {
+            return produto.nome.trim().toLocaleLowerCase() === nome;
+        });
+        if(produtoExistente){
+            console.log("produto encontrado", produtoExistente)
+            menu()
+        } else{
+            console.log("Produto nao existe")
+            menu()
+        }
+  
+    })
+}
 
 //pesquisa por id
 function pesquisaId() {
@@ -127,18 +159,3 @@ function pesquisaId() {
     });
 }
 
-//menuPesquisa
-function menuPesquisa(){
-    rl.question("1-pesquisar por nome: | 2-pesquisar por ID:" , opcao=>{
-        opcao=opcao.trim()
-        if(opcao==="1"){
-            pesquisaNome()
-        } else if (opcao==="2"){
-            pesquisaId()
-        } else{
-            console.log("opcao invalida")
-            menuPesquisa()
-        }
-    })
-    
-}
