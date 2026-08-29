@@ -8,11 +8,12 @@ const rl = readline.createInterface({
 let produtos = []
 
 function menu() {
-    console.log("\n1- Cadastrar produto")
+    console.log("1- Cadastrar produto")
     console.log("2- Pesquisar")
     console.log("3- Listar produtos")
     console.log("4- Alterar produto")
-    console.log("5- Sair do sistema")
+    console.log("5- Apagar produto")
+    console.log("6- Sair do sistema")
 
     rl.question("Escolha uma opção: ", opcao => {
         opcao = opcao.trim()
@@ -26,6 +27,8 @@ function menu() {
         }else if(opcao==="4"){
             alterarProduto()
         }else if(opcao==="5"){
+            apagarProduto()
+        }else if(opcao==="6"){
             console.log("saindo do SiStema...")
             rl.close
         }else{
@@ -181,13 +184,13 @@ function alterarProduto() {
                     })
                 } else if (opcao === "2") {
                     rl.question("Digite o novo preço: ", novoPreco => {
-                        produtoExistente.preco = novoPreco
-                        console.log("Preço alterado com sucesso")
+                        produtoExistente.preco = Number(novoPreco)
+                       console.log("Preço alterado com sucesso")
                         menu()
                     })
                 } else if (opcao === "3") {
                     rl.question("Digite o novo estoque: ", novoEstoque => {
-                        produtoExistente.estoque = novoEstoque
+                        produtoExistente.estoque = Number(novoEstoque)
                         console.log("Estoque alterado com sucesso")
                         menu()
                     })
@@ -200,6 +203,26 @@ function alterarProduto() {
             console.log("produto nao existe")
             menu()
         }
+    })
+}
+//apagar um produto
+function apagarProduto(){
+    rl.question("qual produto quer eliminar, digite o id desse produto:", id=>{
+        let idNumero=Number(id)
+        let produtoExistente=produtos.find(produto=>{
+            return produto.id===idNumero
+        })
+        if (produtoExistente) {
+           let indice=produtos.findIndex(produto =>{
+            return produto.id===idNumero
+           }) 
+            produtos.splice(indice,1)
+            console.log("produto eliminado", produtoExistente)
+            menu()
+        } else {
+            console.log("Produto nao existe")
+            menu()
+}
     })
 }
 
