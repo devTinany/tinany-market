@@ -37,7 +37,7 @@ function menu() {
         }
     })
 }
-
+//verificar se o id funciona
 function verificarId(id) {
     let produtoExistente = produtos.find(produto => {
         return produto.id === Number(id)
@@ -46,6 +46,7 @@ function verificarId(id) {
     return produtoExistente
 }
 
+//cadastrar produto
 function cadastrarProduto() {
     rl.question("Digite o nome do produto: ", nome => {
         rl.question("Informe o ID do produto: ", id => {
@@ -89,6 +90,7 @@ function cadastrarProduto() {
         })
     })
 }
+//pesquisa de menu
 
 function menuPesquisa() {
     rl.question("1- Pesquisar por nome | 2- Pesquisar por ID: ", opcao => {
@@ -104,7 +106,7 @@ function menuPesquisa() {
         }
     })
 }
-
+//pesquisa por nome
 function pesquisaNome() {
     rl.question("Digite o nome do produto para pesquisar: ", nome => {
         nome = nome.trim().toLowerCase()
@@ -122,7 +124,7 @@ function pesquisaNome() {
         menu()
     })
 }
-
+//pesquisar produto por id
 function pesquisaId() {
     rl.question("Digite o ID que deseja procurar: ", id => {
         let idNumero = Number(id)
@@ -164,7 +166,7 @@ function listarProdutos() {
 
 //alterar um produto
 function alterarProduto() {
-    rl.question("Qual produto deseja alterar: ", id => {
+    rl.question("Qual produto deseja alterar (informe o id do produto): ", id => {
         let idNumero = Number(id)
         let produtoExistente = produtos.find(produto => {
             return produto.id === idNumero
@@ -178,21 +180,39 @@ function alterarProduto() {
             rl.question("O que deseja alterar: ", opcao => {
                 if (opcao === "1") {
                     rl.question("Digite o novo nome: ", novoNome => {
-                        produtoExistente.nome = novoNome
-                        console.log("Nome alterado com sucesso")
-                        menu()
+                        novoNome = novoNome.trim()
+
+                        if (novoNome !== "") {
+                            produtoExistente.nome = novoNome
+                            console.log("Nome alterado com sucesso")
+                            menu()
+                        } else {
+                            console.log("Nome invalido")
+                            menu()
+                        }
                     })
                 } else if (opcao === "2") {
                     rl.question("Digite o novo preço: ", novoPreco => {
-                        produtoExistente.preco = Number(novoPreco)
-                       console.log("Preço alterado com sucesso")
-                        menu()
+                        if (!Number.isNaN(Number(novoPreco)) && Number(novoPreco) > 0) {
+                            produtoExistente.preco = Number(novoPreco)
+                            console.log("Preço alterado com sucesso")
+                            menu()
+                        } else {
+                            console.log("Preço inválido")
+                            menu()
+                        }
                     })
                 } else if (opcao === "3") {
                     rl.question("Digite o novo estoque: ", novoEstoque => {
-                        produtoExistente.estoque = Number(novoEstoque)
-                        console.log("Estoque alterado com sucesso")
-                        menu()
+                        //tornando o estoque positivo
+                        if (!Number.isNaN(Number(novoEstoque)) && Number(novoEstoque) >= 0) {
+                            produtoExistente.estoque = Number(novoEstoque)
+                            console.log("Estoque alterado com sucesso")
+                            menu()
+                        } else {
+                            console.log("Estoque inválido")
+                            menu()
+                        }
                     })
                 } else {
                     console.log("opcao invalida")
