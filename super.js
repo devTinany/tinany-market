@@ -13,7 +13,8 @@ function menu() {
     console.log("3- Listar produtos")
     console.log("4- Alterar produto")
     console.log("5- Apagar produto")
-    console.log("6- Sair do sistema")
+    console.log("6- Mostra produtos sem estoque")
+    console.log("7- Sair do sistema")
 
     rl.question("Escolha uma opção: ", opcao => {
         opcao = opcao.trim()
@@ -29,6 +30,8 @@ function menu() {
         }else if(opcao==="5"){
             apagarProduto()
         }else if(opcao==="6"){
+            listarSemEstoque
+        }else if(opcao==="7"){
             console.log("saindo do SiStema...")
             rl.close
         }else{
@@ -246,5 +249,21 @@ function apagarProduto(){
     })
 }
 
+//mostrar produtos sem estoque
+function listarSemEstoque() {
+    let produtosSemEstoque = produtos.filter(produto => {
+        return produto.estoque === 0
+    })
+
+    if (produtosSemEstoque.length === 0) {
+        console.log("Nao existem produtos sem estoque")
+        menu()
+    } else {
+        produtosSemEstoque.forEach(produto => {
+            console.log(produto.nome, "|", produto.id, "|", produto.preco, "|", produto.estoque)
+        })
+        menu()
+    }
+}
 
 menu()
