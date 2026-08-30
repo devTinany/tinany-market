@@ -217,6 +217,7 @@ function alterarProduto() {
                         //tornando o estoque positivo
                         if (!Number.isNaN(Number(novoEstoque)) && Number(novoEstoque) >= 0) {
                             produtoExistente.estoque = Number(novoEstoque)
+                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Estoque alterado com sucesso")
                             menu()
                         } else {
