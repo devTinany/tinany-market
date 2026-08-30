@@ -192,6 +192,7 @@ function alterarProduto() {
 
                         if (novoNome !== "") {
                             produtoExistente.nome = novoNome
+                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Nome alterado com sucesso")
                             menu()
                         } else {
