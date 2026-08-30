@@ -1,8 +1,8 @@
 [
   {
-    "nome": "feijâo",
-    "id": 1,
-    "preco": 1800,
-    "estoque": 20
+    "nome": "Leite",
+    "id": 2,
+    "preco": 1500,
+    "estoque": 10
   }
 ]

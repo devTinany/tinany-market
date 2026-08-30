@@ -248,6 +248,7 @@ function apagarProduto(){
             return produto.id===idNumero
            }) 
             produtos.splice(indice,1)
+            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
             console.log("produto eliminado", produtoExistente)
             menu()
         } else {
