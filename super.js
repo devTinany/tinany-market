@@ -204,6 +204,7 @@ function alterarProduto() {
                     rl.question("Digite o novo preço: ", novoPreco => {
                         if (!Number.isNaN(Number(novoPreco)) && Number(novoPreco) > 0) {
                             produtoExistente.preco = Number(novoPreco)
+                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Preço alterado com sucesso")
                             menu()
                         } else {
