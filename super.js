@@ -1,11 +1,14 @@
 const readline = require("readline")
+const fs=require("fs")
+
 
 const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
 })
 
-let produtos = []
+let dados= fs.readFileSync("produtos.json", "utf8")
+let produtos = JSON.parse(dados)
 
 function menu() {
     console.log("1- Cadastrar produto")
@@ -30,7 +33,7 @@ function menu() {
         }else if(opcao==="5"){
             apagarProduto()
         }else if(opcao==="6"){
-            listarSemEstoque
+            listarSemEstoque()
         }else if(opcao==="7"){
             console.log("saindo do SiStema...")
             rl.close
@@ -71,6 +74,8 @@ function cadastrarProduto() {
                         if (nome !== "" && produto.id > 0 && produto.preco > 0 && produto.estoque >= 0) {
                             console.log("Produto válido")
                             produtos.push(produto)
+                            //add os produtos no json
+                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
                             console.log(produtos)
 
                             rl.question("Quer cadastrar outro produto (sim/nao): ", resposta => {
