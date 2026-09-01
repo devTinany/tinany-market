@@ -1,14 +1,21 @@
 const readline = require("readline")
-const fs=require("fs")
-
 
 const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
 })
 
-let dados= fs.readFileSync("produtos.json", "utf8")
-let produtos = JSON.parse(dados)
+const fs=require("fs")
+
+let produtos
+try{
+     produtos=JSON.parse(fs.readFileSync("produtos.json", "utf8"))
+}catch(erro){
+    console.log("Erro a carregar os produtos")
+    produtos=[]
+}
+
+
 
 function menu() {
     console.log("1- Cadastrar produto")

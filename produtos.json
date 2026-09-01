@@ -4,5 +4,11 @@
     "id": 2,
     "preco": 1500,
     "estoque": 10
+  },
+  {
+    "id": 10,
+    "nome": "Arroz",
+    "preco": 1200,
+    "estoque": 10
   }
 ]
