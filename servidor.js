@@ -28,9 +28,7 @@ app.post("/produtos", (req, res) => {
         ...req.body
     }
     produtos.push(produto)
-    fs.writeFileSync(
-        "produtos.json",
-        JSON.stringify(produtos, null, 2)
+    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2)
     )
     res.json(produto)
 })
@@ -51,6 +49,22 @@ app.put("/produtos/:id", (req, res) => {
     fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
     res.json(produto)
 })
+
+//deletar rota
+app.delete("/produtos/:id", (req,res)=>{
+    let id= Number(req.params.id)
+    let produto= produtos.find(produto=>produto.id===id)
+    if(!produto){
+        return res.status(404).json({
+            mensagem:"Produto não encontrado"
+        })
+    }
+    
+    produtos=produtos.filter(produto=>produto.id !==id)
+    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+      res.json({ mensagem: "Produto eliminado com sucesso"})
+})
+                                
 
 
 app.listen(3000, () => {
