@@ -1,0 +1,56 @@
+[
+  {
+    "id": 2,
+    "nome": "Arroz",
+    "preco": 1200,
+    "estoque": 10
+  },
+  {
+    "id": 10,
+    "nome": "Feijão",
+    "preco": 1800,
+    "estoque": 15
+  },
+  {
+    "nome": "Leite",
+    "id": 12,
+    "preco": 900,
+    "estoque": 25
+  },
+  {
+    "nome": "carne",
+    "id": 13,
+    "preco": 10000,
+    "estoque": 50
+  },
+  {
+    "nome": "Coca-Cola Zero",
+    "id": 15,
+    "preco": 2200,
+    "estoque": 20
+  },
+  {
+    "id": 16,
+    "nome": "Banana",
+    "preco": 500,
+    "estoque": 20
+  },
+  {
+    "id": 17,
+    "nome": "laranja",
+    "preco": 500,
+    "estoque": 20
+  },
+  {
+    "id": 50,
+    "nome": "laranja",
+    "preco": 500,
+    "estoque": 20
+  },
+  {
+    "nome": "maça",
+    "id": 51,
+    "preco": 17,
+    "estoque": 300
+  }
+]

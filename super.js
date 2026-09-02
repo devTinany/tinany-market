@@ -1,5 +1,4 @@
 const readline = require("readline")
-
 const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
@@ -9,13 +8,11 @@ const fs=require("fs")
 
 let produtos
 try{
-     produtos=JSON.parse(fs.readFileSync("produtos.json", "utf8"))
+     produtos=JSON.parse(fs.readFileSync("dados/produtos.json", "utf8"))
 }catch(erro){
     console.log("Erro a carregar os produtos")
     produtos=[]
 }
-
-
 
 function menu() {
     console.log("1- Cadastrar produto")
@@ -28,7 +25,6 @@ function menu() {
 
     rl.question("Escolha uma opção: ", opcao => {
         opcao = opcao.trim()
-
         if (opcao === "1") {
             cadastrarProduto()
         } else if (opcao === "2") {
@@ -55,13 +51,11 @@ function verificarId(id) {
     let produtoExistente = produtos.find(produto => {
         return produto.id === Number(id)
     })
-
     return produtoExistente
 }
 
 //cadastrar produto
 function cadastrarProduto() {
-
     rl.question("Digite o nome do produto: ", nome => {
         rl.question("Informe o preço do produto: ", preco => {
             rl.question("Informe o estoque do produto: ", estoque => {
@@ -74,6 +68,7 @@ function cadastrarProduto() {
                     let maiorId = Math.max(...ids)
                     novoId = maiorId + 1
                 }
+
                 let produto = {
                     nome: nome,
                     id: novoId,
@@ -83,11 +78,10 @@ function cadastrarProduto() {
                 if (nome !== "" && produto.preco > 0 && produto.estoque >=0){
                     console.log("Produto válido")
                     produtos.push(produto)
-                    
-                    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+
+                    fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
                     console.log(produtos)
-                    rl.question(
-                        "Quer cadastrar outro produto (sim/nao): ",
+                    rl.question("Quer cadastrar outro produto (sim/nao): ",
                         resposta => { resposta = resposta.trim().toLowerCase()
                             if (resposta === "sim") {
                                 cadastrarProduto()
@@ -97,7 +91,6 @@ function cadastrarProduto() {
                             }
                         }
                     )
-
                 } else {
                     console.log("Dados inválidos")
                     menu()
@@ -109,11 +102,9 @@ function cadastrarProduto() {
 
 
 //pesquisa de menu
-
 function menuPesquisa() {
     rl.question("1- Pesquisar por nome | 2- Pesquisar por ID: ", opcao => {
         opcao = opcao.trim()
-
         if (opcao === "1") {
             pesquisaNome()
         } else if (opcao === "2") {
@@ -124,21 +115,19 @@ function menuPesquisa() {
         }
     })
 }
+
 //pesquisa por nome
 function pesquisaNome() {
     rl.question("Digite o nome do produto para pesquisar: ", nome => {
         nome = nome.trim().toLowerCase()
-
         let produtoExistente = produtos.find(produto => {
             return produto.nome.trim().toLowerCase() === nome
         })
-
         if (produtoExistente) {
             console.log("Produto encontrado:", produtoExistente)
         } else {
             console.log("Produto não existe")
         }
-
         menu()
     })
 }
@@ -146,7 +135,6 @@ function pesquisaNome() {
 function pesquisaId() {
     rl.question("Digite o ID que deseja procurar: ", id => {
         let idNumero = Number(id)
-
         if (Number.isNaN(idNumero)) {
             console.log("ID inválido")
             menu()
@@ -154,7 +142,6 @@ function pesquisaId() {
             let produtoExistente = produtos.find(produto => {
                 return produto.id === idNumero
             })
-
             if (produtoExistente) {
                 console.log("Produto encontrado:", produtoExistente)
             } else {
@@ -171,38 +158,32 @@ function listarProdutos() {
     if (produtos.length===0){
         console.log("Nao existe produtos")
         menu()
-
     } else{
         produtos.forEach(produto => {
-        console.log("Nome:",produto.nome,"| ID:",produto.id,"| Preço",produto.preco,"| Estoque:",produto.estoque)
-          })
+        console.log("Nome:",produto.nome,"| ID:",produto.id,"| Preço",produto.preco,"| Estoque:",produto.estoque)})
         menu()
     }
-    
-  
 }
 
 //alterar um produto
 function alterarProduto() {
-    rl.question("Qual produto deseja alterar (informe o id do produto): ", id => {
+    rl.question("Qual produto deseja alterar (informe o id do produto): ",id => {
         let idNumero = Number(id)
         let produtoExistente = produtos.find(produto => {
             return produto.id === idNumero
         })
-
         if (produtoExistente) {
             console.log("1- Nome")
             console.log("2- Preço")
             console.log("3- Estoque")
-
             rl.question("O que deseja alterar: ", opcao => {
                 if (opcao === "1") {
                     rl.question("Digite o novo nome: ", novoNome => {
                         novoNome = novoNome.trim()
-
                         if (novoNome !== "") {
                             produtoExistente.nome = novoNome
-                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+
+                            fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Nome alterado com sucesso")
                             menu()
                         } else {
@@ -214,7 +195,7 @@ function alterarProduto() {
                     rl.question("Digite o novo preço: ", novoPreco => {
                         if (!Number.isNaN(Number(novoPreco)) && Number(novoPreco) > 0) {
                             produtoExistente.preco = Number(novoPreco)
-                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+                            fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Preço alterado com sucesso")
                             menu()
                         } else {
@@ -227,7 +208,8 @@ function alterarProduto() {
                         //tornando o estoque positivo
                         if (!Number.isNaN(Number(novoEstoque)) && Number(novoEstoque) >= 0) {
                             produtoExistente.estoque = Number(novoEstoque)
-                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+
+                            fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
                             console.log("Estoque alterado com sucesso")
                             menu()
                         } else {
@@ -246,6 +228,7 @@ function alterarProduto() {
         }
     })
 }
+
 //apagar um produto
 function apagarProduto(){
     rl.question("qual produto quer eliminar, digite o id desse produto:", id=>{
@@ -253,15 +236,17 @@ function apagarProduto(){
         let produtoExistente=produtos.find(produto=>{
             return produto.id===idNumero
         })
+
         if (produtoExistente) {
            let indice=produtos.findIndex(produto =>{
             return produto.id===idNumero
            }) 
             produtos.splice(indice,1)
-            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+            fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
             console.log("produto eliminado", produtoExistente)
             menu()
         } else {
+
             console.log("Produto nao existe")
             menu()
 }
@@ -284,5 +269,4 @@ function listarSemEstoque() {
         menu()
     }
 }
-
 menu()

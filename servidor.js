@@ -1,17 +1,16 @@
 const express = require("express")
 const fs=require("fs")
-
 const app = express()
-let dados= fs.readFileSync("produtos.json", "utf8")
-let produtos= JSON.parse(dados)
+let dados=fs.readFileSync("dados/produtos.json", "utf8")
+let produtos=JSON.parse(dados)
 
 function carregarProdutos(){
-    let dados=fs.readFileSync("produtos.json", "utf8")
+    let dados=fs.readFileSync("dados/produtos.json", "utf8")
     let produtos=JSON.parse(dados)
     return produtos
 }   
 app.use(express.json())
-app.get("/produtos", (req,res)=>{
+app.get("/produtos",(req,res)=>{
     produtos=carregarProdutos()
     res.json(produtos)
 })
@@ -32,18 +31,17 @@ app.post("/produtos", (req, res) => {
         id: novoId,
         ...req.body
     }
-
     if(req.body.nome!="" && typeof produto.preco === "number" && produto.preco>0 && typeof produto.estoque ==="number" && produto.estoque >=0){
         produtos.push(produto)
-        fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+        fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
         res.json(produto)
     }else{
         res.status(400).json({
             mensagem: "Produto invalido"
         })
     }
-
 })
+
 
 // rota para atualizar um produto
 app.put("/produtos/:id", (req, res) => {
@@ -56,11 +54,10 @@ app.put("/produtos/:id", (req, res) => {
         })
     }
     if(req.body.nome!=="" && typeof req.body.preco==="number" && req.body.preco>0  && typeof req.body.estoque==="number" && req.body.estoque>=0){
-        
         produto.nome = req.body.nome
         produto.preco = req.body.preco
         produto.estoque = req.body.estoque
-        fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+        fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
         res.json(produto)
     }else{
         res.status(400).json({
@@ -68,6 +65,7 @@ app.put("/produtos/:id", (req, res) => {
         })
     }
 })
+
 
 //deletar rota
 app.delete("/produtos/:id", (req,res)=>{
@@ -79,13 +77,10 @@ app.delete("/produtos/:id", (req,res)=>{
             mensagem:"Produto não encontrado"
         })
     }
-    
     produtos=produtos.filter(produto=>produto.id !==id)
-    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
-      res.json({ mensagem: "Produto eliminado com sucesso"})
+    fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
+    res.json({ mensagem: "Produto eliminado com sucesso"})
 })
-                                
-
 
 app.listen(3000, () => {
     console.log("Servidor ligado na porta 3000")
