@@ -61,50 +61,53 @@ function verificarId(id) {
 
 //cadastrar produto
 function cadastrarProduto() {
+
     rl.question("Digite o nome do produto: ", nome => {
-        rl.question("Informe o ID do produto: ", id => {
-            let produtoExistente = verificarId(id)
-
-            if (produtoExistente) {
-                console.log("ID já existe")
-                cadastrarProduto()
-            } else {
-                rl.question("Informe o preço do produto: ", preco => {
-                    rl.question("Informe o estoque do produto: ", estoque => {
-                        let produto = {
-                            nome: nome,
-                            id: Number(id),
-                            preco: Number(preco),
-                            estoque: Number(estoque)
+        rl.question("Informe o preço do produto: ", preco => {
+            rl.question("Informe o estoque do produto: ", estoque => {
+                // gerar o ID automaticamente
+                let novoId
+                if (produtos.length === 0) {
+                    novoId = 1
+                } else {
+                    let ids = produtos.map(produto => produto.id)
+                    let maiorId = Math.max(...ids)
+                    novoId = maiorId + 1
+                }
+                let produto = {
+                    nome: nome,
+                    id: novoId,
+                    preco: Number(preco),
+                    estoque: Number(estoque)
+                }
+                if (nome !== "" && produto.preco > 0 && produto.estoque >=0){
+                    console.log("Produto válido")
+                    produtos.push(produto)
+                    
+                    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+                    console.log(produtos)
+                    rl.question(
+                        "Quer cadastrar outro produto (sim/nao): ",
+                        resposta => { resposta = resposta.trim().toLowerCase()
+                            if (resposta === "sim") {
+                                cadastrarProduto()
+                            } else {
+                                console.log("Fim de cadastro")
+                                menu()
+                            }
                         }
+                    )
 
-                        if (nome !== "" && produto.id > 0 && produto.preco > 0 && produto.estoque >= 0) {
-                            console.log("Produto válido")
-                            produtos.push(produto)
-                            //add os produtos no json
-                            fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
-                            console.log(produtos)
-
-                            rl.question("Quer cadastrar outro produto (sim/nao): ", resposta => {
-                                resposta = resposta.trim().toLowerCase()
-
-                                if (resposta === "sim") {
-                                    cadastrarProduto()
-                                } else {
-                                    console.log("Fim de cadastro")
-                                    menu()
-                                }
-                            })
-                        } else {
-                            console.log("Dados inválidos")
-                            menu()
-                        }
-                    })
-                })
-            }
+                } else {
+                    console.log("Dados inválidos")
+                    menu()
+                }
+            })
         })
     })
 }
+
+
 //pesquisa de menu
 
 function menuPesquisa() {

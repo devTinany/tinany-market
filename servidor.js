@@ -15,7 +15,6 @@ app.get("/produtos", (req,res)=>{
 // rota para criar um novo produto
 app.post("/produtos", (req, res) => {
     let novoId
-    // não existe nenhum produto
     if (produtos.length === 0) {
         novoId = 1
     } else {
@@ -23,7 +22,7 @@ app.post("/produtos", (req, res) => {
         let maiorId = Math.max(...ids)
         novoId = maiorId + 1
     }
-    // criar o novo produto| ...req.body~=restantes dados vem do req.body
+    // criar o novo produto| ...req.body=restantes dados vem do req.body
     let produto = { 
         id: novoId,
         ...req.body
@@ -35,16 +34,24 @@ app.post("/produtos", (req, res) => {
     )
     res.json(produto)
 })
-
-// rota para encontrar um produto pelo ID
+// rota para atualizar um produto
 app.put("/produtos/:id", (req, res) => {
-
-    // pega no ID que veio da url e transforma em numero
     let id = Number(req.params.id)
     let produto = produtos.find(produto => produto.id === id)
-    console.log(produto)
+    if (!produto) {
+        return res.status(404).json({
+            mensagem: "Produto não encontrado"
+        })
+    }
+
+    produto.nome = req.body.nome
+    produto.preco = req.body.preco
+    produto.estoque = req.body.estoque
+
+    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
     res.json(produto)
 })
+
 
 app.listen(3000, () => {
     console.log("Servidor ligado na porta 3000")
