@@ -34,5 +34,17 @@
     "nome": "Banana",
     "preco": 500,
     "estoque": 20
+  },
+  {
+    "id": 17,
+    "nome": "laranja",
+    "preco": 500,
+    "estoque": 20
+  },
+  {
+    "id": 50,
+    "nome": "laranja",
+    "preco": 500,
+    "estoque": 20
   }
 ]

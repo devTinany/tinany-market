@@ -5,15 +5,20 @@ const app = express()
 let dados= fs.readFileSync("produtos.json", "utf8")
 let produtos= JSON.parse(dados)
 
+function carregarProdutos(){
+    let dados=fs.readFileSync("produtos.json", "utf8")
+    let produtos=JSON.parse(dados)
+    return produtos
+}   
 app.use(express.json())
 app.get("/produtos", (req,res)=>{
-   
+    produtos=carregarProdutos()
     res.json(produtos)
-    
 })
 
 // rota para criar um novo produto
 app.post("/produtos", (req, res) => {
+    produtos = carregarProdutos()
     let novoId
     if (produtos.length === 0) {
         novoId = 1
@@ -42,6 +47,7 @@ app.post("/produtos", (req, res) => {
 
 // rota para atualizar um produto
 app.put("/produtos/:id", (req, res) => {
+    produtos=carregarProdutos()
     let id = Number(req.params.id)
     let produto = produtos.find(produto => produto.id === id)
     if (!produto) {
@@ -65,6 +71,7 @@ app.put("/produtos/:id", (req, res) => {
 
 //deletar rota
 app.delete("/produtos/:id", (req,res)=>{
+    produtos=carregarProdutos()
     let id= Number(req.params.id)
     let produto= produtos.find(produto=>produto.id===id)
     if(!produto){
