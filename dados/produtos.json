@@ -52,5 +52,11 @@
     "id": 51,
     "preco": 17,
     "estoque": 300
+  },
+  {
+    "id": 52,
+    "nome": "frango",
+    "preco": 1000,
+    "estoque": 20
   }
 ]

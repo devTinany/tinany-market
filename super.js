@@ -55,32 +55,29 @@ function verificarId(id) {
 }
 
 //cadastrar produto
-function cadastrarProduto() {
-    rl.question("Digite o nome do produto: ", nome => {
-        rl.question("Informe o preço do produto: ", preco => {
-            rl.question("Informe o estoque do produto: ", estoque => {
-                // gerar o ID automaticamente
-                let novoId
-                if (produtos.length === 0) {
-                    novoId = 1
-                } else {
-                    let ids = produtos.map(produto => produto.id)
-                    let maiorId = Math.max(...ids)
-                    novoId = maiorId + 1
-                }
 
+async function cadastrarProduto() {
+    rl.question("Digite o nome do produto: ", async nome => {
+        rl.question("Informe o preço do produto: ",async preco => {
+            rl.question("Informe o estoque do produto: ",async estoque => {
                 let produto = {
                     nome: nome,
-                    id: novoId,
                     preco: Number(preco),
                     estoque: Number(estoque)
                 }
+
                 if (nome !== "" && produto.preco > 0 && produto.estoque >=0){
                     console.log("Produto válido")
-                    produtos.push(produto)
+                   let resposta= await fetch("http://localhost:3000/produtos", {
+                    method: "POST",
+                    headers:{
+                        "Content-Type":"application/json"
+                    },
+                    body:JSON.stringify(produto)
+                   })
+                   let dados= await resposta.json()
+                    console.log(dados)
 
-                    fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
-                    console.log(produtos)
                     rl.question("Quer cadastrar outro produto (sim/nao): ",
                         resposta => { resposta = resposta.trim().toLowerCase()
                             if (resposta === "sim") {
@@ -154,15 +151,19 @@ function pesquisaId() {
 }
 
 //lista de produtos
-function listarProdutos() {
-    if (produtos.length===0){
-        console.log("Nao existe produtos")
-        menu()
-    } else{
-        produtos.forEach(produto => {
-        console.log("Nome:",produto.nome,"| ID:",produto.id,"| Preço",produto.preco,"| Estoque:",produto.estoque)})
-        menu()
+async function listarProdutos() {
+        let resposta= await fetch("http://localhost:3000/produtos")
+        let produtos= await resposta.json()
+        if(produtos.length===0){
+            console.log("Nao existe produtos")
+            menu()
+        } else{
+            produtos.forEach(produto => {
+            console.log("Nome:",produto.nome,"| ID:",produto.id,"| Preço",produto.preco,"| Estoque:",produto.estoque)
+        })
+            menu()
     }
+        
 }
 
 //alterar um produto
