@@ -6,22 +6,10 @@
     "estoque": 10
   },
   {
-    "nome": "Arroz",
-    "id": 9,
-    "preco": 1500,
-    "estoque": 20
-  },
-  {
     "id": 10,
     "nome": "Feijão",
     "preco": 1800,
     "estoque": 15
-  },
-  {
-    "id": 11,
-    "nome": "Leite",
-    "preco": 900,
-    "estoque": 25
   },
   {
     "nome": "Leite",
@@ -39,6 +27,12 @@
     "nome": "Coca-Cola Zero",
     "id": 15,
     "preco": 2200,
+    "estoque": 20
+  },
+  {
+    "id": 16,
+    "nome": "Banana",
+    "preco": 500,
     "estoque": 20
   }
 ]

@@ -27,11 +27,19 @@ app.post("/produtos", (req, res) => {
         id: novoId,
         ...req.body
     }
-    produtos.push(produto)
-    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2)
-    )
-    res.json(produto)
+
+    if(req.body.nome!="" && typeof produto.preco === "number" && produto.preco>0 && typeof produto.estoque ==="number" && produto.estoque >=0){
+        produtos.push(produto)
+        fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+        res.json(produto)
+    }else{
+        res.status(400).json({
+            mensagem: "Produto invalido"
+        })
+    }
+
 })
+
 // rota para atualizar um produto
 app.put("/produtos/:id", (req, res) => {
     let id = Number(req.params.id)
@@ -41,13 +49,18 @@ app.put("/produtos/:id", (req, res) => {
             mensagem: "Produto não encontrado"
         })
     }
-
-    produto.nome = req.body.nome
-    produto.preco = req.body.preco
-    produto.estoque = req.body.estoque
-
-    fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
-    res.json(produto)
+    if(req.body.nome!=="" && typeof req.body.preco==="number" && req.body.preco>0  && typeof req.body.estoque==="number" && req.body.estoque>=0){
+        
+        produto.nome = req.body.nome
+        produto.preco = req.body.preco
+        produto.estoque = req.body.estoque
+        fs.writeFileSync("produtos.json", JSON.stringify(produtos, null, 2))
+        res.json(produto)
+    }else{
+        res.status(400).json({
+            mensagem: "Produto invalido"
+        })
+    }
 })
 
 //deletar rota
