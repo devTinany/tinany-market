@@ -1,9 +1,8 @@
 [
   {
     "id": 10,
-    "nome": "Feijão",
-    "preco": 1800,
-    "estoque": 15
+    "preco": 1000,
+    "estoque": 20
   },
   {
     "nome": "Leite",
@@ -50,6 +49,39 @@
   {
     "id": 52,
     "nome": "frango",
+    "preco": 1000,
+    "estoque": 20
+  },
+  {
+    "id": 53,
+    "preco": 1000,
+    "estoque": 20
+  },
+  {
+    "id": 54,
+    "preco": 600,
+    "estoque": 20
+  },
+  {
+    "id": 55,
+    "preco": 600,
+    "estoque": 20
+  },
+  {
+    "id": 56,
+    "preco": 600,
+    "estoque": 20
+  },
+  {
+    "id": 57,
+    "nome": "Arroz",
+    "preco": 1000,
+    "estoque": 20,
+    "qualquerCoisa": "teste"
+  },
+  {
+    "id": 58,
+    "nome": "Arroz",
     "preco": 1000,
     "estoque": 20
   }

@@ -26,12 +26,14 @@ app.post("/produtos", (req, res) => {
         let maiorId = Math.max(...ids)
         novoId = maiorId + 1
     }
-    // criar o novo produto| ...req.body=restantes dados vem do req.body
+    // criar o novo produto
     let produto = { 
         id: novoId,
-        ...req.body
+        nome: req.body.nome,
+        preco: req.body.preco,
+        estoque: req.body.estoque
     }
-    if(req.body.nome!="" && typeof produto.preco === "number" && produto.preco>0 && typeof produto.estoque ==="number" && produto.estoque >=0){
+    if(typeof req.body.nome==="string" && req.body.nome.trim()!="" && typeof produto.preco === "number" && produto.preco>0 && typeof produto.estoque ==="number" && produto.estoque >=0){
         produtos.push(produto)
         fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
         res.json(produto)
@@ -47,13 +49,18 @@ app.post("/produtos", (req, res) => {
 app.put("/produtos/:id", (req, res) => {
     produtos=carregarProdutos()
     let id = Number(req.params.id)
+    if (Number.isNaN(id)) {
+    return res.status(400).json({
+        mensagem: "ID inválido"
+    })
+}
     let produto = produtos.find(produto => produto.id === id)
     if (!produto) {
         return res.status(404).json({
             mensagem: "Produto não encontrado"
         })
     }
-    if(req.body.nome!=="" && typeof req.body.preco==="number" && req.body.preco>0  && typeof req.body.estoque==="number" && req.body.estoque>=0){
+    if(typeof req.body.nome==="string" && req.body.nome.trim()!=="" && typeof req.body.preco==="number" && req.body.preco>0  && typeof req.body.estoque==="number" && req.body.estoque>=0){
         produto.nome = req.body.nome
         produto.preco = req.body.preco
         produto.estoque = req.body.estoque
@@ -71,6 +78,11 @@ app.put("/produtos/:id", (req, res) => {
 app.delete("/produtos/:id", (req,res)=>{
     produtos=carregarProdutos()
     let id= Number(req.params.id)
+    if (Number.isNaN(id)) {
+    return res.status(400).json({
+        mensagem: "ID inválido"
+    })
+}
     let produto= produtos.find(produto=>produto.id===id)
     if(!produto){
         return res.status(404).json({
