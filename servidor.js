@@ -1,14 +1,11 @@
+const { carregarProdutos, salvarProdutos } = require("./servicos/produtoService")
+
 const express = require("express")
 const fs=require("fs")
 const app = express()
 let dados=fs.readFileSync("dados/produtos.json", "utf8")
 let produtos=JSON.parse(dados)
-
-function carregarProdutos(){
-    let dados=fs.readFileSync("dados/produtos.json", "utf8")
-    let produtos=JSON.parse(dados)
-    return produtos
-}   
+   
 app.use(express.json())
 app.get("/produtos",(req,res)=>{
     produtos=carregarProdutos()
@@ -35,7 +32,7 @@ app.post("/produtos", (req, res) => {
     }
     if(typeof req.body.nome==="string" && req.body.nome.trim()!="" && typeof produto.preco === "number" && produto.preco>0 && typeof produto.estoque ==="number" && produto.estoque >=0){
         produtos.push(produto)
-        fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
+        salvarProdutos(produtos)
         res.json(produto)
     }else{
         res.status(400).json({
@@ -64,7 +61,7 @@ app.put("/produtos/:id", (req, res) => {
         produto.nome = req.body.nome
         produto.preco = req.body.preco
         produto.estoque = req.body.estoque
-        fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
+        salvarProdutos(produtos)
         res.json(produto)
     }else{
         res.status(400).json({
@@ -90,7 +87,7 @@ app.delete("/produtos/:id", (req,res)=>{
         })
     }
     produtos=produtos.filter(produto=>produto.id !==id)
-    fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
+    salvarProdutos(produtos)
     res.json({ mensagem: "Produto eliminado com sucesso"})
 })
 
