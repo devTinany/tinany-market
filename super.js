@@ -266,20 +266,22 @@ async function alterarProduto() {
 }
 
 //apagar um produto
-function apagarProduto(){
-    rl.question("qual produto quer eliminar, digite o id desse produto:", id=>{
+async function apagarProduto(){
+    rl.question("qual produto quer eliminar, digite o id desse produto:",async id=>{
         let idNumero=Number(id)
+        let resposta= await fetch("http://localhost:3000/produtos")
+        let produtos= await resposta.json()
         let produtoExistente=produtos.find(produto=>{
             return produto.id===idNumero
         })
 
         if (produtoExistente) {
-           let indice=produtos.findIndex(produto =>{
-            return produto.id===idNumero
-           }) 
-            produtos.splice(indice,1)
-            fs.writeFileSync("dados/produtos.json", JSON.stringify(produtos, null, 2))
-            console.log("produto eliminado", produtoExistente)
+            let respostaDELETE= await fetch("http://localhost:3000/produtos/"+ idNumero, {
+                method: "DELETE"
+            })   
+          let dados= await respostaDELETE.json()
+          console.log(dados)
+            console.log("produto eliminado com sucesso", produtoExistente)
             menu()
         } else {
 

@@ -1,11 +1,5 @@
 [
   {
-    "id": 2,
-    "nome": "abacate",
-    "preco": 2000,
-    "estoque": 50
-  },
-  {
     "id": 10,
     "nome": "Feijão",
     "preco": 1800,
