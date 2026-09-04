@@ -1,9 +1,9 @@
 [
   {
     "id": 2,
-    "nome": "Arroz",
-    "preco": 1200,
-    "estoque": 10
+    "nome": "abacate",
+    "preco": 2000,
+    "estoque": 50
   },
   {
     "id": 10,
