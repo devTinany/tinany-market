@@ -1,14 +1,9 @@
 [
   {
-    "id": 10,
-    "preco": 1000,
-    "estoque": 20
-  },
-  {
-    "nome": "Leite",
+    "nome": "maça",
     "id": 12,
-    "preco": 900,
-    "estoque": 25
+    "preco": 1200,
+    "estoque": 20
   },
   {
     "nome": "carne",
@@ -53,26 +48,6 @@
     "estoque": 20
   },
   {
-    "id": 53,
-    "preco": 1000,
-    "estoque": 20
-  },
-  {
-    "id": 54,
-    "preco": 600,
-    "estoque": 20
-  },
-  {
-    "id": 55,
-    "preco": 600,
-    "estoque": 20
-  },
-  {
-    "id": 56,
-    "preco": 600,
-    "estoque": 20
-  },
-  {
     "id": 57,
     "nome": "Arroz",
     "preco": 1000,
@@ -84,5 +59,23 @@
     "nome": "Arroz",
     "preco": 1000,
     "estoque": 20
+  },
+  {
+    "id": 59,
+    "nome": "pao",
+    "preco": 300,
+    "estoque": 20
+  },
+  {
+    "id": 60,
+    "nome": "goiaba",
+    "preco": 500,
+    "estoque": 40
+  },
+  {
+    "id": 62,
+    "nome": "pc",
+    "preco": 2400,
+    "estoque": 30
   }
 ]

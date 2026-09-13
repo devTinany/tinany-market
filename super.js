@@ -1,145 +1,144 @@
 const readline = require("readline")
+
 const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
+input: process.stdin,
+output: process.stdout
 })
 
-const fs=require("fs")
-const { escape } = require("querystring")
-
-let produtos
-try{
-     produtos=JSON.parse(fs.readFileSync("dados/produtos.json", "utf8"))
-}catch(erro){
-    console.log("Erro a carregar os produtos")
-    produtos=[]
-}
-
 function menu() {
-    console.log("1- Cadastrar produto")
-    console.log("2- Pesquisar")
-    console.log("3- Listar produtos")
-    console.log("4- Alterar produto")
-    console.log("5- Apagar produto")
-    console.log("6- Mostra produtos sem estoque")
-    console.log("7- Sair do sistema")
+console.log("1- Cadastrar produto")
+console.log("2- Pesquisar")
+console.log("3- Listar produtos")
+console.log("4- Alterar produto")
+console.log("5- Apagar produto")
+console.log("6- Mostrar produtos sem estoque")
+console.log("7- Sair do sistema")
 
-    rl.question("Escolha uma opção: ", opcao => {
-        opcao = opcao.trim()
-        if (opcao === "1") {
-            cadastrarProduto()
-        } else if (opcao === "2") {
-            menuPesquisa()
-        } else if (opcao === "3"){
-            listarProdutos()
-        }else if(opcao==="4"){
-            alterarProduto()
-        }else if(opcao==="5"){
-            apagarProduto()
-        }else if(opcao==="6"){
-            listarSemEstoque()
-        }else if(opcao==="7"){
-            console.log("saindo do SiStema...")
-            rl.close
-        }else{
-            console.log("Opção inválida")
-            menu()
-        }
-    })
-}
-//verificar se o id funciona
-function verificarId(id) {
-    let produtoExistente = produtos.find(produto => {
-        return produto.id === Number(id)
-    })
-    return produtoExistente
+rl.question("Escolha uma opção: ", opcao => {
+    opcao = opcao.trim()
+    if (opcao === "1"){
+        cadastrarProduto()
+    }else if (opcao === "2"){
+        menuPesquisa()
+    }else if (opcao === "3"){
+        listarProdutos()
+    }else if (opcao === "4"){
+        alterarProduto()
+    }else if (opcao === "5"){
+        apagarProduto()
+    }else if (opcao === "6"){
+        listarSemEstoque()
+    }else if (opcao === "7"){
+        console.log("Saindo do sistema...")
+        rl.close()
+    }else{
+        console.log("Opção inválida")
+        menu()
+    }
+})
 }
 
-//cadastrar produto
+// cadastrar produto
 async function cadastrarProduto() {
-    rl.question("Digite o nome do produto: ", async nome => {
-        rl.question("Informe o preço do produto: ",async preco => {
-            rl.question("Informe o estoque do produto: ",async estoque => {
-                let produto = {
-                    nome: nome,
-                    preco: Number(preco),
-                    estoque: Number(estoque)
-                }
+rl.question("Digite o nome do produto: ", nome => {
+    rl.question("Informe o preço do produto: ", preco => {
+        rl.question("Informe o estoque do produto: ", async estoque => {
+            let produto = {
+                nome: nome.trim(),
+                preco: Number(preco),
+                estoque: Number(estoque)
+            }
 
-                if (nome !== "" && produto.preco > 0 && produto.estoque >=0){
-                    console.log("Produto válido")
-                   let resposta= await fetch("http://localhost:3000/produtos", {
-                    method: "POST",
-                    headers:{
-                        "Content-Type":"application/json"
-                    },
-                    body:JSON.stringify(produto)
-                   })
-                   let dados= await resposta.json()
+            if (produto.nome !== "" && produto.preco > 0 && produto.estoque >= 0 && !Number.isNaN(produto.preco) && !Number.isNaN(produto.estoque)){
+                try {
+                    let resposta = await fetch("http://localhost:3000/produtos", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(produto)
+                    })
+                    let dados = await resposta.json()
                     console.log(dados)
-
-                    rl.question("Quer cadastrar outro produto (sim/nao): ",
-                        resposta => { resposta = resposta.trim().toLowerCase()
-                            if (resposta === "sim") {
-                                cadastrarProduto()
-                            } else {
-                                console.log("Fim de cadastro")
-                                menu()
+                    if (resposta.ok) {
+                        rl.question("Quer cadastrar outro produto (sim/nao): ",resposta => {
+                                resposta = resposta.trim().toLowerCase()
+                                if (resposta === "sim") {
+                                    cadastrarProduto()
+                                } else {
+                                    console.log("Fim de cadastro")
+                                    menu()
+                                }
                             }
-                        }
-                    )
-                } else {
-                    console.log("Dados inválidos")
+                        )
+
+                    }else{
+                        menu()
+                    }
+
+                }catch(erro) {
+                    console.log("Erro ao conectar com o servidor")
                     menu()
                 }
-            })
+
+            }else{
+                console.log("Dados inválidos")
+                menu()
+            }
         })
     })
+})
 }
-//pesquisa de menu
+
+// menu de pesquisa
 function menuPesquisa() {
-    rl.question("1- Pesquisar por nome | 2- Pesquisar por ID: ", opcao => {
+rl.question("1- Pesquisar por nome | 2- Pesquisar por ID: ", opcao => {
         opcao = opcao.trim()
         if (opcao === "1") {
             pesquisaNome()
-        } else if (opcao === "2") {
+        }else if (opcao === "2") {
             pesquisaId()
-        } else {
+        }else{
             console.log("Opção inválida")
             menuPesquisa()
         }
-    })
-}
+    }
+)}
 
-//pesquisa por nome
+// pesquisa por nome
 async function pesquisaNome() {
-    rl.question("Digite o nome do produto para pesquisar: ",async nome => {
+rl.question("Digite o nome do produto para pesquisar: ", async nome => {
         nome = nome.trim().toLowerCase()
-        let resposta= await fetch("http://localhost:3000/produtos")
-        let produtos= await resposta.json()
-        let produtoExistente = produtos.find(produto => {
-            return produto.nome.trim().toLowerCase() === nome
-        })
-        if (produtoExistente) {
-            console.log("Produto encontrado:", produtoExistente)
-        } else {
-            console.log("Produto não existe")
-        }
-        menu()
-    })
-}
-//pesquisar produto por id
-async function pesquisaId() {
-    rl.question("Digite o ID que deseja procurar: ", async id => {
-        let idNumero = Number(id)
-        let resposta= await fetch("http://localhost:3000/produtos")
-        let produtos= await resposta.json()
-        if (Number.isNaN(idNumero)) {
-            console.log("ID inválido")
-            menu()
-        } else {
+        try {
+            let resposta = await fetch("http://localhost:3000/produtos")
+            let produtos = await resposta.json()
             let produtoExistente = produtos.find(produto => {
-                return produto.id === idNumero
+                return produto.nome.trim().toLowerCase() === nome
+            })
+
+            if (produtoExistente) {
+                console.log("Produto encontrado:", produtoExistente)
+            }else {
+
+                console.log("Produto não existe")
+            }
+            menu()
+        }catch (erro) {
+            console.log("Erro ao conectar com o servidor")
+            menu()
+        }
+    }
+)}
+
+//pesquisa por id
+async function pesquisaId() {
+    rl.question("Digite o ID do produto para pesquisar: ", async id => {
+        id = Number(id)
+        try {
+            let resposta = await fetch("http://localhost:3000/produtos")
+            let produtos = await resposta.json()
+            let produtoExistente = produtos.find(produto => {
+                return produto.id === id
             })
             if (produtoExistente) {
                 console.log("Produto encontrado:", produtoExistente)
@@ -148,177 +147,201 @@ async function pesquisaId() {
             }
 
             menu()
+        } catch (erro) {
+            console.log("Erro:", erro)
+            menu()
         }
     })
 }
-
-//lista de produtos
+// listar produtos
 async function listarProdutos() {
-        let resposta= await fetch("http://localhost:3000/produtos")
-        let produtos= await resposta.json()
-        if(produtos.length===0){
-            console.log("Nao existe produtos")
-            menu()
-        } else{
-            produtos.forEach(produto => {
-            console.log("Nome:",produto.nome,"| ID:",produto.id,"| Preço",produto.preco,"| Estoque:",produto.estoque)
+try {
+    let resposta = await fetch("http://localhost:3000/produtos")
+    let produtos = await resposta.json()
+    if (produtos.length === 0) {
+        console.log("Não existem produtos")
+    } else {
+        produtos.forEach(produto => {
+            console.log("Nome:", produto.nome,"| ID:", produto.id,"| Preço:", produto.preco,"| Estoque:", produto.estoque)
         })
-            menu()
     }
-        
+    menu()
+} catch (erro) {
+    console.log("Erro:", erro)
+    menu()
+}
 }
 
-//alterar um produto
+// alterar produto
 async function alterarProduto() {
-    rl.question("Qual produto deseja alterar (informe o id do produto): ", async id => {
+rl.question("Qual produto deseja alterar (informe o id): ", async id => {
         let idNumero = Number(id)
-        let resposta = await fetch("http://localhost:3000/produtos")
-        let produtos = await resposta.json()
-        let produtoExistente = produtos.find(produto => {
-            return produto.id === idNumero
-        })
-        if (produtoExistente) {
+        if (Number.isNaN(idNumero)) {
+            console.log("ID inválido")
+            menu()
+            return
+        }
+        try {
+            let resposta = await fetch("http://localhost:3000/produtos")
+            let produtos = await resposta.json()
+            let produtoExistente = produtos.find(produto => {
+                return produto.id === idNumero
+            })
+            if (!produtoExistente) {
+                console.log("Produto não existe")
+                menu()
+                return
+            }
             console.log("1- Nome")
             console.log("2- Preço")
             console.log("3- Estoque")
-            rl.question("O que deseja alterar: ", opcao => {
-                if (opcao === "1") {
-                    rl.question("Digite o novo nome: ", async novoNome => {
-                        novoNome = novoNome.trim()
-                        if (novoNome !== "") {
-
-                            let resposta = await fetch("http://localhost:3000/produtos/" + idNumero, {
-
-                                method: "PUT",
-                                headers: {
-
-                                    "Content-Type": "application/json"
-                                },
-
-                                body: JSON.stringify({
-                                    nome: novoNome,
-
-                                    preco: produtoExistente.preco,
-
-                                    estoque: produtoExistente.estoque
-
-                                })
-
-                            })
-
-                            let dados = await resposta.json()
-
-                            console.log(dados)
-                            console.log("Nome alterado com sucesso")
-                            menu()
-                        } else {
-                            console.log("Nome invalido")
-                            menu()
-                        }
-                    })
-                } else if (opcao === "2") {
-                    rl.question("Digite o novo preço: ", async novoPreco => {
-                        if (!Number.isNaN(Number(novoPreco)) && Number(novoPreco) > 0) {
-
-                            let resposta = await fetch("http://localhost:3000/produtos/" + idNumero, {
-                                method: "PUT",
-                                headers: {
-                                    "Content-Type": "application/json"
-                                },
-                                body: JSON.stringify({
-                                    nome: produtoExistente.nome,
-                                    preco: Number(novoPreco),
-                                    estoque: produtoExistente.estoque
-                                })
-                            })
-                            let dados = await resposta.json()
-                            console.log(dados)
-                            console.log("Preço alterado com sucesso")
-                            menu()
-                        } else {
-                            console.log("Preço inválido")
-                            menu()
-                        }
-                    })
-                } else if (opcao === "3") {
-                    rl.question("Digite o novo estoque: ", async novoEstoque => {
-                        //tornando o estoque positivo
-                        if (!Number.isNaN(Number(novoEstoque)) && Number(novoEstoque) >= 0) {
-
-                            let resposta = await fetch("http://localhost:3000/produtos/" + idNumero, {
-                                method: "PUT",
-                                headers: {
-                                    "Content-Type": "application/json"
-                                },
-                                body: JSON.stringify({
-                                    nome: produtoExistente.nome,
-                                    preco: produtoExistente.preco,
-                                    estoque: Number(novoEstoque)
-
-                                })
-                            })
-                            let dados = await resposta.json()
-                            console.log(dados)
-                            console.log("Estoque alterado com sucesso")
-                            menu()
-                        } else {
-                            console.log("Estoque inválido")
-                            menu()
-                        }
-                    })
-
-                } else {
-                    console.log("opcao invalida")
-                    menu()
+            rl.question("O que deseja alterar: ",opcao => {
+                    if (opcao === "1") {
+                      alterarNome(idNumero, produtoExistente)
+                    } else if (opcao === "2") {
+                        alterarPreco(idNumero, produtoExistente)
+                    } else if (opcao === "3") {
+                        alterarEstoque(idNumero, produtoExistente)
+                    } else {
+                        console.log("Opção inválida")
+                        menu()
+                    }
                 }
-            })
-        } else {
-            console.log("produto nao existe")
+            )
+
+        }catch (erro) {
+            console.log("Erro ao conectar com o servidor")
             menu()
         }
-    })
+    }
+)
+
+
 }
 
-//apagar um produto
-async function apagarProduto(){
-    rl.question("qual produto quer eliminar, digite o id desse produto:",async id=>{
-        let idNumero=Number(id)
-        let resposta= await fetch("http://localhost:3000/produtos")
-        let produtos= await resposta.json()
-        let produtoExistente=produtos.find(produto=>{
-            return produto.id===idNumero
-        })
+// alterar nome
+function alterarNome(idNumero, produtoExistente) {
+rl.question("Digite o novo nome: ", async novoNome => {
+    novoNome = novoNome.trim()
 
-        if (produtoExistente) {
-            let respostaDELETE= await fetch("http://localhost:3000/produtos/"+ idNumero, {
-                method: "DELETE"
-            })   
-          let dados= await respostaDELETE.json()
-          console.log(dados)
-            console.log("produto eliminado com sucesso", produtoExistente)
+    if (novoNome === "") {
+        console.log("Nome inválido")
+        menu()
+        return
+    }
+
+    await enviarAlteracao(idNumero,novoNome,produtoExistente.preco, produtoExistente.estoque )})
+}
+
+// alterar preço
+function alterarPreco(idNumero, produtoExistente) {
+rl.question("Digite o novo preço: ", async novoPreco => {
+    novoPreco = Number(novoPreco)
+    if (Number.isNaN(novoPreco) || novoPreco <= 0) {
+        console.log("Preço inválido")
+        menu()
+        return
+    }
+    await enviarAlteracao(idNumero,produtoExistente.nome,novoPreco,produtoExistente.estoque )})
+}
+
+// alterar estoque
+function alterarEstoque(idNumero, produtoExistente) {
+rl.question("Digite o novo estoque: ", async novoEstoque => {
+    novoEstoque = Number(novoEstoque)
+    if (Number.isNaN(novoEstoque) || novoEstoque < 0) {
+        console.log("Estoque inválido")
+        menu()
+        return
+    }
+
+    await enviarAlteracao(idNumero, produtoExistente.nome,produtoExistente.preco,novoEstoque )})
+}
+
+// enviar alteração para a API
+async function enviarAlteracao(id,nome,preco,estoque) {
+    try {
+        let resposta = await fetch("http://localhost:3000/produtos/" + id,{
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                nome: nome,
+                preco: preco,
+                estoque: estoque
+            })
+        }
+    )
+    let dados = await resposta.json()
+    console.log(dados)
+    if (resposta.ok) {
+        console.log("Produto alterado com sucesso")
+    }
+    menu()
+    } catch (erro) {
+        console.log("Erro ao conectar com o servidor")
+        menu()
+    }
+}
+
+// apagar produto
+async function apagarProduto() {
+    rl.question("Qual produto quer eliminar? Digite o ID: ", async id => {
+        let idNumero = Number(id)
+        if (Number.isNaN(idNumero)) {
+            console.log("ID inválido")
             menu()
-        } else {
+            return
+        }
 
-            console.log("Produto nao existe")
+        try {
+            let resposta = await fetch("http://localhost:3000/produtos")
+            let produtos = await resposta.json()
+            let produtoExistente = produtos.find(produto => {
+                return produto.id === idNumero
+            })
+
+            if (!produtoExistente) {
+                console.log("Produto não existe")
+                menu()
+                return
+            }
+
+            let respostaDELETE = await fetch("http://localhost:3000/produtos/" + idNumero,{
+                    method: "DELETE"
+                }
+            )
+            let dados = await respostaDELETE.json()
+            console.log(dados)
             menu()
-}
-    })
-}
+        } catch (erro) {
+            console.log("Erro ao conectar com o servidor")
+            menu()
+        }
+    }
+)}
 
-//mostrar produtos sem estoque
-function listarSemEstoque() {
+// mostrar produtos sem estoque
+async function listarSemEstoque() {
+try {
+    let resposta = await fetch("http://localhost:3000/produtos")
+    let produtos = await resposta.json()
     let produtosSemEstoque = produtos.filter(produto => {
         return produto.estoque === 0
     })
 
     if (produtosSemEstoque.length === 0) {
-        console.log("Nao existem produtos sem estoque")
-        menu()
+        console.log("Não existem produtos sem estoque")
     } else {
         produtosSemEstoque.forEach(produto => {
-            console.log(produto.nome, "|", produto.id, "|", produto.preco, "|", produto.estoque)
+            console.log(produto.nome,"|", produto.id,"|",produto.preco,"|",produto.estoque)
         })
-        menu()
     }
-}
+    menu()
+} catch (erro) {
+    console.log("Erro ao conectar com o servidor")
+    menu()
+}}
 menu()
