@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/devTinany/sistema-de-supermercado#readme",
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "mysql2": "^3.24.4"
   }
 }
