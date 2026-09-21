@@ -1,9 +1,10 @@
 const readline = require("readline")
-
+const http = require("http")
 const rl = readline.createInterface({
-input: process.stdin,
-output: process.stdout
+    input: process.stdin,
+    output: process.stdout
 })
+let token = "Bearer TOKEN" 
 
 function menu() {
 console.log("1- Cadastrar produto")
@@ -39,55 +40,97 @@ rl.question("Escolha uma opção: ", opcao => {
 }
 
 // cadastrar produto
+// cadastrar produto
 async function cadastrarProduto() {
-rl.question("Digite o nome do produto: ", nome => {
-    rl.question("Informe o preço do produto: ", preco => {
-        rl.question("Informe o estoque do produto: ", async estoque => {
-            let produto = {
-                nome: nome.trim(),
-                preco: Number(preco),
-                estoque: Number(estoque)
-            }
-
-            if (produto.nome !== "" && produto.preco > 0 && produto.estoque >= 0 && !Number.isNaN(produto.preco) && !Number.isNaN(produto.estoque)){
-                try {
-                    let resposta = await fetch("http://localhost:3000/produtos", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(produto)
-                    })
-                    let dados = await resposta.json()
-                    console.log(dados)
-                    if (resposta.ok) {
-                        rl.question("Quer cadastrar outro produto (sim/nao): ",resposta => {
-                                resposta = resposta.trim().toLowerCase()
-                                if (resposta === "sim") {
-                                    cadastrarProduto()
-                                } else {
-                                    console.log("Fim de cadastro")
-                                    menu()
-                                }
-                            }
-                        )
-
-                    }else{
-                        menu()
-                    }
-
-                }catch(erro) {
-                    console.log("Erro ao conectar com o servidor")
-                    menu()
-                }
-
-            }else{
-                console.log("Dados inválidos")
-                menu()
-            }
+    console.log("\n⏳ A carregar categorias e fornecedores...")
+    
+    try {
+        // buscar listas para mostrar ao utilizador
+        let resCat = await fetch("http://localhost:3000/categorias/lista", {
+            headers: { "Authorization": "Bearer " + token }
         })
-    })
-})
+        let categorias = await resCat.json()
+
+        let resForn = await fetch("http://localhost:3000/fornecedores/lista", {
+            headers: { "Authorization": "Bearer " + token }
+        })
+        let fornecedores = await resForn.json()
+
+        console.log(" CATEGORIAS DISPONÍVEIS:")
+        categorias.forEach(c => console.log(`   [${c.id}] ${c.nome}`))
+
+        console.log("FORNECEDORES DISPONÍVEIS:")
+        fornecedores.forEach(f => console.log(`   [${f.id}] ${f.nome}`))
+
+        // pedir os dados ao utilizador
+        rl.question("Nome do produto: ", (nome) => {
+            rl.question("Preço: ", (preco) => {
+                rl.question("Estoque inicial: ", (estoque) => {
+                    rl.question("Estoque mínimo (para alerta): ", (estoque_minimo) => {
+                        rl.question("ID da Categoria (deixa em branco se não tiver): ", (cat_id) => {
+                            rl.question("ID do Fornecedor (deixa em branco se não tiver): ", async (forn_id) => {
+
+                                // montar o objeto
+                                let produto = {
+                                    nome: nome.trim(),
+                                    preco: Number(preco),
+                                    estoque: Number(estoque),
+                                    estoque_minimo: Number(estoque_minimo) || 5, // 5 se vazio
+                                    categoria_id: cat_id.trim() === "" ? null : Number(cat_id),
+                                    fornecedor_id: forn_id.trim() === "" ? null : Number(forn_id)
+                                }
+
+                                // validação
+                                if (produto.nome !== "" && produto.preco > 0 && produto.estoque >= 0) {
+                                    try {
+                                        console.log("A salvar no servidor...")
+                                        
+                                        let resposta = await fetch("http://localhost:3000/produtos", {
+                                            method: "POST",
+                                            headers: {
+                                                "Content-Type": "application/json",
+                                                "Authorization": "Bearer " + token 
+                                            },
+                                            body: JSON.stringify(produto)
+                                        })
+                                        
+                                        let dados = await resposta.json()
+
+                                        if (resposta.ok) {
+                                            console.log("Produto cadastrado com sucesso!")
+                                            console.log("ID:", dados.produto.id, "| Nome:", dados.produto.nome)
+                                        } else {
+                                            console.log(" Erro do servidor:", dados.mensagem)
+                                        }
+                                    } catch (erro) {
+                                        console.log(" Erro de conexão:", erro.message)
+                                    }
+                                } else {
+                                    console.log(" Dados inválidos! O nome não pode ser vazio, preço > 0 e estoque >= 0.")
+                                }
+
+                                // perguntar se quer continuar
+                                rl.question("\nQuer cadastrar outro produto? (sim/nao): ", (resp) => {
+                                    if (resp.trim().toLowerCase() === "sim") {
+                                        cadastrarProduto()
+                                    } else {
+                                        console.log("Fim de cadastro.")
+                                        menu()
+                                    }
+                                })
+
+                            })
+                        })
+                    })
+                })
+            })
+        })
+
+    } catch (erro) {
+        console.log("Erro ao carregar listas. Verifica se o servidor está ligado.")
+        console.log("Detalhe:", erro.message)
+        menu()
+    }
 }
 
 // menu de pesquisa
