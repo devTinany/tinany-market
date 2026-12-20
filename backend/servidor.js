@@ -4,6 +4,11 @@ const conexao = require("./database/conexao")
 const jwt = require("jsonwebtoken")
 const app = express()
 
+if (!process.env.JWT_SECRET) {
+    console.error("falta o JWT_SECRET no .env")
+    process.exit(1)
+}
+
 
 app.use(express.json())
 app.use(cors())
@@ -79,33 +84,26 @@ const {
     estatisticasEncomendas
 } = require("./servicos/encomendaService")
 
-app.post("/login", async (req, res) => { 
-    console.log(" [BACKEND] Rota /login chamada!");
-    console.log(" [BACKEND] req.body recebido:", req.body);
-    
-    let { email, senha } = req.body 
-    if (!email || !senha) { 
-        console.log("[BACKEND] Email ou senha faltando no body");
-        return res.status(400).json({ mensagem: "email e senha sao obrigatorios" }) 
-    } 
-
-    console.log(` [BACKEND] A tentar fazer login para: ${email}`);
-    let usuario = await loginUsuario(email, senha);
-    console.log(" [BACKEND] Resultado de loginUsuario:", usuario);
-    
-    if (!usuario) { 
-        console.log(" [BACKEND] Utilizador não encontrado ou senha incorreta. Retornando 401.");
-        return res.status(401).json({ mensagem: "email ou senha incorretos" }) 
+app.post("/login", async (req, res) => {
+    let { email, senha } = req.body || {}
+    if (typeof email !== "string" || typeof senha !== "string" || !email || !senha) {
+        return res.status(400).json({ mensagem: "email e senha sao obrigatorios" })
     }
 
-    console.log(" [BACKEND] Login bem-sucedido! A gerar token...");
-    let token = jwt.sign(
-        { id: usuario.id, email: usuario.email, tipo: usuario.tipo },
-        process.env.JWT_SECRET || "segredo_super_secreto",
-        { expiresIn: "1h" }
-    )
-    
-    res.json({ usuario: usuario, token: token }) 
+    try {
+        let usuario = await loginUsuario(email, senha)
+        if (!usuario) return res.status(401).json({ mensagem: "email ou senha incorretos" })
+
+        let token = jwt.sign(
+            { id: usuario.id, email: usuario.email, tipo: usuario.tipo },
+            process.env.JWT_SECRET,
+            { expiresIn: "1h" }
+        )
+        res.json({ usuario, token })
+    } catch (erro) {
+        console.error("erro no login:", erro.message)
+        res.status(500).json({ mensagem: "erro ao fazer login" })
+    }
 })
 
 app.get("/usuarios", verificarToken, verificarAdmin, async (req, res) => {
@@ -123,8 +121,13 @@ app.post("/usuarios", verificarToken, verificarAdmin, async (req, res) => {
         return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
     }
 
+    tipo = tipo || "funcionario"
+    if (tipo !== "admin" && tipo !== "funcionario") {
+        return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
+    }
+
     try {
-        let usuario = await criarUsuario(nome.trim(), email.trim(), senha, tipo || "funcionario")
+        let usuario = await criarUsuario(nome.trim(), email.trim(), senha, tipo)
         res.status(201).json(usuario)
     } catch (erro) {
         if (erro.code === "ER_DUP_ENTRY") {
@@ -142,6 +145,9 @@ app.put("/usuarios/:id", verificarToken, verificarAdmin, async (req, res) => {
     if (typeof nome !== "string" || nome.trim() === "" || typeof email !== "string" || email.trim() === "" || (tipo !== "admin" && tipo !== "funcionario")) {
         return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
     }
+    if (senha && (typeof senha !== "string" || senha.length < 6)) {
+        return res.status(400).json({ mensagem: "a senha deve ter pelo menos 6 caracteres" })
+    }
 
     try {
         let usuario = await alterarUsuario(id, nome.trim(), email.trim(), senha, tipo)
@@ -151,30 +157,6 @@ app.put("/usuarios/:id", verificarToken, verificarAdmin, async (req, res) => {
         if (erro.code === "ER_DUP_ENTRY") return res.status(409).json({ mensagem: "email ja cadastrado" })
         res.status(500).json({ mensagem: "erro ao alterar utilizador" })
     }
-})
-
-app.post("/cadastro", async (req, res) => {
-  let { nome, email, senha } = req.body
-  
-  if (typeof nome !== "string" || nome.trim() === "" || 
-      typeof email !== "string" || email.trim() === "" || 
-      typeof senha !== "string" || senha.length < 6) {
-    return res.status(400).json({ mensagem: "dados invalidos" })
-  }
-
-  try {
-    let usuario = await criarUsuario(nome.trim(), email.trim(), senha, "funcionario")
-    res.status(201).json({ mensagem: "utilizador criado com sucesso", usuario })
-  } catch (erro) {
-    if (erro.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ mensagem: "email ja cadastrado" })
-    }
-    console.error("ERRO REAL NO CADASTRO:", erro)
-    res.status(500).json({ 
-      mensagem: "erro ao criar utilizador", 
-      detalhe: erro.message
-    })
-  }
 })
 
 app.delete("/usuarios/:id", verificarToken, verificarAdmin, async (req, res) => {
@@ -850,7 +832,7 @@ app.get("/niveis-acesso", verificarToken, async (req, res) => {
     }
 })
 
-app.get("/niveis-acesso/:id/permissoes", verificarToken, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
+app.get("/niveis-acesso/:id/permissoes", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
     let id = Number(req.params.id)
     if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
     
@@ -862,7 +844,7 @@ app.get("/niveis-acesso/:id/permissoes", verificarToken, verificarPermissaoMiddl
     }
 })
 
-app.put("/permissoes", verificarToken, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
+app.put("/permissoes", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
     let { nivel_acesso_id, modulo, acao, permitido } = req.body
     
     if (!nivel_acesso_id || !modulo || !acao) {
@@ -891,7 +873,7 @@ app.put("/permissoes", verificarToken, verificarPermissaoMiddleware('usuarios', 
     }
 })
 
-app.put("/usuarios/:id/nivel", verificarToken, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
+app.put("/usuarios/:id/nivel", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
     let usuarioId = Number(req.params.id)
     let { nivel_acesso_id } = req.body
     
@@ -921,7 +903,7 @@ app.put("/usuarios/:id/nivel", verificarToken, verificarPermissaoMiddleware('usu
     }
 })
 
-app.get("/logs", verificarToken, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
+app.get("/logs", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
     try {
         let filtros = {
             usuario_id: req.query.usuario_id ? Number(req.query.usuario_id) : null,
@@ -1125,6 +1107,7 @@ app.post("/encomendas/:id/cancelar", verificarToken, async (req, res) => {
 const dashboardRoutes = require('./routes/dashboard')
 app.use('/api/dashboard', dashboardRoutes)
 
-app.listen(3000, () => {
-    console.log("Servidor ligado na porta 3000")
+const porta = process.env.PORT || 3000
+app.listen(porta, () => {
+    console.log("Servidor ligado na porta " + porta)
 })

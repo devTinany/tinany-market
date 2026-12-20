@@ -2,7 +2,7 @@ const conexao = require("../database/conexao")
 
 async function verificarPermissao(usuarioId, modulo, acao) {
     try {
-        let [usuario] = await conexao.promise().query(
+        let [usuario] = await conexao.query(
             "select nivel_acesso_id from usuarios where id = ?",
             [usuarioId]
         )
@@ -11,7 +11,7 @@ async function verificarPermissao(usuarioId, modulo, acao) {
         
         let nivelId = usuario[0].nivel_acesso_id
         
-        let [permissoes] = await conexao.promise().query(
+        let [permissoes] = await conexao.query(
             "select permitido from permissoes where nivel_acesso_id = ? and modulo = ? and acao = ?",
             [nivelId, modulo, acao]
         )
@@ -24,7 +24,7 @@ async function verificarPermissao(usuarioId, modulo, acao) {
 }
 
 async function listarPermissoesNivel(nivelId) {
-    let [permissoes] = await conexao.promise().query(
+    let [permissoes] = await conexao.query(
         "select * from permissoes where nivel_acesso_id = ?",
         [nivelId]
     )
@@ -32,14 +32,14 @@ async function listarPermissoesNivel(nivelId) {
 }
 
 async function listarNiveisAcesso() {
-    let [niveis] = await conexao.promise().query(
+    let [niveis] = await conexao.query(
         "select * from niveis_acesso order by id"
     )
     return niveis
 }
 
 async function atualizarPermissao(nivelId, modulo, acao, permitido) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "update permissoes set permitido = ? where nivel_acesso_id = ? and modulo = ? and acao = ?",
         [permitido ? 1 : 0, nivelId, modulo, acao]
     )
@@ -48,7 +48,7 @@ async function atualizarPermissao(nivelId, modulo, acao, permitido) {
 
 async function registarLog(usuarioId, acao, modulo, detalhes, ipAddress, userAgent) {
     try {
-        await conexao.promise().query(
+        await conexao.query(
             "insert into logs_atividade (usuario_id, acao, modulo, detalhes, ip_address, user_agent) values (?, ?, ?, ?, ?, ?)",
             [usuarioId, acao, modulo, detalhes || null, ipAddress || null, userAgent || null]
         )
@@ -84,14 +84,16 @@ async function listarLogs(filtros = {}) {
     sql += " order by l.criado_em desc limit ?"
     params.push(filtros.limite || 100)
     
-    let [logs] = await conexao.promise().query(sql, params)
+    let [logs] = await conexao.query(sql, params)
     return logs
 }
 
 async function alterarNivelAcesso(usuarioId, nivelId) {
-    let [resultado] = await conexao.promise().query(
-        "update usuarios set nivel_acesso_id = ? where id = ?",
-        [nivelId, usuarioId]
+    let [resultado] = await conexao.query(
+        `update usuarios set nivel_acesso_id = ?,
+         tipo = if(? = (select id from niveis_acesso where nome = 'admin'), 'admin', 'funcionario')
+         where id = ?`,
+        [nivelId, nivelId, usuarioId]
     )
     return resultado.affectedRows > 0
 }

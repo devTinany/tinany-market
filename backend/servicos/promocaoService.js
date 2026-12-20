@@ -1,7 +1,7 @@
 const conexao = require("../database/conexao")
 
 async function listarPromocoes() {
-    let [promocoes] = await conexao.promise().query(`
+    let [promocoes] = await conexao.query(`
         select p.*, prod.nome as produto_nome, c.nome as categoria_nome
         from promocoes p
         left join produtos prod on p.produto_id = prod.id
@@ -12,7 +12,7 @@ async function listarPromocoes() {
 }
 
 async function listarPromocoesAtivas() {
-    let [promocoes] = await conexao.promise().query(`
+    let [promocoes] = await conexao.query(`
         select p.*, prod.nome as produto_nome, c.nome as categoria_nome
         from promocoes p
         left join produtos prod on p.produto_id = prod.id
@@ -26,7 +26,7 @@ async function listarPromocoesAtivas() {
 }
 
 async function criarPromocao(dados) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         `insert into promocoes 
         (nome, descricao, tipo, valor_desconto, produto_id, categoria_id, quantidade_minima, valor_minimo_compra, data_inicio, data_fim)
         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -47,7 +47,7 @@ async function criarPromocao(dados) {
 }
 
 async function atualizarPromocao(id, dados) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         `update promocoes set 
         nome = ?, descricao = ?, tipo = ?, valor_desconto = ?, produto_id = ?, 
         categoria_id = ?, quantidade_minima = ?, valor_minimo_compra = ?, 
@@ -72,13 +72,13 @@ async function atualizarPromocao(id, dados) {
 }
 
 async function eliminarPromocao(id) {
-    let [resultado] = await conexao.promise().query("delete from promocoes where id = ?", [id])
+    let [resultado] = await conexao.query("delete from promocoes where id = ?", [id])
     return resultado.affectedRows > 0
 }
 
 // ativar/desativar promoção
 async function togglePromocao(id, ativa) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "update promocoes set ativa = ? where id = ?",
         [ativa ? 1 : 0, id]
     )
@@ -86,7 +86,7 @@ async function togglePromocao(id, ativa) {
 }
 
 async function calcularDescontoItem(produtoId, quantidade, precoUnitario) {
-    let [promocoes] = await conexao.promise().query(`
+    let [promocoes] = await conexao.query(`
         select * from promocoes
         where ativa = 1
         and data_inicio <= now()
@@ -139,7 +139,7 @@ async function calcularDescontoCarrinho(itensCarrinho, subtotal) {
     }
 
     // verificar promoções por valor mínimo
-    let [promocoesValor] = await conexao.promise().query(`
+    let [promocoesValor] = await conexao.query(`
         select * from promocoes
         where ativa = 1
         and tipo = 'valor_minimo'

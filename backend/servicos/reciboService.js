@@ -13,7 +13,7 @@ const dadosLoja = {
 
 async function buscarDadosVenda(vendaId) {
     // buscar venda
-    let [vendas] = await conexao.promise().query(`
+    let [vendas] = await conexao.query(`
         select v.*, u.nome as vendedor, c.nome as cliente, c.telefone as cliente_telefone, c.nif as cliente_nif
         from vendas v
         left join usuarios u on v.usuario_id = u.id
@@ -26,7 +26,7 @@ async function buscarDadosVenda(vendaId) {
     let venda = vendas[0]
 
     // buscar itens da venda
-    let [itens] = await conexao.promise().query(`
+    let [itens] = await conexao.query(`
         select iv.*, p.nome as produto_nome
         from itens_venda iv
         join produtos p on iv.produto_id = p.id
@@ -34,7 +34,7 @@ async function buscarDadosVenda(vendaId) {
     `, [vendaId])
 
     // buscar pagamentos
-    let [pagamentos] = await conexao.promise().query(`
+    let [pagamentos] = await conexao.query(`
         select * from pagamentos where venda_id = ?
     `, [vendaId])
 
@@ -48,7 +48,7 @@ async function buscarDadosVenda(vendaId) {
 function gerarReciboTexto(dados) {
     let linhas = []
     let largura = 32
-o
+
     function centralizar(texto) {
         let espacos = Math.floor((largura - texto.length) / 2)
         return " ".repeat(espacos) + texto

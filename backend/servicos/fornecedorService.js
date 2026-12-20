@@ -1,12 +1,12 @@
 const conexao = require("../database/conexao")
 
 async function listarFornecedores() {
-    let [fornecedores] = await conexao.promise().query("SELECT * FROM fornecedores ORDER BY nome ASC")
+    let [fornecedores] = await conexao.query("SELECT * FROM fornecedores ORDER BY nome ASC")
     return fornecedores
 }
 
 async function criarFornecedor(nome, contacto, email) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "INSERT INTO fornecedores (nome, contacto, email) VALUES (?, ?, ?)",
         [nome, contacto || null, email || null]
     )
@@ -19,7 +19,7 @@ async function alterarFornecedor(id, nome, contacto, email) {
     }
 
     // verificar se o fornecedor existe
-    let [fornecedores] = await conexao.promise().query(
+    let [fornecedores] = await conexao.query(
         "select * from fornecedores WHERE id = ?", 
         [id]
     )
@@ -29,7 +29,7 @@ async function alterarFornecedor(id, nome, contacto, email) {
     }
 
     // atualizar
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "UPDATE fornecedores SET nome=?, contacto=?, email=? WHERE id=?",
         [nome, contacto || null, email || null, id]
     )
@@ -46,10 +46,10 @@ async function alterarFornecedor(id, nome, contacto, email) {
 }
 
 async function eliminarFornecedor(id) {
-    let [produtos] = await conexao.promise().query("SELECT COUNT(*) as total FROM produtos WHERE fornecedor_id = ?", [id])
+    let [produtos] = await conexao.query("SELECT COUNT(*) as total FROM produtos WHERE fornecedor_id = ?", [id])
     if (produtos[0].total > 0) throw new Error("Não é possível eliminar: existem produtos associados.")
     
-    let [resultado] = await conexao.promise().query("DELETE FROM fornecedores WHERE id = ?", [id])
+    let [resultado] = await conexao.query("DELETE FROM fornecedores WHERE id = ?", [id])
     return resultado.affectedRows > 0
 }
 

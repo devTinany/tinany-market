@@ -4,6 +4,8 @@
   "description": "",
   "main": "servidor.js",
   "scripts": {
+    "start": "node servidor.js",
+    "criar-admin": "node scripts/criar-admin.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -21,6 +23,9 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.4",
     "pdfkit": "^0.20.2"
   }

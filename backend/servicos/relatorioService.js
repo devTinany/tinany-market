@@ -2,18 +2,18 @@ const conexao = require("../database/conexao")
 
 // dashboard geral
 async function dashboardGeral() {
-    let [produtos] = await conexao.promise().query("select count(*) as total from produtos")
-    let [clientes] = await conexao.promise().query("select count(*) as total from clientes")
-    let [vendasHoje] = await conexao.promise().query(
+    let [produtos] = await conexao.query("select count(*) as total from produtos")
+    let [clientes] = await conexao.query("select count(*) as total from clientes")
+    let [vendasHoje] = await conexao.query(
         "select count(*) as total, coalesce(sum(total), 0) as faturamento from vendas where date(data_venda) = curdate() and status = 'paga'"
     )
-    let [vendasMes] = await conexao.promise().query(
+    let [vendasMes] = await conexao.query(
         "select count(*) as total, coalesce(sum(total), 0) as faturamento from vendas where month(data_venda) = month(curdate()) and year(data_venda) = year(curdate()) and status = 'paga'"
     )
-    let [estoqueBaixo] = await conexao.promise().query(
+    let [estoqueBaixo] = await conexao.query(
         "select count(*) as total from produtos where estoque <= estoque_minimo and estoque > 0"
     )
-    let [semEstoque] = await conexao.promise().query(
+    let [semEstoque] = await conexao.query(
         "select count(*) as total from produtos where estoque = 0"
     )
 
@@ -36,7 +36,7 @@ async function dashboardGeral() {
 }
 
 async function vendasPorPeriodo(dataInicio, dataFim) {
-    let [vendas] = await conexao.promise().query(`
+    let [vendas] = await conexao.query(`
         select 
             date(data_venda) as data,
             count(*) as total_vendas,
@@ -53,7 +53,7 @@ async function vendasPorPeriodo(dataInicio, dataFim) {
 }
 
 async function produtosMaisVendidos(limite = 10) {
-    let [produtos] = await conexao.promise().query(`
+    let [produtos] = await conexao.query(`
         select * from vw_produtos_mais_vendidos limit ?
     `, [limite])
     
@@ -62,7 +62,7 @@ async function produtosMaisVendidos(limite = 10) {
 
 // clientes que mais compram
 async function clientesTop(limite = 10) {
-    let [clientes] = await conexao.promise().query(`
+    let [clientes] = await conexao.query(`
         select * from vw_clientes_top limit ?
     `, [limite])
     
@@ -71,7 +71,7 @@ async function clientesTop(limite = 10) {
 
 // métodos de pagamento mais usados
 async function metodosPagamento() {
-    let [metodos] = await conexao.promise().query(`
+    let [metodos] = await conexao.query(`
         select * from vw_metodos_pagamento
     `)
     
@@ -79,7 +79,7 @@ async function metodosPagamento() {
 }
 
 async function resumoMensal() {
-    let [resumo] = await conexao.promise().query(`
+    let [resumo] = await conexao.query(`
         select * from vw_resumo_mensal limit 12
     `)
     
@@ -87,7 +87,7 @@ async function resumoMensal() {
 }
 
 async function produtosEstoqueBaixoRelatorio() {
-    let [produtos] = await conexao.promise().query(`
+    let [produtos] = await conexao.query(`
         select 
             p.id,
             p.nome,
@@ -107,7 +107,7 @@ async function produtosEstoqueBaixoRelatorio() {
 
 // produtos sem estoque
 async function produtosSemEstoqueRelatorio() {
-    let [produtos] = await conexao.promise().query(`
+    let [produtos] = await conexao.query(`
         select 
             p.id,
             p.nome,
@@ -124,7 +124,7 @@ async function produtosSemEstoqueRelatorio() {
 }
 
 async function vendasPorCategoria() {
-    let [categorias] = await conexao.promise().query(`
+    let [categorias] = await conexao.query(`
         select 
             c.nome as categoria,
             count(distinct iv.venda_id) as total_vendas,

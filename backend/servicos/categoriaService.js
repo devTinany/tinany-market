@@ -1,14 +1,14 @@
 const conexao = require("../database/conexao")
 
 async function listarCategorias() {
-    let [categorias] = await conexao.promise().query(
+    let [categorias] = await conexao.query(
         "select * from categorias order by nome asc"
     )
     return categorias
 }
 
 async function criarCategoria(nome, descricao) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "insert into categorias (nome, descricao) values (?, ?)",
         [nome, descricao || null]
     )
@@ -20,7 +20,7 @@ async function criarCategoria(nome, descricao) {
 }
 
 async function alterarCategoria(id, nome, descricao) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "update categorias set nome = ?, descricao = ? where id = ?",
         [nome, descricao, id]
     )
@@ -29,7 +29,7 @@ async function alterarCategoria(id, nome, descricao) {
 }
 
 async function eliminarCategoria(id) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "delete from categorias where id = ?",
         [id]
     )
@@ -37,7 +37,7 @@ async function eliminarCategoria(id) {
 }
 
 async function contarProdutosPorCategoria(categoriaId) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "SELECT COUNT(*) as total FROM produtos WHERE categoria_id = ?",
         [categoriaId]
     )

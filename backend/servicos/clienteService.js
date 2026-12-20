@@ -1,7 +1,7 @@
 const conexao = require("../database/conexao")
 
 async function listarClientes() {
-    let [clientes] = await conexao.promise().query(
+    let [clientes] = await conexao.query(
         "select * from clientes order by nome asc"
     )
     return clientes
@@ -9,7 +9,7 @@ async function listarClientes() {
 
 
 async function buscarClientePorId(id) {
-    let [clientes] = await conexao.promise().query(
+    let [clientes] = await conexao.query(
         "select * from clientes WHERE id = ?",
         [id]
     )
@@ -17,7 +17,7 @@ async function buscarClientePorId(id) {
 }
 
 async function criarCliente(nome, telefone, email, endereco, nif) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "insert into clientes (nome, telefone, email, endereco, nif) values (?, ?, ?, ?, ?)",
         [nome, telefone || null, email || null, endereco || null, nif || null]
     )
@@ -30,7 +30,7 @@ async function criarCliente(nome, telefone, email, endereco, nif) {
 }
 
 async function alterarCliente(id, nome, telefone, email, endereco, nif) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "update clientes set nome=?, telefone=?, email=?, endereco=?, nif=? where id=?",
         [nome, telefone, email, endereco, nif, id]
     )
@@ -40,7 +40,7 @@ async function alterarCliente(id, nome, telefone, email, endereco, nif) {
 
 
 async function eliminarCliente(id) {
-    let [resultado] = await conexao.promise().query(
+    let [resultado] = await conexao.query(
         "delete from clientes WHERE id = ?",
         [id]
     )
@@ -48,7 +48,7 @@ async function eliminarCliente(id) {
 }
 
 async function historicoCompras(clienteId) {
-    let [compras] = await conexao.promise().query(`
+    let [compras] = await conexao.query(`
         select v.*, u.nome as vendedor
         FROM vendas v
         LEFT JOIN usuarios u on v.usuario_id = u.id
@@ -61,7 +61,7 @@ async function historicoCompras(clienteId) {
 
 async function atualizarEstatisticas(clienteId, valorCompra) {
     let pontosGanhos = Math.floor(valorCompra / 1000)
-    await conexao.promise().query(
+    await conexao.query(
         `update clientes 
          set pontos = pontos + ?, 
              total_compras = total_compras + ?
@@ -72,8 +72,8 @@ async function atualizarEstatisticas(clienteId, valorCompra) {
 
 
 async function pesquisarClientes(termo) {
-    let [clientes] = await conexao.promise().query(
-        `selet * FROM clientes 
+    let [clientes] = await conexao.query(
+        `select * FROM clientes 
          where nome like ? OR telefone LIKE ? or email like ?
          ORDER BY nome ASC`,
         [`%${termo}%`, `%${termo}%`, `%${termo}%`]

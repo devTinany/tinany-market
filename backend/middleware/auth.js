@@ -10,7 +10,7 @@ function verificarToken(req, res, next) {
 
     const token = cabecalho.split(' ')[1];    
     try {
-        let dados = jwt.verify(token, process.env.JWT_SECRET || "segredo_super_secreto")
+        let dados = jwt.verify(token, process.env.JWT_SECRET)
 
         req.usuario = dados
 

@@ -1,41 +1,34 @@
 const conexao = require("../database/conexao")
+const transacao = require("../database/transacao")
 const carrinhoService = require("./carrinhoService")
 
 async function criarEncomenda(usuarioId, clienteId, observacoes, dataPrevisao) {
-    try {
-        await conexao.promise().query("start transaction")
+    let resultado = await transacao(async (con) => {
         let carrinho = carrinhoService.obterCarrinho(usuarioId)
         if (carrinho.itens.length === 0) {
-            await conexao.promise().query("rollback")
             throw new Error("carrinho vazio")
         }
         let numeroEncomenda = "ENC-" + Date.now()
 
-       
-        let [resultado] = await conexao.promise().query(
+        let [inserida] = await con.query(
             `insert into encomendas (numero_encomenda, cliente_id, usuario_id, total, observacoes, data_previsao)
             values (?, ?, ?, ?, ?, ?)`,
             [numeroEncomenda, clienteId, usuarioId, carrinho.total, observacoes || null, dataPrevisao || null]
         )
-        let encomendaId = resultado.insertId
+        let encomendaId = inserida.insertId
 
         for (let item of carrinho.itens) {
-            await conexao.promise().query(
+            await con.query(
                 `insert into itens_encomenda (encomenda_id, produto_id, quantidade, preco_unitario, subtotal)
                 values (?, ?, ?, ?, ?)`,
                 [encomendaId, item.produto_id, item.quantidade, item.preco_unitario, item.subtotal]
             )
         }
-        await conexao.promise().query(
+        await con.query(
             `insert into encomendas_historico (encomenda_id, estado_novo, usuario_id, observacoes)
             values (?, 'pendente', ?, 'encomenda criada')`,
             [encomendaId, usuarioId]
         )
-
-        
-        carrinhoService.limparCarrinho(usuarioId)
-
-        await conexao.promise().query("commit")
 
         return {
             id: encomendaId,
@@ -44,10 +37,10 @@ async function criarEncomenda(usuarioId, clienteId, observacoes, dataPrevisao) {
             estado: 'pendente'
         }
 
-    } catch (erro) {
-        await conexao.promise().query("rollback")
-        throw erro
-    }
+    })
+
+    carrinhoService.limparCarrinho(usuarioId)
+    return resultado
 }
 
 async function listarEncomendas(filtros = {}) {
@@ -75,12 +68,12 @@ async function listarEncomendas(filtros = {}) {
         params.push(filtros.limite)
     }
 
-    let [encomendas] = await conexao.promise().query(sql, params)
+    let [encomendas] = await conexao.query(sql, params)
     return encomendas
 }
 
 async function verDetalhesEncomenda(encomendaId) {
-    let [encomendas] = await conexao.promise().query(
+    let [encomendas] = await conexao.query(
         `select e.*, c.nome as cliente_nome, c.telefone as cliente_telefone, u.nome as usuario_nome
         from encomendas e
         left join clientes c on e.cliente_id = c.id
@@ -94,7 +87,7 @@ async function verDetalhesEncomenda(encomendaId) {
     let encomenda = encomendas[0]
 
     // buscar itens
-    let [itens] = await conexao.promise().query(
+    let [itens] = await conexao.query(
         `select ie.*, p.nome as produto_nome
         from itens_encomenda ie
         join produtos p on ie.produto_id = p.id
@@ -103,7 +96,7 @@ async function verDetalhesEncomenda(encomendaId) {
     )
 
     // buscar histórico
-    let [historico] = await conexao.promise().query(
+    let [historico] = await conexao.query(
         `select eh.*, u.nome as usuario_nome
         from encomendas_historico eh
         left join usuarios u on eh.usuario_id = u.id
@@ -120,48 +113,39 @@ async function verDetalhesEncomenda(encomendaId) {
 }
 
 async function atualizarEstado(encomendaId, novoEstado, usuarioId, observacoes) {
-    try {
-        await conexao.promise().query("start transaction")
-
+    return transacao(async (con) => {
         // buscar estado atual
-        let [encomendas] = await conexao.promise().query(
-            "select estado from encomendas where id = ?",
+        let [encomendas] = await con.query(
+            "select estado from encomendas where id = ? for update",
             [encomendaId]
         )
 
         if (encomendas.length === 0) {
-            await conexao.promise().query("rollback")
             throw new Error("encomenda não encontrada")
         }
 
         let estadoAnterior = encomendas[0].estado
 
         // atualizar estado
-        let [resultado] = await conexao.promise().query(
+        let [resultado] = await con.query(
             "update encomendas set estado = ? where id = ?",
             [novoEstado, encomendaId]
         )
 
         if (resultado.affectedRows === 0) {
-            await conexao.promise().query("rollback")
             throw new Error("erro ao atualizar estado")
         }
 
         // registar no histórico
-        await conexao.promise().query(
+        await con.query(
             `insert into encomendas_historico (encomenda_id, estado_anterior, estado_novo, usuario_id, observacoes)
             values (?, ?, ?, ?, ?)`,
             [encomendaId, estadoAnterior, novoEstado, usuarioId, observacoes || null]
         )
 
-        await conexao.promise().query("commit")
-
         return { sucesso: true, estado_anterior: estadoAnterior, estado_novo: novoEstado }
 
-    } catch (erro) {
-        await conexao.promise().query("rollback")
-        throw erro
-    }
+    })
 }
 
 async function cancelarEncomenda(encomendaId, usuarioId, motivo) {
@@ -169,7 +153,7 @@ async function cancelarEncomenda(encomendaId, usuarioId, motivo) {
 }
 
 async function encomendasDoCliente(clienteId) {
-    let [encomendas] = await conexao.promise().query(
+    let [encomendas] = await conexao.query(
         `select * from encomendas where cliente_id = ? order by criado_em desc`,
         [clienteId]
     )
@@ -177,7 +161,7 @@ async function encomendasDoCliente(clienteId) {
 }
 
 async function estatisticasEncomendas() {
-    let [stats] = await conexao.promise().query(`
+    let [stats] = await conexao.query(`
         select 
             estado,
             count(*) as total,

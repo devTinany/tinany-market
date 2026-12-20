@@ -18,7 +18,6 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!authCarregando && usuario) {
-      console.log("Utilizador já logado, a redirecionar...");
       router.push("/dashboard");
     }
   }, [usuario, authCarregando, router]);
@@ -33,7 +32,7 @@ export default function LoginPage() {
       await login(email, senha);
     } catch (error: any) {
       // mensagem de erro
-      const mensagemErro = error.response?.data?.mensagem || error.message || "Erro ao fazer login. Verifica o console (F12).";
+      const mensagemErro = error.response?.data?.mensagem || error.message || "Erro ao fazer login.";
       setErro(mensagemErro);
     } finally {
       setCarregandoLogin(false);
@@ -109,7 +108,7 @@ export default function LoginPage() {
         <Link href="/recuperacao" className="my-2 text-[#1877F2] relative w-fit self-center after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-[#1877F2] hover:after:w-full after:transition-all after:duration-300">Esqueceste a tua palavra-passe?</Link>
 
         <p className="text-center text-itext">
-          Não tens uma conta? <Link className="text-dour underline-offset-2 hover:decoration-dour relative w-fit after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-dour hover:after:w-full after:transition-all after:duration-300" href="/cadastro">Cadastra-te</Link>
+          Não tens uma conta? Pede ao administrador.
         </p>
       </section>
     </main>

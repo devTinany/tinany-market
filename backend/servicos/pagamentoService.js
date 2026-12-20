@@ -1,41 +1,53 @@
 const conexao = require("../database/conexao")
+const transacao = require("../database/transacao")
 const { adicionarMovimento, verificarCaixaAberto } = require("./caixaService")
 
 async function processarPagamento(vendaId, pagamentos, caixaId) {
-    try {
-        await conexao.promise().query("START TRANSACTION")
-
+    return transacao(async (con) => {
         // buscar a venda
-        let [vendas] = await conexao.promise().query(
-            "SELECT total, status FROM vendas WHERE id = ?", [vendaId]
+        let [vendas] = await con.query(
+            "SELECT total, status FROM vendas WHERE id = ? FOR UPDATE", [vendaId]
         )
         if (vendas.length === 0) {
-            await conexao.promise().query("ROLLBACK")
             throw new Error("Venda não encontrada")
         }
         
         let venda = vendas[0]
         if (venda.status === 'paga') {
-            await conexao.promise().query("ROLLBACK")
             throw new Error("Esta venda já foi paga")
+        }
+        if (venda.status === 'cancelada') {
+            throw new Error("Esta venda foi cancelada")
+        }
+
+        if (pagamentos.some(pag => !(Number(pag.valor_pago) > 0))) {
+            throw new Error("Valor de pagamento inválido")
         }
 
         // calcular total pago
-        let totalPago = pagamentos.reduce((acc, pag) => acc + Number(pag.valor_pago), 0)
+        let totalPago = Number(pagamentos.reduce((acc, pag) => acc + Number(pag.valor_pago), 0).toFixed(2))
         
         if (totalPago < venda.total) {
-            await conexao.promise().query("ROLLBACK")
             throw new Error(`Pagamento insuficiente. Falta: ${(venda.total - totalPago).toFixed(2)} Kz`)
         }
+
+        // o troco sai sempre do dinheiro
+        let trocoTotal = Number((totalPago - venda.total).toFixed(2))
+        let dinheiro = pagamentos.filter(p => p.metodo === 'dinheiro').reduce((acc, p) => acc + Number(p.valor_pago), 0)
+        if (trocoTotal > dinheiro) {
+            throw new Error("O valor pago é superior ao total da venda")
+        }
+        let trocoPorDar = trocoTotal
 
         // registar cada forma de pagamento
         for (let pag of pagamentos) {
             let troco = 0
-            if (pag.metodo === 'dinheiro' && totalPago >= venda.total) {
-                troco = totalPago - venda.total
+            if (pag.metodo === 'dinheiro') {
+                troco = Math.min(trocoPorDar, Number(pag.valor_pago))
+                trocoPorDar -= troco
             }
 
-            await conexao.promise().query(
+            await con.query(
                 `insert into pagamentos (venda_id, metodo, valor_pago, troco) 
                  VALUES (?, ?, ?, ?)`,
                 [vendaId, pag.metodo, pag.valor_pago, troco]
@@ -46,36 +58,33 @@ async function processarPagamento(vendaId, pagamentos, caixaId) {
                 await adicionarMovimento(
                     caixaId, 
                     'entrada', 
-                    pag.valor_pago, 
-                    `Pagamento da Venda #${vendaId}`
+                    pag.valor_pago - troco, 
+                    `Pagamento da Venda #${vendaId}`,
+                    con
                 )
             }
         }
 
         // marcar venda como paga
-        await conexao.promise().query(
+        await con.query(
             "update vendas SET status = 'paga' where id = ?", [vendaId]
         )
 
-        await conexao.promise().query("COMMIT")
         return {
             sucesso: true,
             venda_id: vendaId,
             total_venda: venda.total,
             total_pago: totalPago,
-            troco_total: pagamentos.find(p => p.metodo === 'dinheiro')?.troco || 0,
+            troco_total: trocoTotal,
             metodos: pagamentos.map(p => `${p.metodo}: ${p.valor_pago} Kz`).join(', ')
         }
 
-    } catch (erro) {
-        await conexao.promise().query("ROLLBACK")
-        throw erro
-    }
+    })
 }
 
 // ver resumo de pagamentos de venda
 async function obterPagamentosVenda(vendaId) {
-    let [pagamentos] = await conexao.promise().query(
+    let [pagamentos] = await conexao.query(
         "select * from pagamentos WHERE venda_id = ? order by id asc", [vendaId]
     )
     return pagamentos
