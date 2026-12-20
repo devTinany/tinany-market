@@ -364,6 +364,8 @@ export const textos: Record<string, [string, string]> = {
   'Descrição (opcional)': ['Description (optional)', 'Description (facultatif)'],
   'Não foi possível carregar as mensagens.': ['Could not load the messages.', 'Impossible de charger les messages.'],
   'Escreve a mensagem aqui e carrega em "Abrir": o WhatsApp abre com tudo pronto, só falta enviar. As respostas chegam ao teu WhatsApp, não aparecem aqui.': ['Write the message here and press "Open": WhatsApp opens with everything ready, you just have to send it. Replies arrive on your WhatsApp, they do not appear here.', 'Écrivez le message ici et appuyez sur « Ouvrir » : WhatsApp s\'ouvre avec tout prêt, il ne reste qu\'à envoyer. Les réponses arrivent sur votre WhatsApp, elles n\'apparaissent pas ici.'],
+  'Abrir na aplicação do WhatsApp': ['Open in the WhatsApp app', 'Ouvrir dans l\'application WhatsApp'],
+  'Desliga se este computador não a tiver: abre no WhatsApp Web.': ['Turn off if this computer does not have it: it opens in WhatsApp Web.', 'Désactivez si cet ordinateur ne l\'a pas : WhatsApp Web s\'ouvrira.'],
   'Mensagem (opcional)': ['Message (optional)', 'Message (facultatif)'],
   'Produto chegou': ['Product arrived', 'Produit arrivé'],
   'Agradecer': ['Thank', 'Remercier'],

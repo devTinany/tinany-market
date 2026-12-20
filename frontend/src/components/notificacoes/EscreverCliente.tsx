@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Campo from '@/components/ui/Campo'
 import Cartao from '@/components/ui/Cartao'
+import Interruptor from '@/components/ui/Interruptor'
 import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
 import { t } from '@/lib/idioma'
-import { comNome, linkWhatsApp } from '@/lib/whatsapp'
+import { comNome, guardarAplicacao, linkWhatsApp, noTelemovel, usaAplicacao } from '@/lib/whatsapp'
 import { mensagemErro } from '@/services/api'
 import { pesquisarClientes } from '@/services/clientes'
 import type { Cliente } from '@/types'
@@ -18,6 +19,7 @@ const modelos = [
 ]
 
 export default function EscreverCliente() {
+  const [aplicacao, setAplicacao] = useState(usaAplicacao)
   const [mensagem, setMensagem] = useState('')
   const [termo, setTermo] = useState('')
   const [clientes, setClientes] = useState<Cliente[] | null>(null)
@@ -79,6 +81,17 @@ export default function EscreverCliente() {
           </li>
         ))}
       </ul>
+      {!noTelemovel() && (
+        <div className="flex items-center justify-between gap-4 pt-4 mt-3 border-t border-gray-300">
+          <div>
+            <p className="text-sm text-gray-900">{t('Abrir na aplicação do WhatsApp')}</p>
+            <p className="text-xs text-gray-600">{t('Desliga se este computador não a tiver: abre no WhatsApp Web.')}</p>
+          </div>
+          <span className="shrink-0">
+            <Interruptor ligado={aplicacao} onMudar={(v) => { guardarAplicacao(v); setAplicacao(v) }} rotulo={t('Abrir na aplicação do WhatsApp')} />
+          </span>
+        </div>
+      )}
     </Cartao>
   )
 }
