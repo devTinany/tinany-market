@@ -22,13 +22,22 @@ const custos = `
     left join (
         select venda_id, if(count(*) = count(preco_custo), sum(preco_custo * quantidade), null) as custo
         from itens_venda group by venda_id
-    ) k on k.venda_id = v.id`
+    ) k on k.venda_id = v.id
+    left join (
+        select venda_id, sum(valor) as iva from (
+            select venda_id, round(sum(a_pagar) * iva / (100 + iva), 2) as valor
+            from itens_venda where iva is not null group by venda_id, iva
+        ) t group by venda_id
+    ) i on i.venda_id = v.id`
+
+// o iva e do estado, nao entra no lucro
+const lucro = "v.total - coalesce(i.iva, 0) - k.custo"
 
 async function totais(inicio, fim, usuarioId) {
     let f = filtroVendas(inicio, fim, usuarioId)
     let [[t]] = await conexao.query(
         `select count(*) as vendas, sum(v.total) as receita, count(k.custo) as com_custo,
-                sum(if(k.custo is null, 0, v.total - k.custo)) as lucro
+                sum(if(k.custo is null, 0, ${lucro})) as lucro
          from vendas v ${custos} where ${f.sql}`,
         f.params
     )
@@ -48,7 +57,7 @@ async function serie(inicio, fim, agrupar, usuarioId) {
     let f = filtroVendas(inicio, fim, usuarioId)
     let [linhas] = await conexao.query(
         `select date_format(v.data_venda, '${agrupamentos[agrupar]}') as chave, count(*) as vendas,
-                sum(v.total) as receita, sum(v.total - k.custo) as lucro
+                sum(v.total) as receita, sum(${lucro}) as lucro
          from vendas v ${custos} where ${f.sql} group by chave`,
         f.params
     )
@@ -124,6 +133,20 @@ async function porCliente(inicio, fim, limite) {
         [...f.params, limite]
     )
     return linhas.map(l => ({ ...l, total: numero(l.total) }))
+}
+
+// iva de cada taxa, arredondado venda a venda como nos recibos
+async function porIva(inicio, fim) {
+    let f = filtroVendas(inicio, fim)
+    let [linhas] = await conexao.query(
+        `select taxa, sum(valor) as valor, sum(iva) as iva from (
+            select iv.iva as taxa, sum(iv.a_pagar) as valor, round(sum(iv.a_pagar) * iv.iva / (100 + iv.iva), 2) as iva
+            from itens_venda iv join vendas v on v.id = iv.venda_id
+            where ${f.sql} and iv.iva is not null group by iv.venda_id, iv.iva
+         ) t group by taxa order by taxa desc`,
+        f.params
+    )
+    return linhas.map(l => ({ taxa: l.taxa, base: numero(l.valor - l.iva), iva: numero(l.iva) }))
 }
 
 async function clientesNovos(inicio, fim) {
@@ -280,21 +303,22 @@ async function relatorioVendas(inicio, fim, verLucro) {
         }
     }
 
-    let [geral, mapa, pagamentos, categorias, produtos, funcionarios, clientes] = await Promise.all([
+    let [geral, mapa, pagamentos, categorias, produtos, funcionarios, clientes, iva] = await Promise.all([
         totais(inicio, fimFora),
         serie(inicio, fimFora, agrupar),
         porPagamento(inicio, fimFora),
         porCategoria(inicio, fimFora),
         porProduto(inicio, fimFora, null, 50),
         porFuncionario(inicio, fimFora, 50),
-        porCliente(inicio, fimFora, 50)
+        porCliente(inicio, fimFora, 50),
+        porIva(inicio, fimFora)
     ])
 
     return {
         agrupar,
         totais: verLucro ? geral : semLucro(geral),
         grafico: preencher(pontos, mapa, verLucro && geral.lucro !== null),
-        pagamentos, categorias, produtos, funcionarios, clientes
+        pagamentos, categorias, produtos, funcionarios, clientes, iva
     }
 }
 

@@ -5,13 +5,15 @@ import Alerta from '@/components/ui/Alerta'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Interruptor from '@/components/ui/Interruptor'
+import Selecao from '@/components/ui/Selecao'
 import { useGuardar } from '@/lib/guardar'
 import { t } from '@/lib/idioma'
+import { taxasIva } from '@/lib/iva'
 import { nomeMetodo, nomesMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
 import { buscarLoja, guardarLoja } from '@/services/loja'
 import type { Loja, Metodo } from '@/types'
-import { BotaoGuardar, Seccao } from './Seccao'
+import { BotaoGuardar, Escolha, Seccao } from './Seccao'
 
 const metodos = Object.keys(nomesMetodo) as Metodo[]
 
@@ -35,7 +37,7 @@ export default function Checkout() {
     setLoja({ ...loja, ...dados })
   }
 
-  const campo = (nome: Exclude<keyof Loja, 'metodos'>) => ({
+  const campo = (nome: 'nome' | 'endereco' | 'telefone' | 'nif' | 'slogan' | 'suporte') => ({
     value: loja[nome],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => mudar({ [nome]: e.target.value }),
   })
@@ -65,6 +67,34 @@ export default function Checkout() {
             <Campo rotulo={t('NIF')} {...campo('nif')} maxLength={20} />
           </div>
           <Campo rotulo={t('Frase')} {...campo('slogan')} maxLength={100} />
+        </div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900">{t('IVA')}</h3>
+              <p className="text-xs text-gray-600">{t('Os preços de venda já incluem o IVA. O recibo mostra quanto é.')}</p>
+            </div>
+            <span className="shrink-0"><Interruptor ligado={loja.iva_ligado} onMudar={(iva_ligado) => mudar({ iva_ligado })} rotulo={t('A loja cobra IVA')} /></span>
+          </div>
+          {loja.iva_ligado && (
+            <div>
+              <Selecao rotulo={t('Taxa da loja')} value={loja.iva} onChange={(e) => mudar({ iva: Number(e.target.value) })} opcoes={taxasIva()} />
+              <p className="mt-1 text-xs text-gray-600">{t('Vale para todos os produtos, menos os que tiverem outra taxa na ficha. As vendas já feitas não mudam.')}</p>
+            </div>
+          )}
+        </div>
+        <div className="space-y-4">
+          <h3 className="text-sm font-semibold text-gray-900">{t('Impressora de recibos')}</h3>
+          <Escolha
+            titulo={t('Largura do papel')}
+            valor={loja.papel === 58 ? '58' : '80'}
+            onMudar={(v) => mudar({ papel: v === '58' ? 58 : 80 })}
+            opcoes={[{ valor: '80', texto: '80 mm' }, { valor: '58', texto: '58 mm' }]}
+          />
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-gray-900">{t('Imprimir o recibo logo depois de cobrar')}</p>
+            <span className="shrink-0"><Interruptor ligado={loja.imprimir_sozinho} onMudar={(imprimir_sozinho) => mudar({ imprimir_sozinho })} rotulo={t('Imprimir o recibo logo depois de cobrar')} /></span>
+          </div>
         </div>
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-gray-900">{t('Suporte')}</h3>

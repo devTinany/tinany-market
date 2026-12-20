@@ -1,16 +1,18 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import EscolherImagem from '@/components/ui/EscolherImagem'
 import Selecao from '@/components/ui/Selecao'
 import { t } from '@/lib/idioma'
+import { taxasIva } from '@/lib/iva'
 import { mensagemErro } from '@/services/api'
 import { enviarImagem, removerImagem } from '@/services/imagens'
+import { buscarLoja } from '@/services/loja'
 import { guardarProduto } from '@/services/produtos'
-import type { Categoria, Fornecedor, Produto } from '@/types'
+import type { Categoria, Fornecedor, Loja, Produto } from '@/types'
 
 interface FormProdutoProps {
   produto: Produto | null
@@ -27,6 +29,7 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
     codigo_barras: produto?.codigo_barras ?? '',
     preco: produto?.preco ?? '',
     preco_custo: produto?.preco_custo ?? '',
+    iva: String(produto?.iva ?? ''),
     estoque: '0',
     estoque_minimo: String(produto?.estoque_minimo ?? 5),
     categoria_id: String(produto?.categoria_id ?? ''),
@@ -36,6 +39,14 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
   const [imagem, setImagem] = useState(produto?.imagem ?? null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+
+  // a taxa so aparece se a loja cobrar iva
+  const [loja, setLoja] = useState<Loja | null>(null)
+  useEffect(() => {
+    let ativo = true
+    buscarLoja().then((l) => ativo && setLoja(l)).catch(() => {})
+    return () => { ativo = false }
+  }, [])
 
   const mudar = (campo: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [campo]: e.target.value })
@@ -51,6 +62,7 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
           codigo_barras: form.codigo_barras.trim() || null,
           preco: Number(form.preco),
           preco_custo: form.preco_custo === '' ? null : Number(form.preco_custo),
+          iva: form.iva === '' ? null : Number(form.iva),
           estoque: id ? undefined : Number(form.estoque),
           estoque_minimo: Number(form.estoque_minimo),
           categoria_id: form.categoria_id ? Number(form.categoria_id) : null,
@@ -85,6 +97,14 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
       <div className="grid grid-cols-2 gap-4">
         <Campo rotulo={t('Preço de venda (Kz)')} type="number" min="0.01" max="99999999" step="0.01" value={form.preco} onChange={mudar('preco')} required />
         <Campo rotulo={t('Preço de custo (Kz)')} type="number" min="0" max="99999999" step="0.01" value={form.preco_custo} onChange={mudar('preco_custo')} />
+        {loja?.iva_ligado && (
+          <Selecao
+            rotulo={t('IVA')}
+            value={form.iva}
+            onChange={mudar('iva')}
+            opcoes={[{ valor: '', texto: t('Taxa da loja ({n}%)', { n: loja.iva }) }, ...taxasIva()]}
+          />
+        )}
         {!produto && <Campo rotulo={t('Stock inicial')} type="number" min="0" step="1" value={form.estoque} onChange={mudar('estoque')} disabled={Boolean(id)} required />}
         <Campo rotulo={t('Stock mínimo')} type="number" min="0" step="1" value={form.estoque_minimo} onChange={mudar('estoque_minimo')} required />
         <Selecao

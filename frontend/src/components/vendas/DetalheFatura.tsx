@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Carregando from '@/components/ui/Carregando'
@@ -12,7 +12,8 @@ import { formatarData, formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
 import { nomeMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
-import { buscarVenda, descarregarRecibo } from '@/services/vendas'
+import { buscarLoja } from '@/services/loja'
+import { buscarVenda, descarregarRecibo, imprimirRecibo } from '@/services/vendas'
 import type { DetalheVenda } from '@/types'
 import Estado from './Estado'
 import FormCancelar from './FormCancelar'
@@ -53,6 +54,22 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
     } catch {
       setErro(t('Não foi possível descarregar o recibo.'))
     }
+  }
+
+  async function imprimir() {
+    try {
+      await imprimirRecibo(id)
+      setErro('')
+    } catch {
+      setErro(t('Não foi possível imprimir o recibo. Descarrega-o e imprime a partir do ficheiro.'))
+    }
+  }
+
+  async function cobrada(valor: number) {
+    setTroco(valor)
+    atualizar()
+    const loja = await buscarLoja().catch(() => null)
+    if (loja?.imprimir_sozinho) await imprimir()
   }
 
   if (!venda) return erro ? <Alerta>{erro}</Alerta> : <Carregando />
@@ -98,6 +115,9 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
         </ul>
         {venda.desconto > 0 && <p className="flex justify-between pt-3 text-sm text-gray-700"><span>{t('Desconto')}</span><span>{formatarKz(venda.desconto)}</span></p>}
         <p className="flex justify-between pt-3 font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(venda.total)}</span></p>
+        {venda.iva.map((i) => (
+          <p key={i.taxa} className="flex justify-between pt-1 text-xs text-gray-600"><span>{t('IVA incluído ({n}%)', { n: i.taxa })}</span><span>{formatarKz(i.iva)}</span></p>
+        ))}
       </div>
 
       {venda.pagamentos.length > 0 && (
@@ -118,7 +138,10 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
           <Botao onClick={() => setJanela('cobrar')} className="w-full">{t('Cobrar')} {formatarKz(venda.total)}</Botao>
         )}
         {venda.status === 'paga' && (
-          <Botao onClick={recibo} className="flex items-center justify-center w-full gap-2"><Download size={16} /> {t('Descarregar recibo')}</Botao>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Botao onClick={imprimir} className="flex items-center justify-center gap-2"><Printer size={16} /> {t('Imprimir recibo')}</Botao>
+            <Botao variante="claro" onClick={recibo} className="flex items-center justify-center gap-2"><Download size={16} /> {t('Descarregar recibo')}</Botao>
+          </div>
         )}
         {venda.status !== 'cancelada' && pode('vendas.cancelar') && (
           <button type="button" onClick={() => setJanela('cancelar')} className="w-full px-5 py-3 text-sm font-semibold text-red-600 bg-white rounded-lg hover:bg-red-50">{t('Cancelar venda')}</button>
@@ -126,7 +149,7 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
       </div>
 
       <Modal aberto={janela === 'cobrar'} titulo={t('Cobrar')} onFechar={() => setJanela(null)}>
-        <FormCobrar venda={venda} onCobrada={(valor) => { setTroco(valor); atualizar() }} />
+        <FormCobrar venda={venda} onCobrada={cobrada} />
       </Modal>
       <Modal aberto={janela === 'cancelar'} titulo={t('Cancelar venda')} onFechar={() => setJanela(null)}>
         <FormCancelar venda={venda} onCancelada={atualizar} />

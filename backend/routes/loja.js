@@ -3,6 +3,7 @@ const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const { responderErro } = require("../servicos/erros")
 const { lerLoja, guardarLoja } = require("../servicos/lojaService")
+const { taxas } = require("../servicos/ivaService")
 const { metodos } = require("../servicos/pagamentoService")
 const { texto } = require("../servicos/validar")
 
@@ -19,6 +20,13 @@ router.get("/", async (req, res) => {
 })
 
 const maximos = { nome: 100, endereco: 150, telefone: 30, nif: 20, slogan: 100, suporte: 30 }
+const ligadoOuNao = (v) => typeof v === "boolean"
+const outros = {
+    iva_ligado: ligadoOuNao,
+    iva: (v) => taxas.includes(v),
+    papel: (v) => v === 80 || v === 58,
+    imprimir_sozinho: ligadoOuNao
+}
 
 router.put("/", verificarAdmin, async (req, res) => {
     let c = req.body || {}
@@ -28,6 +36,12 @@ router.put("/", verificarAdmin, async (req, res) => {
     if (longo) return res.status(400).json({ mensagem: `o campo ${longo} é demasiado longo` })
     if (!Array.isArray(c.metodos) || c.metodos.length === 0 || !c.metodos.every(m => metodos.includes(m))) {
         return res.status(400).json({ mensagem: "deixa pelo menos um método de pagamento ligado" })
+    }
+    // o que nao vier fica como estava
+    for (let [campo, serve] of Object.entries(outros)) {
+        if (c[campo] === undefined) continue
+        if (!serve(c[campo])) return res.status(400).json({ mensagem: "dados inválidos" })
+        dados[campo] = c[campo]
     }
     try {
         res.status(200).json(await guardarLoja({ ...dados, metodos: c.metodos }))

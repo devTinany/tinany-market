@@ -3,6 +3,8 @@ const transacao = require("../database/transacao")
 const carrinhoService = require("./carrinhoService")
 const { bloquearCaixa, gravarMovimento } = require("./caixaService")
 const { obterPagamentosVenda } = require("./pagamentoService")
+const { repartirDesconto, resumoIva } = require("./ivaService")
+const { lerLoja } = require("./lojaService")
 const { erroPedido } = require("./erros")
 
 // 1 ponto a cada 1000 Kz
@@ -18,6 +20,8 @@ function finalizarVenda(usuarioId, clienteId, totalVisto) {
 async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, desconto }) {
     // sempre pela mesma ordem, para duas vendas nao se bloquearem uma a outra
     let itens = [...linhas].sort((a, b) => a.produto_id - b.produto_id)
+    let aPagar = repartirDesconto(itens, desconto)
+    let loja = await lerLoja(con)
 
     if (clienteId) {
         let [clientes] = await con.query("select id from clientes where id = ? for update", [clienteId])
@@ -30,15 +34,17 @@ async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, de
         [numeroVenda, usuarioId, clienteId, total, desconto]
     )
 
-    for (let item of itens) {
-        let [produtos] = await con.query("select estoque, preco_custo from produtos where id = ? for update", [item.produto_id])
+    for (let [i, item] of itens.entries()) {
+        let [produtos] = await con.query("select estoque, preco_custo, iva from produtos where id = ? for update", [item.produto_id])
         if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
             throw erroPedido(`stock insuficiente para ${item.nome}, disponível: ${produtos[0]?.estoque ?? 0}`)
         }
         await mudarStock(con, item.produto_id, produtos[0].estoque, -item.quantidade, "venda", `Venda ${numeroVenda}`, usuarioId)
+        let iva = loja.iva_ligado ? produtos[0].iva ?? loja.iva : null
         await con.query(
-            "insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, subtotal) values (?, ?, ?, ?, ?, ?)",
-            [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, item.subtotal]
+            `insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, iva, subtotal, a_pagar)
+             values (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, iva, item.subtotal, aPagar[i]]
         )
     }
 
@@ -148,7 +154,7 @@ async function verDetalhesVenda(vendaId) {
     if (vendas.length === 0) return null
 
     let [itens] = await conexao.query(
-        `select iv.id, iv.venda_id, iv.produto_id, iv.quantidade, iv.preco_unitario, iv.subtotal,
+        `select iv.id, iv.venda_id, iv.produto_id, iv.quantidade, iv.preco_unitario, iv.subtotal, iv.iva, iv.a_pagar,
                 p.nome as produto_nome, p.imagem
          from itens_venda iv join produtos p on iv.produto_id = p.id
          where iv.venda_id = ? order by iv.id`,
@@ -156,7 +162,12 @@ async function verDetalhesVenda(vendaId) {
     )
     let subtotal = Math.round(itens.reduce((acc, item) => acc + Number(item.subtotal) * 100, 0)) / 100
 
-    return { ...vendas[0], itens, subtotal, desconto: Number(vendas[0].desconto), pagamentos: await obterPagamentosVenda(vendaId) }
+    return {
+        ...vendas[0], itens, subtotal,
+        desconto: Number(vendas[0].desconto),
+        iva: resumoIva(itens),
+        pagamentos: await obterPagamentosVenda(vendaId)
+    }
 }
 
 module.exports = { finalizarVenda, gravarVenda, cancelarVenda, listarVendas, verDetalhesVenda }

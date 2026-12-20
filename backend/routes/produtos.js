@@ -17,6 +17,7 @@ const {
     listarHistorico
 } = require("../servicos/produtoService")
 
+const { taxas } = require("../servicos/ivaService")
 const rotasImagem = require("./imagens")
 
 const router = express.Router()
@@ -35,19 +36,20 @@ const codigoValido = (v) => typeof v === "string" && /^[A-Za-z0-9-]{4,30}$/.test
 
 // devolve so os campos enviados, ou null se algum estiver errado
 function lerProduto(corpo) {
-    let { nome, codigo_barras, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id } = corpo || {}
+    let { nome, codigo_barras, preco, preco_custo, iva, estoque, estoque_minimo, categoria_id, fornecedor_id } = corpo || {}
 
     if (typeof nome !== "string" || nome.trim() === "" || nome.trim().length > 150) return null
     if (codigo_barras && !codigoValido(codigo_barras)) return null
     if (codigo_barras === "") codigo_barras = null
     if (!valor(preco) || preco === 0) return null
     if (preco_custo !== undefined && preco_custo !== null && !valor(preco_custo)) return null
+    if (iva !== undefined && iva !== null && !taxas.includes(iva)) return null
     if (estoque !== undefined && !inteiro(estoque)) return null
     if (estoque_minimo !== undefined && !inteiro(estoque_minimo)) return null
     if (categoria_id !== undefined && !idOuNulo(categoria_id)) return null
     if (fornecedor_id !== undefined && !idOuNulo(fornecedor_id)) return null
 
-    let dados = { nome: nome.trim(), codigo_barras, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id }
+    let dados = { nome: nome.trim(), codigo_barras, preco, preco_custo, iva, estoque, estoque_minimo, categoria_id, fornecedor_id }
     return Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined))
 }
 

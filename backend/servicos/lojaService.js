@@ -1,10 +1,15 @@
 const conexao = require("../database/conexao")
 
-async function lerLoja() {
-    let [[loja]] = await conexao.query(
-        "select nome, endereco, telefone, nif, slogan, metodos, suporte from configuracoes_loja where id = 1"
+async function lerLoja(con = conexao) {
+    let [[loja]] = await con.query(
+        "select nome, endereco, telefone, nif, slogan, metodos, suporte, iva_ligado, iva, papel, imprimir_sozinho from configuracoes_loja where id = 1"
     )
-    return { ...loja, metodos: loja.metodos.split(",").filter(Boolean) }
+    return {
+        ...loja,
+        metodos: loja.metodos.split(",").filter(Boolean),
+        iva_ligado: Boolean(loja.iva_ligado),
+        imprimir_sozinho: Boolean(loja.imprimir_sozinho)
+    }
 }
 
 async function guardarLoja(dados) {

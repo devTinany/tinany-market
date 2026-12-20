@@ -55,9 +55,36 @@ export async function cancelarVenda(id: number, motivo: string) {
   await api.post(`/vendas/${id}/cancelar`, { motivo })
 }
 
-export async function descarregarRecibo(id: number, numero: string) {
+async function buscarRecibo(id: number) {
   const { data } = await api.get<Blob>(`/vendas/${id}/recibo/pdf`, { responseType: 'blob' })
-  const url = URL.createObjectURL(data)
+  return URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
+}
+
+let moldura: HTMLIFrameElement | null = null
+
+// abre a janela de impressao sem sair da pagina
+export async function imprimirRecibo(id: number) {
+  const url = await buscarRecibo(id)
+  moldura?.remove()
+  moldura = document.createElement('iframe')
+  moldura.style.display = 'none'
+  moldura.src = url
+  await new Promise<void>((pronto, falhou) => {
+    if (!moldura) return falhou()
+    moldura.onload = () => {
+      try {
+        moldura?.contentWindow?.print()
+        pronto()
+      } catch (e) {
+        falhou(e)
+      }
+    }
+    document.body.append(moldura)
+  })
+}
+
+export async function descarregarRecibo(id: number, numero: string) {
+  const url = await buscarRecibo(id)
   const ligacao = document.createElement('a')
   ligacao.href = url
   ligacao.download = `recibo-${numero}.pdf`

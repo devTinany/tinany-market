@@ -140,6 +140,7 @@ export interface RelatorioVendas {
   produtos: TotalProduto[]
   funcionarios: TotalPessoa[]
   clientes: TotalPessoa[]
+  iva: TotalIva[]
 }
 
 export interface RelatorioStock {
@@ -160,6 +161,8 @@ export interface Produto {
   codigo_barras: string | null
   preco: string
   preco_custo?: string | null
+  // null: usa a taxa da loja
+  iva: number | null
   estoque: number
   estoque_minimo: number
   imagem: string | null
@@ -174,6 +177,7 @@ export interface DadosProduto {
   codigo_barras: string | null
   preco: number
   preco_custo: number | null
+  iva?: number | null
   estoque?: number
   estoque_minimo: number
   categoria_id: number | null
@@ -279,6 +283,17 @@ export interface Loja {
   slogan: string
   suporte: string
   metodos: Metodo[]
+  iva_ligado: boolean
+  iva: number
+  // largura em milimetros
+  papel: 80 | 58
+  imprimir_sozinho: boolean
+}
+
+export interface TotalIva {
+  taxa: number
+  base: number
+  iva: number
 }
 
 export interface Venda {
@@ -294,6 +309,7 @@ export interface Venda {
 export interface DetalheVenda extends Venda {
   subtotal: number
   desconto: number
+  iva: TotalIva[]
   itens: { id: number; produto_nome: string; imagem: string | null; quantidade: number; subtotal: string }[]
   pagamentos: { id: number; metodo: Metodo; valor_pago: string; troco: string }[]
 }

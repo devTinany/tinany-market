@@ -257,7 +257,7 @@ const ordens = {
 async function pesquisarProdutos(filtros, pagina, limite) {
     let { sql, params } = condicoes(filtros)
     let [produtos] = await conexao.query(
-        `SELECT p.id, p.nome, p.codigo_barras, p.preco, p.preco_custo, p.estoque, p.estoque_minimo, p.imagem,
+        `SELECT p.id, p.nome, p.codigo_barras, p.preco, p.preco_custo, p.iva, p.estoque, p.estoque_minimo, p.imagem,
                 p.categoria_id, p.fornecedor_id, c.nome AS categoria_nome, f.nome AS fornecedor_nome
          FROM produtos p
          LEFT JOIN categorias c ON p.categoria_id = c.id

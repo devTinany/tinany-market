@@ -4,21 +4,21 @@ const PDFDocument = require("pdfkit")
 const textos = {
     pt: {
         local: "pt-AO", tel: "tel", nif: "nif", numero: "recibo n", data: "data", vendedor: "vendedor", cliente: "cliente", nifCliente: "nif cliente",
-        qtd: "qtd", produto: "produto", preco: "preço", total: "total", subtotal: "subtotal", desconto: "desconto", pago: "pago", troco: "troco",
+        qtd: "qtd", produto: "produto", preco: "preço", total: "total", subtotal: "subtotal", desconto: "desconto", pago: "pago", troco: "troco", taxa: "taxa", base: "base", iva: "iva",
         metodos: { dinheiro: "dinheiro", cartao: "cartão", multicaixa: "multicaixa express", transferencia: "transferência" },
         avisos: { pendente: "POR PAGAR", cancelada: "VENDA CANCELADA" },
         obrigado: "Obrigado pela preferência!", volte: "volte sempre"
     },
     en: {
         local: "en-GB", tel: "tel", nif: "tax id", numero: "receipt no", data: "date", vendedor: "seller", cliente: "customer", nifCliente: "customer tax id",
-        qtd: "qty", produto: "product", preco: "price", total: "total", subtotal: "subtotal", desconto: "discount", pago: "paid", troco: "change",
+        qtd: "qty", produto: "product", preco: "price", total: "total", subtotal: "subtotal", desconto: "discount", pago: "paid", troco: "change", taxa: "rate", base: "net", iva: "vat",
         metodos: { dinheiro: "cash", cartao: "card", multicaixa: "multicaixa express", transferencia: "bank transfer" },
         avisos: { pendente: "UNPAID", cancelada: "SALE CANCELLED" },
         obrigado: "Thank you for choosing us!", volte: "come back soon"
     },
     fr: {
         local: "fr-FR", tel: "tél", nif: "nif", numero: "reçu n", data: "date", vendedor: "vendeur", cliente: "client", nifCliente: "nif client",
-        qtd: "qté", produto: "produit", preco: "prix", total: "total", subtotal: "sous-total", desconto: "remise", pago: "payé", troco: "monnaie",
+        qtd: "qté", produto: "produit", preco: "prix", total: "total", subtotal: "sous-total", desconto: "remise", pago: "payé", troco: "monnaie", taxa: "taux", base: "base", iva: "tva",
         metodos: { dinheiro: "espèces", cartao: "carte", multicaixa: "multicaixa express", transferencia: "virement" },
         avisos: { pendente: "À PAYER", cancelada: "VENTE ANNULÉE" },
         obrigado: "Merci de votre confiance !", volte: "à bientôt"
@@ -86,72 +86,104 @@ function gerarReciboTexto(venda, loja, idioma) {
     for (let pag of venda.pagamentos) {
         linhas.push("  " + t.metodos[pag.metodo] + ": " + valor(pag.valor_pago) + " kz")
     }
+    if (venda.iva.length > 0) {
+        linhas.push(separador, t.taxa.padEnd(12) + t.base.padStart(14) + t.iva.padStart(14))
+        for (let i of venda.iva) linhas.push((i.taxa + "%").padEnd(12) + valor(i.base).padStart(14) + valor(i.iva).padStart(14))
+    }
     if (t.avisos[venda.status]) linhas.push(separador, centrar(t.avisos[venda.status]))
     linhas.push(separador, centrar(t.obrigado), centrar(t.volte))
 
     return linhas.join("\n")
 }
 
-function gerarReciboPDF(venda, loja, idioma) {
-    let t = textos[idioma]
-    return new Promise((resolve, reject) => {
-        // a altura depende do numero de produtos
-        let altura = 280 + venda.itens.length * 12 + venda.pagamentos.length * 10
-        let doc = new PDFDocument({ size: [226, altura], margin: 10 })
-        let partes = []
+// em pontos: largura do papel e margem que a cabeca da impressora nao alcanca
+const papeis = { 80: { largura: 226, margem: 11 }, 58: { largura: 164, margem: 14 } }
 
+function desenharRecibo(doc, venda, loja, t) {
+    let margem = doc.page.margins.left
+    let util = doc.page.width - margem * 2
+
+    let letra = (tamanho, forte) => doc.font(forte ? "Helvetica-Bold" : "Helvetica").fontSize(tamanho)
+    let centro = (texto) => doc.text(texto, { align: "center" })
+    let risco = () => {
+        doc.moveDown(0.5)
+        doc.moveTo(margem, doc.y).lineTo(margem + util, doc.y).stroke()
+        doc.moveDown(0.5)
+    }
+    // a primeira encosta a esquerda e as outras a direita; valores grandes empurram a do meio
+    let colunas = (...textos) => {
+        let y = doc.y
+        let ultima = doc.widthOfString(textos.at(-1))
+        textos.forEach((texto, i) => {
+            let fim = util * (i + 1) / textos.length
+            if (i < textos.length - 1) fim = Math.min(fim, util - ultima - 6)
+            doc.text(texto, margem + (i === 0 ? 0 : fim - doc.widthOfString(texto)), y, { lineBreak: false })
+        })
+        doc.x = margem
+        doc.y = y + doc.currentLineHeight(true) + 1
+    }
+
+    letra(12, true)
+    centro(loja.nome.toUpperCase())
+    letra(8)
+    contactosLoja(loja, t).forEach(centro)
+    risco()
+    for (let linha of cabecalhoVenda(venda, t)) doc.text(linha)
+    risco()
+
+    for (let item of venda.itens) {
+        letra(8, true)
+        doc.text(item.produto_nome)
+        letra(8)
+        let taxa = item.iva === null ? [] : [item.iva + "%"]
+        colunas(`${item.quantidade} x ${valor(item.preco_unitario)}`, ...taxa, valor(item.subtotal))
+    }
+    risco()
+
+    for (let [nome, quantia] of totaisVenda(venda, t)) {
+        letra(nome === t.total ? 11 : 8, nome === t.total)
+        colunas(nome, valor(quantia) + " kz")
+    }
+    doc.moveDown(0.3)
+    letra(8)
+    for (let pag of venda.pagamentos) colunas(t.metodos[pag.metodo], valor(pag.valor_pago) + " kz")
+
+    if (venda.iva.length > 0) {
+        risco()
+        letra(8, true)
+        colunas(t.taxa, t.base, t.iva)
+        letra(8)
+        for (let i of venda.iva) colunas(i.taxa + "%", valor(i.base), valor(i.iva))
+    }
+    if (t.avisos[venda.status]) {
+        doc.moveDown(0.5)
+        letra(11, true)
+        centro(t.avisos[venda.status])
+    }
+    risco()
+    letra(8, true)
+    centro(t.obrigado)
+    letra(8)
+    centro(t.volte)
+}
+
+function gerarReciboPDF(venda, loja, idioma) {
+    let { largura, margem } = papeis[loja.papel]
+    let novo = (altura) => new PDFDocument({ size: [largura, altura], margin: margem })
+
+    // desenha uma vez so para medir, para nao gastar papel em branco
+    let medida = novo(14000)
+    desenharRecibo(medida, venda, loja, textos[idioma])
+    // mais baixo do que largo, a impressora virava a folha
+    let altura = Math.max(largura + 1, Math.ceil(medida.y) + margem * 2)
+
+    return new Promise((resolve, reject) => {
+        let doc = novo(altura)
+        let partes = []
         doc.on("data", (parte) => partes.push(parte))
         doc.on("end", () => resolve(Buffer.concat(partes)))
         doc.on("error", reject)
-
-        let risco = () => {
-            doc.moveDown(0.5)
-            doc.moveTo(10, doc.y).lineTo(216, doc.y).stroke()
-            doc.moveDown(0.5)
-        }
-        // escreve as colunas todas na mesma linha
-        let linhaItem = (qtd, nome, preco, total) => {
-            let y = doc.y
-            let cabe = { lineBreak: false }
-            doc.text(qtd, 10, y, { ...cabe, width: 25 })
-            doc.text(nome, 35, y, { ...cabe, width: 82, height: 9, ellipsis: true })
-            doc.text(preco, 118, y, { ...cabe, width: 48, align: "right" })
-            doc.text(total, 168, y, { ...cabe, width: 48, align: "right" })
-            doc.x = 10
-            doc.y = y + 12
-        }
-
-        doc.font("Helvetica-Bold").fontSize(12).text(loja.nome.toUpperCase(), { align: "center" })
-        doc.font("Helvetica").fontSize(8)
-        for (let linha of contactosLoja(loja, t)) doc.text(linha, { align: "center" })
-        risco()
-
-        for (let linha of cabecalhoVenda(venda, t)) doc.text(linha)
-        risco()
-
-        doc.fontSize(7).font("Helvetica-Bold")
-        linhaItem(t.qtd, t.produto, t.preco, t.total)
-        doc.font("Helvetica")
-        for (let item of venda.itens) {
-            linhaItem(String(item.quantidade), item.produto_nome, valor(item.preco_unitario), valor(item.subtotal))
-        }
-        risco()
-
-        doc.fontSize(9).font("Helvetica-Bold")
-        for (let [nome, quantia] of totaisVenda(venda, t)) {
-            doc.text(`${nome}: ${valor(quantia)} kz`, { align: "right" })
-        }
-        doc.moveDown(0.5).fontSize(7).font("Helvetica")
-        for (let pag of venda.pagamentos) {
-            doc.text(`${t.metodos[pag.metodo]}: ${valor(pag.valor_pago)} kz`)
-        }
-        if (t.avisos[venda.status]) {
-            doc.moveDown(0.5).fontSize(10).font("Helvetica-Bold").text(t.avisos[venda.status], { align: "center" })
-        }
-        risco()
-
-        doc.fontSize(8).font("Helvetica-Bold").text(t.obrigado, { align: "center" })
-        doc.fontSize(7).font("Helvetica").text(t.volte, { align: "center" })
+        desenharRecibo(doc, venda, loja, textos[idioma])
         doc.end()
     })
 }

@@ -9,7 +9,7 @@ import { formatarKz } from '@/lib/formatos'
 import { t, traduzirRotulo } from '@/lib/idioma'
 import type { PontoGrafico, RelatorioVendas, TotalPessoa } from '@/types'
 
-const vistas = ['Por data', 'Produtos', 'Categorias', 'Funcionários', 'Clientes'] as const
+const vistas = ['Por data', 'Produtos', 'Categorias', 'Funcionários', 'Clientes', 'IVA'] as const
 
 const kz = (valor: number) => <span className="whitespace-nowrap">{formatarKz(valor)}</span>
 const negrito = (texto: string) => <span className="font-semibold whitespace-nowrap">{texto}</span>
@@ -35,7 +35,7 @@ export default function TabelasVendas({ dados }: { dados: RelatorioVendas }) {
 
   return (
     <Cartao className="space-y-4">
-      <Separadores itens={vistas} ativo={vista} onMudar={setVista} />
+      <Separadores itens={dados.iva.length > 0 ? vistas : vistas.filter((v) => v !== 'IVA')} ativo={vista} onMudar={setVista} />
       {vista === 'Por data' && <Tabela linhas={dados.grafico.filter((p) => p.vendas > 0)} chave={(p) => p.rotulo} vazio={vazio} colunas={porData} />}
       {vista === 'Produtos' && (
         <Tabela
@@ -63,6 +63,19 @@ export default function TabelasVendas({ dados }: { dados: RelatorioVendas }) {
         />
       )}
       {vista === 'Funcionários' && <Tabela linhas={dados.funcionarios} chave={(f) => f.id} vazio={vazio} colunas={pessoas(t('Funcionário'), (f) => negrito(f.nome))} />}
+      {vista === 'IVA' && (
+        <Tabela
+          linhas={dados.iva}
+          chave={(i) => i.taxa}
+          vazio={vazio}
+          colunas={[
+            { titulo: t('Taxa'), mostrar: (i) => negrito(`${i.taxa}%`) },
+            { titulo: t('Valor sem IVA'), direita: true, mostrar: (i) => kz(i.base) },
+            { titulo: t('IVA'), direita: true, mostrar: (i) => kz(i.iva) },
+            { titulo: t('Total'), direita: true, mostrar: (i) => kz(i.base + i.iva) },
+          ]}
+        />
+      )}
       {vista === 'Clientes' && (
         <Tabela
           linhas={dados.clientes}
