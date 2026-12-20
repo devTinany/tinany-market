@@ -8,6 +8,7 @@
     "criar-admin": "node scripts/criar-admin.js",
     "ligar-email": "node scripts/ligar-email.js",
     "restaurar": "node scripts/restaurar.js",
+    "gerar-esquema": "node scripts/gerar-esquema.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

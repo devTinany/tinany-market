@@ -15,9 +15,9 @@ const conexao = mysql.createPool({
 const testarConexao = async () => {
     try {
         await conexao.query('SELECT 1')
-        console.log(" Conectado ao MySQL com sucesso!")
+        console.log("Conectado ao MySQL com sucesso!")
     } catch (erro) {
-        console.log(" Erro ao conectar ao MySQL:", erro.message)
+        console.log("Erro ao conectar ao MySQL:", erro.message)
     }
 }
 
