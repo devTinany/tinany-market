@@ -2,8 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { FaFacebookF } from "react-icons/fa";
-import { FcGoogle } from "react-icons/fc";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { mensagemErro } from "@/services/api";
@@ -93,16 +91,6 @@ export default function LoginPage() {
             {carregandoLogin ? "Entrando..." : "Entrar"}
           </button>
         </form>
-
-        <p className="text-center text-itext my-2">ou</p>
-        
-        <button className="h-12 w-full border-0 rounded-lg bg-inp flex items-center justify-center gap-2" type="button">
-          <FaFacebookF size={20} className="text-[#1877F2]"/> Adicionar conta do Facebook
-        </button>
-        
-        <button className="h-12 my-2 w-full border-0 rounded-lg bg-inp flex items-center justify-center gap-4" type="button">
-          <FcGoogle size={20}/> Adicionar conta do Google
-        </button>
 
         <Link href="/recuperacao" className="my-2 text-[#1877F2] relative w-fit self-center after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-[#1877F2] hover:after:w-full after:transition-all after:duration-300">Esqueceste a tua palavra-passe?</Link>
 
