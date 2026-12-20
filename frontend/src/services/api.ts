@@ -1,36 +1,35 @@
-import axios from "axios";
+import axios from 'axios'
 
 const api = axios.create({
-  baseURL: "http://localhost:3000",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+})
 
 // enviar o token em cada pedido
 api.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
+  const token = localStorage.getItem('token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
 
+// sessao expirada volta ao login
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      // token invalido volta ao login
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("token");
-        localStorage.removeItem("usuario");
-        window.location.href = "/";
-      }
+  (resposta) => resposta,
+  (erro) => {
+    if (erro.response?.status === 401 && erro.config?.url !== '/login') {
+      localStorage.removeItem('token')
+      localStorage.removeItem('usuario')
+      window.location.assign('/')
     }
-    return Promise.reject(error);
-    }
-);
+    return Promise.reject(erro)
+  }
+)
 
-export default api;
+export function mensagemErro(erro: unknown, padrao: string) {
+  if (axios.isAxiosError(erro)) {
+    if (!erro.response) return 'Sem ligação ao servidor.'
+    return erro.response.data?.mensagem || padrao
+  }
+  return padrao
+}
+
+export default api

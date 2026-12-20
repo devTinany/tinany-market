@@ -1,5 +1,6 @@
 'use client'
 
+import { useAuth } from '@/context/AuthContext'
 import { User, Bell, Palette, ShoppingCart, Shield, Globe, LogOut } from 'lucide-react'
 
 interface SidebarProps {
@@ -7,7 +8,7 @@ interface SidebarProps {
   onTabChange: (tab: string) => void
 }
 
-const menuItems = [
+export const menuItems = [
   { id: 'profile', label: 'Perfil', icon: User },
   { id: 'notifications', label: 'Notificações', icon: Bell },
   { id: 'appearance', label: 'Aparência', icon: Palette },
@@ -17,8 +18,10 @@ const menuItems = [
 ]
 
 export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
+  const { logout } = useAuth()
+
   return (
-    <aside className="w-64 bg-gray-100 rounded-xl p-2 h-fit">
+    <aside className="w-full md:w-64 bg-cizento rounded-xl p-2 h-fit">
       <nav className="space-y-1">
         {menuItems.map((item) => {
           const Icon = item.icon
@@ -28,9 +31,9 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
             <button
               key={item.id}
               onClick={() => onTabChange(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`w-full flex items-center text-left gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive 
-                  ? 'bg-[#1a3c3a] text-white shadow-md' 
+                  ? 'bg-verde text-white shadow-md' 
                   : 'text-gray-700 hover:bg-gray-200'
               }`}
             >
@@ -41,7 +44,7 @@ export default function Sidebar({ activeTab, onTabChange }: SidebarProps) {
         })}
         
         <div className="pt-4 mt-4 border-t border-gray-300">
-          <button className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200">
+          <button onClick={logout} className="w-full flex items-center text-left gap-3 px-4 py-3 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-all duration-200">
             <LogOut size={18} />
             Terminar sessão
           </button>

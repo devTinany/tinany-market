@@ -1,15 +1,9 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import api from '@/services/api'
-
-interface Usuario {
-  id: number
-  nome: string
-  email: string
-  tipo: string
-}
+import { entrar } from '@/services/auth'
+import type { Usuario } from '@/types'
 
 interface AuthContextType {
   usuario: Usuario | null
@@ -20,39 +14,51 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
+const ouvintes = new Set<() => void>()
+const avisar = () => ouvintes.forEach((ouvinte) => ouvinte())
+
+function subscrever(ouvinte: () => void) {
+  ouvintes.add(ouvinte)
+  window.addEventListener('storage', ouvinte)
+  return () => {
+    ouvintes.delete(ouvinte)
+    window.removeEventListener('storage', ouvinte)
+  }
+}
+
+const lerSessao = () => (localStorage.getItem('token') ? localStorage.getItem('usuario') : null)
+
+function lerUsuario(texto: string | null | undefined): Usuario | null {
+  if (!texto) return null
+  try {
+    return JSON.parse(texto)
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(null)
-  const [carregando, setCarregando] = useState(true)
   const router = useRouter()
-
-  useEffect(() => {
-    const token = localStorage.getItem('token')
-    const usuarioSalvo = localStorage.getItem('usuario')
-
-    if (token && usuarioSalvo) {
-      setUsuario(JSON.parse(usuarioSalvo))
-    }
-    setCarregando(false)
-  }, [])
+  // no servidor ainda nao se sabe se ha sessao
+  const sessao = useSyncExternalStore(subscrever, lerSessao, () => undefined)
+  const usuario = useMemo(() => lerUsuario(sessao), [sessao])
 
   async function login(email: string, senha: string) {
-    const response = await api.post('/login', { email, senha })
-    const { usuario: dadosUsuario, token } = response.data
-    
-    localStorage.setItem('token', token)
-    localStorage.setItem('usuario', JSON.stringify(dadosUsuario))
-    setUsuario(dadosUsuario)
+    const dados = await entrar(email, senha)
+    localStorage.setItem('token', dados.token)
+    localStorage.setItem('usuario', JSON.stringify(dados.usuario))
+    avisar()
   }
 
   function logout() {
     localStorage.removeItem('token')
     localStorage.removeItem('usuario')
-    setUsuario(null)
+    avisar()
     router.push('/')
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, carregando, login, logout }}>
+    <AuthContext.Provider value={{ usuario, carregando: sessao === undefined, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import Botao from '@/components/ui/Botao'
+import Campo from '@/components/ui/Campo'
 import { Eye, EyeOff, Shield } from 'lucide-react'
 
 export default function SecuritySection() {
@@ -40,59 +42,37 @@ export default function SecuritySection() {
             Alterar Senha
           </h3>
 
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Senha Atual</label>
-            <div className="relative">
-              <input
-                type={showCurrent ? 'text' : 'password'}
-                value={form.currentPassword}
-                onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
-                className="w-full px-4 py-2.5 bg-[#e8ecef] border border-transparent rounded-lg text-sm focus:border-dour focus:outline-none pr-10"
-              />
-              <button
-                onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-              >
+          <Campo
+            rotulo="Senha Atual"
+            type={showCurrent ? 'text' : 'password'}
+            value={form.currentPassword}
+            onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+            className="pr-10"
+            extra={
+              <button type="button" onClick={() => setShowCurrent(!showCurrent)} aria-label="Mostrar ou esconder a senha" className="text-gray-500">
                 {showCurrent ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
-            </div>
-          </div>
+            }
+          />
 
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Nova Senha</label>
-            <div className="relative">
-              <input
-                type={showNew ? 'text' : 'password'}
-                value={form.newPassword}
-                onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
-                className="w-full px-4 py-2.5 bg-[#e8ecef] border border-transparent rounded-lg text-sm focus:border-dour focus:outline-none pr-10"
-              />
-              <button
-                onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-              >
+          <Campo
+            rotulo="Nova Senha"
+            type={showNew ? 'text' : 'password'}
+            value={form.newPassword}
+            onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
+            className="pr-10"
+            extra={
+              <button type="button" onClick={() => setShowNew(!showNew)} aria-label="Mostrar ou esconder a senha" className="text-gray-500">
                 {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
-            </div>
-          </div>
+            }
+          />
 
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Confirmar Nova Senha</label>
-            <input
-              type="password"
-              value={form.confirmPassword}
-              onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-              className="w-full px-4 py-2.5 bg-[#e8ecef] border border-transparent rounded-lg text-sm focus:border-dour focus:outline-none"
-            />
-          </div>
+          <Campo rotulo="Confirmar Nova Senha" type="password" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} />
 
-          <button
-            onClick={handleChangePassword}
-            disabled={saving || !form.currentPassword || !form.newPassword}
-            className="w-full py-3 bg-dour hover:bg-[#9a7420] text-white font-semibold rounded-lg transition-all disabled:opacity-50"
-          >
+          <Botao onClick={handleChangePassword} disabled={saving || !form.currentPassword || !form.newPassword} className="w-full">
             {saving ? 'A atualizar...' : 'Atualizar Senha'}
-          </button>
+          </Botao>
         </div>
 
         <div className="pt-6 border-t border-gray-200">

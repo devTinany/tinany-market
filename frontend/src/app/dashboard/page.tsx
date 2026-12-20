@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import api from '@/services/api'
+import Carregando from '@/components/ui/Carregando'
+import { buscarEstatisticas, buscarFuncionarios, buscarMaisVendidos, buscarResumo } from '@/services/dashboard'
+import type { FuncionarioTop, Periodo, PontoGrafico } from '@/types'
 import {
   DollarSign, ShoppingCart, Users, Package,
   TrendingUp, TrendingDown
@@ -11,7 +13,7 @@ import {
   ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from 'recharts'
 
-const periodos = [
+const periodos: { id: Periodo; label: string }[] = [
   { id: 'Ontem', label: 'Ontem' },
   { id: 'Hoje', label: 'Hoje' },
   { id: 'Semana', label: 'Semana' },
@@ -22,7 +24,7 @@ const periodos = [
 const CORES = ['#1a3c3a', '#b78d30', '#2a9d8f', '#dc2626', '#8b5cf6']
 
 // texto do tooltip
-function formatarValorGrafico(value: any, name: string): [string, string] {
+function formatarValorGrafico(value: unknown, name: unknown): [string, string] {
   const label = name === 'vendas' ? 'Vendas' : name === 'receita' ? 'Receita' : 'Lucro'
   if (name === 'receita' || name === 'lucro') {
     return [`Kz ${Number(value || 0).toLocaleString()}`, label]
@@ -30,7 +32,7 @@ function formatarValorGrafico(value: any, name: string): [string, string] {
   return [String(value || 0), label]
 }
 
-function formatarValorPizza(value: any): string {
+function formatarValorPizza(value: unknown): string {
   return `Kz ${Number(value || 0).toLocaleString()}`
 }
 
@@ -48,7 +50,7 @@ function traduzirPagamento(nome: string): string {
 }
 
 export default function DashboardPage() {
-  const [periodo, setPeriodo] = useState('Hoje')
+  const [periodo, setPeriodo] = useState<Periodo>('Hoje')
   const [carregando, setCarregando] = useState(true)
 
   const [resumo, setResumo] = useState({
@@ -56,84 +58,53 @@ export default function DashboardPage() {
     receitaVar: 12.5, vendasVar: 8.2,
   })
 
-  const [dadosGrafico, setDadosGrafico] = useState<any[]>([])
-  const [categorias, setCategorias] = useState<any[]>([]) // métodos de pagamento
-  const [melhoresFuncionarios, setMelhoresFuncionarios] = useState<any[]>([])
-  const [produtosMaisVendidos, setProdutosMaisVendidos] = useState<any[]>([])
+  const [falhou, setFalhou] = useState(false)
+  const [dadosGrafico, setDadosGrafico] = useState<PontoGrafico[]>([])
+  const [pagamentos, setPagamentos] = useState<{ nome: string; valor: number; cor: string }[]>([])
+  const [melhoresFuncionarios, setMelhoresFuncionarios] = useState<FuncionarioTop[]>([])
+  const [produtosMaisVendidos, setProdutosMaisVendidos] = useState<
+    { nome: string; categoria: string; qtd: number; receita: number; cor: string }[]
+  >([])
+
+  function mudarPeriodo(novo: Periodo) {
+    if (novo === periodo) return
+    setCarregando(true)
+    setPeriodo(novo)
+  }
 
   useEffect(() => {
     let ativo = true
 
     async function carregar() {
-      setCarregando(true)
+      // se um pedido falhar, os outros aparecem na mesma
+      const [estatisticas, loja, funcionarios, produtos] = await Promise.allSettled([
+        buscarEstatisticas(periodo),
+        buscarResumo(),
+        buscarFuncionarios(periodo),
+        buscarMaisVendidos(periodo),
+      ])
+      if (!ativo) return
 
-      try {
-        // totais e graficos
-        try {
-          const statsRes = await api.get(`/api/dashboard/stats?period=${periodo}`)
-          if (!ativo) return
-          const stats = statsRes.data.data
-
-          setResumo((prev) => ({
-            ...prev,
-            receita: stats.total_revenue || 0,
-            vendas: stats.total_orders || 0,
-            clientes: stats.new_customers || 0,
-          }))
-
-          setDadosGrafico(stats.chart_data || [])
-
-          setCategorias(
-            (stats.revenue_pie || []).map((c: any, i: number) => ({
-              nome: traduzirPagamento(c.name),
-              valor: c.value,
-              cor: c.color || CORES[i % CORES.length],
-            }))
-          )
-          console.log('/stats OK —', stats.chart_data?.length, 'pontos |', stats.revenue_pie?.length, 'pagamentos')
-        } catch (e: any) {
-          console.error('/stats:', e.response?.status, e.response?.data || e.message)
-        }
-
-        // total de produtos
-        try {
-          const geralRes = await api.get(`/relatorios/dashboard`)
-          if (!ativo) return
-          setResumo((prev) => ({ ...prev, produtos: geralRes.data.total_produtos || 0 }))
-        } catch (e: any) {
-          console.error('/relatorios/dashboard:', e.response?.status)
-        }
-
-        // funcionários
-        try {
-          const empRes = await api.get(`/api/dashboard/employees?period=${periodo}`)
-          if (!ativo) return
-          setMelhoresFuncionarios(
-            empRes.data.data.map((e: any) => ({
-              nome: e.name, cargo: e.role, vendas: e.sales, avatar: e.avatar,
-            }))
-          )
-        } catch (e: any) {
-          console.error('/employees:', e.response?.status)
-        }
-
-        // produtos mais vendidos
-        try {
-          const prodRes = await api.get(`/api/dashboard/trending-products?period=${periodo}`)
-          if (!ativo) return
-          setProdutosMaisVendidos(
-            prodRes.data.data.map((p: any, i: number) => ({
-              nome: p.name, categoria: p.category, qtd: p.orders,
-              receita: p.receita || 0, cor: CORES[i % CORES.length],
-            }))
-          )
-        } catch (e: any) {
-          console.error('/trending-products:', e.response?.status)
-        }
-
-      } finally {
-        if (ativo) setCarregando(false)
-      }
+      const stats = estatisticas.status === 'fulfilled' ? estatisticas.value : null
+      setResumo((prev) => ({
+        ...prev,
+        receita: stats?.total_revenue ?? 0,
+        vendas: stats?.total_orders ?? 0,
+        clientes: stats?.new_customers ?? 0,
+        produtos: loja.status === 'fulfilled' ? loja.value.total_produtos : 0,
+      }))
+      setDadosGrafico(stats?.chart_data ?? [])
+      setPagamentos(
+        (stats?.revenue_pie ?? []).map((p) => ({ nome: traduzirPagamento(p.name), valor: p.value, cor: p.color }))
+      )
+      setMelhoresFuncionarios(funcionarios.status === 'fulfilled' ? funcionarios.value : [])
+      setProdutosMaisVendidos(
+        (produtos.status === 'fulfilled' ? produtos.value : []).map((p, i) => ({
+          nome: p.name, categoria: p.category, qtd: p.orders, receita: p.receita, cor: CORES[i % CORES.length],
+        }))
+      )
+      setFalhou([estatisticas, loja, funcionarios, produtos].some((r) => r.status === 'rejected'))
+      setCarregando(false)
     }
 
     carregar()
@@ -160,7 +131,7 @@ export default function DashboardPage() {
           {periodos.map((p) => (
             <button
               key={p.id}
-              onClick={() => setPeriodo(p.id)}
+              onClick={() => mudarPeriodo(p.id)}
               className={`relative pb-2.5 text-sm font-normal transition-all duration-300 ${
                 periodo === p.id ? 'text-gray-800' : 'text-gray-400 hover:text-gray-600'
               }`}
@@ -174,10 +145,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {carregando && (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-dour border-t-transparent rounded-full animate-spin"></div>
-        </div>
+      {carregando && <Carregando />}
+
+      {!carregando && falhou && (
+        <p role="alert" className="bg-red-100 text-red-700 text-sm rounded-lg px-4 py-3">
+          Não foi possível carregar todos os dados. Atualiza a página para tentar de novo.
+        </p>
       )}
 
       {!carregando && (
@@ -188,7 +161,7 @@ export default function DashboardPage() {
               const Icone = c.icone
               const positivo = c.var >= 0
               return (
-                <div key={c.titulo} className="bg-[#e8ecef] rounded-xl p-5 shadow-sm">
+                <div key={c.titulo} className="bg-cizento rounded-xl p-5 shadow-sm">
                   <div className="flex items-center justify-between mb-3">
                     <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-white/70">
                       <Icone size={20} style={{ color: c.cor }} />
@@ -244,13 +217,13 @@ export default function DashboardPage() {
             {/* metodos de pagamento */}
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Vendas por Pagamento</h3>
-              {categorias.length === 0 ? (
+              {pagamentos.length === 0 ? (
                 <div className="flex items-center justify-center h-[300px] text-gray-400 text-sm">Sem dados</div>
               ) : (
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
-                    <Pie data={categorias} dataKey="valor" nameKey="nome" cx="50%" cy="50%" outerRadius={90} innerRadius={50} paddingAngle={2}>
-                      {categorias.map((c, i) => <Cell key={i} fill={c.cor} />)}
+                    <Pie data={pagamentos} dataKey="valor" nameKey="nome" cx="50%" cy="50%" outerRadius={90} innerRadius={50} paddingAngle={2}>
+                      {pagamentos.map((c, i) => <Cell key={i} fill={c.cor} />)}
                     </Pie>
                     <Tooltip formatter={formatarValorPizza} />
                     <Legend />
@@ -262,10 +235,10 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* melhores funcionarios */}
-            <div className="bg-[#e8ecef] rounded-xl p-5">
+            <div className="bg-cizento rounded-xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-gray-900">Melhores Funcionários</h3>
-                <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className="text-xs bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-dour cursor-pointer">
+                <select value={periodo} onChange={(e) => mudarPeriodo(e.target.value as Periodo)} className="text-xs bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-dour cursor-pointer">
                   {periodos.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </div>
@@ -283,21 +256,21 @@ export default function DashboardPage() {
                         {f.avatar}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-gray-900">{f.nome}</p>
-                        <p className="text-xs text-gray-500">{f.cargo}</p>
+                        <p className="text-sm font-bold text-gray-900">{f.name}</p>
+                        <p className="text-xs text-gray-500">{f.role}</p>
                       </div>
                     </div>
-                    <p className="text-sm font-bold text-gray-900">Kz {f.vendas.toLocaleString()}</p>
+                    <p className="text-sm font-bold text-gray-900">Kz {f.sales.toLocaleString()}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* produtos mais vendidos */}
-            <div className="bg-[#e8ecef] rounded-xl p-5">
+            <div className="bg-cizento rounded-xl p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold text-gray-900">Produtos Mais Vendidos</h3>
-                <select value={periodo} onChange={(e) => setPeriodo(e.target.value)} className="text-xs bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-dour cursor-pointer">
+                <select value={periodo} onChange={(e) => mudarPeriodo(e.target.value as Periodo)} className="text-xs bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-dour cursor-pointer">
                   {periodos.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </select>
               </div>

@@ -6,6 +6,7 @@ import { FaFacebookF } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { mensagemErro } from "@/services/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -30,10 +31,8 @@ export default function LoginPage() {
 
     try {
       await login(email, senha);
-    } catch (error: any) {
-      // mensagem de erro
-      const mensagemErro = error.response?.data?.mensagem || error.message || "Erro ao fazer login.";
-      setErro(mensagemErro);
+    } catch (error) {
+      setErro(mensagemErro(error, "Erro ao fazer login."));
     } finally {
       setCarregandoLogin(false);
     }

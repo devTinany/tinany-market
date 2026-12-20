@@ -1,0 +1,42 @@
+import type { ReactNode } from 'react'
+
+export interface Coluna<T> {
+  titulo: string
+  mostrar: (linha: T) => ReactNode
+  direita?: boolean
+}
+
+interface TabelaProps<T> {
+  colunas: Coluna<T>[]
+  linhas: T[]
+  chave: (linha: T) => string | number
+  vazio?: string
+}
+
+export default function Tabela<T>({ colunas, linhas, chave, vazio = 'Sem dados' }: TabelaProps<T>) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-gray-300">
+            {colunas.map((c) => (
+              <th key={c.titulo} className={`px-2 pb-3 text-xs font-medium text-gray-500 ${c.direita ? 'text-right' : 'text-left'}`}>{c.titulo}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-300">
+          {linhas.length === 0 && (
+            <tr><td colSpan={colunas.length} className="py-6 text-center text-gray-400">{vazio}</td></tr>
+          )}
+          {linhas.map((linha) => (
+            <tr key={chave(linha)} className="hover:bg-white/50">
+              {colunas.map((c) => (
+                <td key={c.titulo} className={`px-2 py-3 text-gray-900 ${c.direita ? 'text-right' : ''}`}>{c.mostrar(linha)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

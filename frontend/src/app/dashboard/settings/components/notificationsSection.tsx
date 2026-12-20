@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import Botao from '@/components/ui/Botao'
+import Interruptor from '@/components/ui/Interruptor'
 
 interface NotificationSetting {
   id: string
@@ -55,45 +57,27 @@ export default function NotificationsSection() {
               <div className="text-sm font-medium text-gray-900">{setting.label}</div>
               
               <div className="flex justify-center">
-                <button
-                  onClick={() => toggle(setting.id, 'push')}
-                  className={`relative w-12 h-6 rounded-full transition-colors ${
-                    setting.push ? 'bg-dour' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
-                      setting.push ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                <Interruptor
+                  ligado={setting.push}
+                  onMudar={() => toggle(setting.id, 'push')}
+                  rotulo={`${setting.label} por push`}
+                />
               </div>
 
               <div className="flex justify-center">
-                <button
-                  onClick={() => toggle(setting.id, 'email')}
-                  className={`relative w-12 h-6 rounded-full transition-colors ${
-                    setting.email ? 'bg-dour' : 'bg-gray-300'
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${
-                      setting.email ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                <Interruptor
+                  ligado={setting.email}
+                  onMudar={() => toggle(setting.id, 'email')}
+                  rotulo={`${setting.label} por email`}
+                />
               </div>
             </div>
           ))}
         </div>
 
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="w-full mt-6 py-3 bg-dour hover:bg-[#9a7420] text-white font-semibold rounded-lg transition-all duration-200 disabled:opacity-50"
-        >
+        <Botao onClick={handleSave} disabled={saving} className="w-full mt-6">
           {saving ? 'A guardar...' : saved ? 'Guardado!' : 'Guardar Alterações'}
-        </button>
+        </Botao>
       </div>
     </div>
   )

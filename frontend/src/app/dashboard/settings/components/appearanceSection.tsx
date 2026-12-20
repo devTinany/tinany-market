@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Botao from '@/components/ui/Botao'
 import { Sun, Moon, Monitor } from 'lucide-react'
 
 export default function AppearanceSection() {
@@ -88,9 +89,9 @@ export default function AppearanceSection() {
           </div>
         </div>
 
-        <button className="w-full py-3 bg-dour hover:bg-[#9a7420] text-white font-semibold rounded-lg transition-all">
+        <Botao className="w-full">
           Guardar Alterações
-        </button>
+        </Botao>
       </div>
     </div>
   )

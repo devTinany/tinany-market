@@ -52,7 +52,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       <aside className={`
         fixed md:static inset-y-0 left-0 z-50
-        w-64 bg-[#1a3c3a] text-white 
+        w-64 bg-verde text-white 
         transform transition-transform duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
         md:translate-x-0
@@ -120,7 +120,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="px-3 pb-3">
           <div className="bg-[#24514e] rounded-xl p-3 flex flex-col items-center text-center">
             <div className="relative mb-2">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#3d7a75] to-[#1a3c3a] flex items-center justify-center text-dour font-bold text-lg border-2 border-dour/30">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#3d7a75] to-verde flex items-center justify-center text-dour font-bold text-lg border-2 border-dour/30">
                 {getInitials(usuario?.nome)}
               </div>
               <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-[#24514e]"></div>
@@ -137,7 +137,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             <Link
               href="/dashboard/settings"
               onClick={onClose}
-              className="mt-2 w-full bg-[#1a3c3a] hover:bg-[#15302e] text-white text-[10px] font-medium py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5"
+              className="mt-2 w-full bg-verde hover:bg-[#15302e] text-white text-[10px] font-medium py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5"
             >
               <FiUser size={12} />
               Abrir perfil

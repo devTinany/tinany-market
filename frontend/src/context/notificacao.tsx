@@ -43,16 +43,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     },
   ])
 
-  const [hasLowStock, setHasLowStock] = useState(false)
+  const hasLowStock = notifications.some((n) => n.type === 'stock')
   const [isRinging, setIsRinging] = useState(false)
 
   const unreadCount = notifications.filter((n) => !n.read).length
-
-  // verifica se há estoque baixo
-  useEffect(() => {
-    const lowStockItems = notifications.filter((n) => n.type === 'stock')
-    setHasLowStock(lowStockItems.length > 0)
-  }, [notifications])
 
   const markAsRead = (id: number) => {
     setNotifications((prev) =>
@@ -83,13 +77,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    if (hasLowStock) {
-      triggerRing()
-    }
+    const inicio = setTimeout(triggerRing, 0)
 
     const interval = setInterval(triggerRing, 1 * 60 * 1000)
 
-    return () => clearInterval(interval)
+    return () => {
+      clearTimeout(inicio)
+      clearInterval(interval)
+    }
   }, [hasLowStock])
 
   return (
