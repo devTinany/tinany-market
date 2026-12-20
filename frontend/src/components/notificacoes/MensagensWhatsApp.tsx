@@ -38,7 +38,7 @@ export default function MensagensWhatsApp() {
         {!dados && !erro && <Carregando />}
         {dados && !dados.ligado && (
           <p className="px-4 py-3 text-sm rounded-lg bg-amber-100 text-amber-900">
-            {t('O WhatsApp da loja ainda não está ligado ao sistema, por isso as mensagens dos clientes não aparecem aqui. Podes escrever-lhes na mesma.')}
+            {t('Escreve a mensagem aqui e carrega em "Abrir": o WhatsApp abre com tudo pronto, só falta enviar. As respostas chegam ao teu WhatsApp, não aparecem aqui.')}
           </p>
         )}
         {dados?.ligado && dados.conversas.length === 0 && <p className="text-sm text-gray-600">{t('Ainda não chegaram mensagens.')}</p>}
