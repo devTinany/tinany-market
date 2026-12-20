@@ -10,17 +10,17 @@ const { esquecerAcessos } = require("./memoria")
 
 const emails = {
     pt: {
-        assunto: "Recuperar a senha do SmartPOS",
+        assunto: "Recuperar a senha da Tinany Market",
         texto: (nome, link) => `Olá ${nome},\n\nPara escolher uma senha nova abre este link. Só funciona durante 30 minutos e uma vez.\n\n${link}\n\n` +
             "Se não pediste isto, ignora esta mensagem. A tua senha continua a mesma."
     },
     en: {
-        assunto: "Recover your SmartPOS password",
+        assunto: "Recover your Tinany Market password",
         texto: (nome, link) => `Hello ${nome},\n\nTo choose a new password, open this link. It only works for 30 minutes and once.\n\n${link}\n\n` +
             "If you did not ask for this, ignore this message. Your password stays the same."
     },
     fr: {
-        assunto: "Récupérer votre mot de passe SmartPOS",
+        assunto: "Récupérer votre mot de passe Tinany Market",
         texto: (nome, link) => `Bonjour ${nome},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien. Il ne fonctionne que pendant 30 minutes et une seule fois.\n\n${link}\n\n` +
             "Si vous n'avez pas demandé cela, ignorez ce message. Votre mot de passe reste le même."
     }

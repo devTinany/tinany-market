@@ -73,11 +73,11 @@ async function ligarEmail() {
 
         let dados = {
             SMTP_HOST: servidor, SMTP_PORT: porta, SMTP_USER: email, SMTP_PASS: senha,
-            SMTP_FROM: `SmartPOS <${email}>`, FRONTEND_URL: site.replace(/\/$/, "")
+            SMTP_FROM: `Tinany Market <${email}>`, FRONTEND_URL: site.replace(/\/$/, "")
         }
         console.log("\nA enviar um email de teste para " + email + "...")
         await criarTransporte(dados).sendMail({
-            from: dados.SMTP_FROM, to: email, subject: "Teste do SmartPOS",
+            from: dados.SMTP_FROM, to: email, subject: "Teste da Tinany Market",
             text: "Se estas a ler isto, o email da loja esta ligado."
         })
         guardarEnv(dados)

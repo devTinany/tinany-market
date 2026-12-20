@@ -114,7 +114,7 @@ export const textos: Record<string, [string, string]> = {
   'Perguntas frequentes': ['Frequently asked questions', 'Questions fréquentes'],
   'Falar com alguém': ['Talk to someone', 'Parler à quelqu\'un'],
   'Não encontraste a resposta? Escreve para {telefone}.': ['Didn\'t find the answer? Write to {telefone}.', 'Vous n\'avez pas trouvé la réponse ? Écrivez au {telefone}.'],
-  'Olá, preciso de ajuda com o SmartPOS.': ['Hello, I need help with SmartPOS.', 'Bonjour, j\'ai besoin d\'aide avec SmartPOS.'],
+  'Olá, preciso de ajuda com a Tinany Market.': ['Hello, I need help with Tinany Market.', 'Bonjour, j\'ai besoin d\'aide avec Tinany Market.'],
   'Pedir ajuda': ['Ask for help', 'Demander de l\'aide'],
   'O administrador ainda não indicou um contacto. Pode fazê-lo em Configurações de Checkout.': ['The administrator has not set a contact yet. It can be done in Checkout Settings.', 'L\'administrateur n\'a pas encore indiqué de contact. Il peut le faire dans Paramètres de caisse.'],
   'Não foi possível carregar os caixas.': ['Could not load the tills.', 'Impossible de charger les caisses.'],

@@ -58,7 +58,7 @@ export default function SuportePage() {
           {telefone !== null && (linkWhatsApp(telefone) ? (
             <>
               <p className="text-sm text-gray-700">{t('Não encontraste a resposta? Escreve para {telefone}.', { telefone })}</p>
-              <LigacaoWhatsApp telefone={telefone} texto={t('Olá, preciso de ajuda com o SmartPOS.')} className="w-full">{t('Pedir ajuda')}</LigacaoWhatsApp>
+              <LigacaoWhatsApp telefone={telefone} texto={t('Olá, preciso de ajuda com a Tinany Market.')} className="w-full">{t('Pedir ajuda')}</LigacaoWhatsApp>
             </>
           ) : (
             <p className="text-sm text-gray-700">{t('O administrador ainda não indicou um contacto. Pode fazê-lo em Configurações de Checkout.')}</p>

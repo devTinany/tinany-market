@@ -68,7 +68,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         flex flex-col
       `}>
         <div className="h-16 flex items-center justify-between px-4 border-b border-white/10">
-          <h1 className="text-xl font-bold text-dour tracking-wider">SmartPOS</h1>
+          <h1 className="text-xl font-bold text-dour tracking-wider">Tinany Market</h1>
           <button 
             onClick={onClose}
             className="md:hidden p-2 hover:bg-white/10 rounded-lg"

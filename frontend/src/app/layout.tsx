@@ -11,7 +11,7 @@ const merriweather = Merriweather({
 });
 
 export const metadata: Metadata = {
-  title: "Sistema de Supermercado",
+  title: "Tinany Market",
   description: "PDV Profissional",
 };
 
