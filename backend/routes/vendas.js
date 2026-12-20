@@ -49,7 +49,8 @@ router.get("/", permissao("vendas", "ver"), async (req, res) => {
         status: texto(req.query.status),
         pesquisa: texto(req.query.pesquisa),
         inicio: texto(req.query.inicio),
-        fim: texto(req.query.fim)
+        fim: texto(req.query.fim),
+        clienteId: Math.floor(Number(req.query.cliente_id)) || null
     }
     if (filtros.status && !["pendente", "paga", "cancelada"].includes(filtros.status)) {
         return res.status(400).json({ mensagem: "estado inválido" })

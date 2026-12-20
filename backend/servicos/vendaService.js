@@ -120,7 +120,7 @@ const juncoes = `
     left join usuarios u on v.usuario_id = u.id
     left join clientes c on v.cliente_id = c.id`
 
-async function listarVendas({ status, pesquisa, inicio, fim }, pagina, limite) {
+async function listarVendas({ status, pesquisa, inicio, fim, clienteId }, pagina, limite) {
     let sql = " where 1 = 1"
     let params = []
 
@@ -131,6 +131,10 @@ async function listarVendas({ status, pesquisa, inicio, fim }, pagina, limite) {
     if (pesquisa) {
         sql += " and (v.numero_venda like ? or c.nome like ?)"
         params.push(`%${pesquisa}%`, `%${pesquisa}%`)
+    }
+    if (clienteId) {
+        sql += " and v.cliente_id = ?"
+        params.push(clienteId)
     }
     if (inicio) {
         sql += " and v.data_venda >= ?"

@@ -118,10 +118,27 @@ export interface MovimentoStock {
   criado_em: string
 }
 
-export interface Cliente {
-  id: number
+export interface DadosCliente {
   nome: string
   telefone: string | null
+  email: string | null
+  endereco: string | null
+  nif: string | null
+}
+
+export interface Cliente extends DadosCliente {
+  id: number
+  pontos: number
+  num_compras: number
+  total_gasto: string
+  ultima_compra: string | null
+}
+
+export interface PaginaClientes {
+  clientes: Cliente[]
+  total: number
+  pagina: number
+  totalPaginas: number
 }
 
 export interface ItemCarrinho {
@@ -167,6 +184,7 @@ export interface FiltrosVenda {
   inicio: string
   fim: string
   pagina: number
+  cliente_id?: number
 }
 
 export interface PaginaVendas {

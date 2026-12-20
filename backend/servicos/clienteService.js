@@ -1,84 +1,95 @@
 const conexao = require("../database/conexao")
+const transacao = require("../database/transacao")
+const { erroPedido } = require("./erros")
+
+// as vendas canceladas nao contam
+const base = `
+    select c.*, coalesce(v.compras, 0) as num_compras, coalesce(v.gasto, 0) as total_gasto, v.ultima as ultima_compra
+    from clientes c
+    left join (
+        select cliente_id, count(*) as compras, sum(total) as gasto, max(data_venda) as ultima
+        from vendas where status <> 'cancelada' group by cliente_id
+    ) v on v.cliente_id = c.id`
 
 async function listarClientes() {
-    let [clientes] = await conexao.query(
-        "select * from clientes order by nome asc"
-    )
+    let [clientes] = await conexao.query("select * from clientes order by nome, id")
     return clientes
 }
 
+async function pesquisarClientes(termo, pagina, limite) {
+    let filtro = ""
+    let params = []
+    if (termo) {
+        filtro = " where c.nome like ? or c.telefone like ? or c.email like ? or c.nif like ?"
+        params = Array(4).fill(`%${termo}%`)
+    }
+    let [clientes] = await conexao.query(
+        `${base} ${filtro} order by c.nome, c.id limit ? offset ?`,
+        [...params, limite, (pagina - 1) * limite]
+    )
+    let [[{ total }]] = await conexao.query(`select count(*) as total from clientes c ${filtro}`, params)
+    return { clientes, total, pagina, totalPaginas: Math.ceil(total / limite) }
+}
 
 async function buscarClientePorId(id) {
-    let [clientes] = await conexao.query(
-        "select * from clientes WHERE id = ?",
-        [id]
-    )
-    return clientes.length > 0 ? clientes[0] : null
+    let [clientes] = await conexao.query(`${base} where c.id = ?`, [id])
+    return clientes[0] || null
 }
 
-async function criarCliente(nome, telefone, email, endereco, nif) {
+async function verificarNif(nif, id = 0) {
+    if (!nif) return
+    let [iguais] = await conexao.query("select nome from clientes where nif = ? and id <> ? limit 1", [nif, id])
+    if (iguais.length > 0) throw erroPedido(`já existe um cliente com este NIF: ${iguais[0].nome}`, 409)
+}
+
+async function criarCliente({ nome, telefone, email, endereco, nif }) {
+    await verificarNif(nif)
     let [resultado] = await conexao.query(
         "insert into clientes (nome, telefone, email, endereco, nif) values (?, ?, ?, ?, ?)",
-        [nome, telefone || null, email || null, endereco || null, nif || null]
+        [nome, telefone, email, endereco, nif]
     )
-    return {
-        id: resultado.insertId,
-        nome, telefone, email, endereco, nif,
-        pontos: 0,
-        total_compras: 0
-    }
+    return buscarClientePorId(resultado.insertId)
 }
 
-async function alterarCliente(id, nome, telefone, email, endereco, nif) {
-    let [resultado] = await conexao.query(
-        "update clientes set nome=?, telefone=?, email=?, endereco=?, nif=? where id=?",
+async function alterarCliente(id, { nome, telefone, email, endereco, nif }) {
+    let atual = await buscarClientePorId(id)
+    if (!atual) return null
+    if (nif !== atual.nif) await verificarNif(nif, id)
+
+    await conexao.query(
+        "update clientes set nome = ?, telefone = ?, email = ?, endereco = ?, nif = ? where id = ?",
         [nome, telefone, email, endereco, nif, id]
     )
-    if (resultado.affectedRows === 0) return null
-    return { id, nome, telefone, email, endereco, nif }
+    return buscarClientePorId(id)
 }
 
-
+// com vendas ou encomendas o cliente fica, para nao se perder o historico
 async function eliminarCliente(id) {
-    let [resultado] = await conexao.query(
-        "delete from clientes WHERE id = ?",
-        [id]
-    )
-    return resultado.affectedRows > 0
+    return transacao(async (con) => {
+        let [clientes] = await con.query("select id from clientes where id = ? for update", [id])
+        if (clientes.length === 0) return false
+
+        let [[uso]] = await con.query(
+            `select (select count(*) from vendas where cliente_id = ?) as vendas,
+                    (select count(*) from encomendas where cliente_id = ?) as encomendas`,
+            [id, id]
+        )
+        if (uso.vendas + uso.encomendas > 0) {
+            throw erroPedido("este cliente tem vendas ou encomendas e não pode ser eliminado", 409)
+        }
+        await con.query("delete from clientes where id = ?", [id])
+        return true
+    })
 }
 
 async function historicoCompras(clienteId) {
-    let [compras] = await conexao.query(`
-        select v.*, u.nome as vendedor
-        FROM vendas v
-        LEFT JOIN usuarios u on v.usuario_id = u.id
-        where v.cliente_id = ?
-        order by v.data_venda DESC
-    `, [clienteId])
+    let [compras] = await conexao.query(
+        `select v.*, u.nome as vendedor
+         from vendas v left join usuarios u on v.usuario_id = u.id
+         where v.cliente_id = ? order by v.data_venda desc`,
+        [clienteId]
+    )
     return compras
-}
-
-
-async function atualizarEstatisticas(clienteId, valorCompra) {
-    let pontosGanhos = Math.floor(valorCompra / 1000)
-    await conexao.query(
-        `update clientes 
-         set pontos = pontos + ?, 
-             total_compras = total_compras + ?
-         where id = ?`,
-        [pontosGanhos, valorCompra, clienteId]
-    )
-}
-
-
-async function pesquisarClientes(termo) {
-    let [clientes] = await conexao.query(
-        `select * FROM clientes 
-         where nome like ? OR telefone LIKE ? or email like ?
-         ORDER BY nome ASC`,
-        [`%${termo}%`, `%${termo}%`, `%${termo}%`]
-    )
-    return clientes
 }
 
 module.exports = {
@@ -88,6 +99,5 @@ module.exports = {
     alterarCliente,
     eliminarCliente,
     historicoCompras,
-    atualizarEstatisticas,
     pesquisarClientes
 }

@@ -1,0 +1,122 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import FormCliente from '@/components/clientes/FormCliente'
+import Alerta from '@/components/ui/Alerta'
+import Botao from '@/components/ui/Botao'
+import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
+import Campo from '@/components/ui/Campo'
+import Carregando from '@/components/ui/Carregando'
+import Cartao from '@/components/ui/Cartao'
+import Confirmar from '@/components/ui/Confirmar'
+import Modal from '@/components/ui/Modal'
+import Paginacao from '@/components/ui/Paginacao'
+import Tabela, { type Coluna } from '@/components/ui/Tabela'
+import { formatarKz } from '@/lib/formatos'
+import { mensagemErro } from '@/services/api'
+import { minhasPermissoes } from '@/services/auth'
+import { eliminarCliente, pesquisarClientes } from '@/services/clientes'
+import type { Cliente, PaginaClientes } from '@/types'
+
+export default function ClientesPage() {
+  const [filtros, setFiltros] = useState({ termo: '', pagina: 1 })
+  const [versao, setVersao] = useState(0)
+  const [dados, setDados] = useState<PaginaClientes | null>(null)
+  const [permissoes, setPermissoes] = useState<string[]>([])
+  const [erro, setErro] = useState('')
+  const [form, setForm] = useState<{ aberto: boolean; cliente: Cliente | null }>({ aberto: false, cliente: null })
+  const [aEliminar, setAEliminar] = useState<Cliente | null>(null)
+
+  useEffect(() => {
+    let ativo = true
+    minhasPermissoes()
+      .then((p) => ativo && setPermissoes(p))
+      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar as permissões.')))
+    return () => { ativo = false }
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    const espera = setTimeout(() => {
+      pesquisarClientes(filtros.termo.trim(), filtros.pagina)
+        .then((d) => {
+          if (!ativo) return
+          // a ultima pagina pode ter ficado vazia
+          if (d.clientes.length === 0 && filtros.pagina > 1) {
+            setFiltros((f) => ({ ...f, pagina: Math.max(1, d.totalPaginas) }))
+            return
+          }
+          setDados(d)
+          setErro('')
+        })
+        .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar os clientes.')))
+    }, 250)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [filtros, versao])
+
+  const atualizar = () => setVersao((v) => v + 1)
+  const podeEditar = permissoes.includes('clientes.editar')
+  const podeEliminar = permissoes.includes('clientes.eliminar')
+
+  const colunas: Coluna<Cliente>[] = [
+    { titulo: 'Nome', mostrar: (c) => <Link href={`/dashboard/clientes/${c.id}`} className="font-semibold hover:underline">{c.nome}</Link> },
+    { titulo: 'Telefone', mostrar: (c) => c.telefone || '-' },
+    { titulo: 'Compras', direita: true, mostrar: (c) => c.num_compras },
+    { titulo: 'Total', direita: true, mostrar: (c) => <span className="whitespace-nowrap">{formatarKz(c.total_gasto)}</span> },
+    { titulo: 'Pontos', direita: true, mostrar: (c) => c.pontos },
+  ]
+  if (podeEditar || podeEliminar) {
+    colunas.push({
+      titulo: 'Ações',
+      direita: true,
+      mostrar: (c) => (
+        <div className="flex justify-end gap-1">
+          {podeEditar && <button type="button" onClick={() => setForm({ aberto: true, cliente: c })} aria-label={`Editar ${c.nome}`} title="Editar" className="p-2 rounded-lg hover:bg-white"><Pencil size={16} /></button>}
+          {podeEliminar && <button type="button" onClick={() => setAEliminar(c)} aria-label={`Eliminar ${c.nome}`} title="Eliminar" className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={16} /></button>}
+        </div>
+      ),
+    })
+  }
+
+  return (
+    <div className="p-6">
+      <CabecalhoPagina titulo="Clientes" caminho={['Clientes']} voltar="/dashboard">
+        {permissoes.includes('clientes.criar') && (
+          <Botao onClick={() => setForm({ aberto: true, cliente: null })} className="flex items-center gap-2"><Plus size={16} /> Novo cliente</Botao>
+        )}
+      </CabecalhoPagina>
+      <div className="space-y-5">
+        <div className="max-w-md">
+          <Campo rotulo="Pesquisar" type="search" placeholder="Nome, telefone, email ou NIF" value={filtros.termo} onChange={(e) => setFiltros({ termo: e.target.value, pagina: 1 })} />
+        </div>
+        <Alerta>{erro}</Alerta>
+        {!dados && !erro && <Carregando />}
+        {dados && (
+          <Cartao>
+            <Tabela colunas={colunas} linhas={dados.clientes} chave={(c) => c.id} vazio="Nenhum cliente encontrado" />
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
+              <span>{dados.total} {dados.total === 1 ? 'cliente' : 'clientes'}</span>
+              <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />
+            </div>
+          </Cartao>
+        )}
+      </div>
+
+      <Modal aberto={form.aberto} titulo={form.cliente ? 'Editar cliente' : 'Novo cliente'} onFechar={() => setForm({ aberto: false, cliente: null })}>
+        <FormCliente cliente={form.cliente} onGuardado={() => { setForm({ aberto: false, cliente: null }); atualizar() }} />
+      </Modal>
+      <Confirmar
+        aberto={aEliminar !== null}
+        titulo="Eliminar cliente"
+        texto={`Eliminar "${aEliminar?.nome ?? ''}"?`}
+        onConfirmar={async () => { if (aEliminar) { await eliminarCliente(aEliminar.id); atualizar() } }}
+        onFechar={() => setAEliminar(null)}
+      />
+    </div>
+  )
+}

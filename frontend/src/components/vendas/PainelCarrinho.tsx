@@ -1,29 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Foto from '@/components/ui/Foto'
-import Selecao from '@/components/ui/Selecao'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
-import { listarClientes } from '@/services/clientes'
-import type { Cliente } from '@/types'
+import EscolherCliente from './EscolherCliente'
 
 export default function PainelCarrinho() {
-  const { carrinho, clienteId, erro, escolherCliente, adicionar, retirar, limpar, finalizar } = useVendas()
+  const { carrinho, erro, adicionar, retirar, limpar, finalizar } = useVendas()
   const router = useRouter()
-  const [clientes, setClientes] = useState<Cliente[]>([])
   const [ocupado, setOcupado] = useState(false)
-
-  useEffect(() => {
-    let ativo = true
-    // o cliente e opcional, sem a lista a venda continua
-    listarClientes().then((lista) => ativo && setClientes(lista)).catch(() => {})
-    return () => { ativo = false }
-  }, [])
 
   async function concluir() {
     setOcupado(true)
@@ -59,12 +49,7 @@ export default function PainelCarrinho() {
         ))}
       </ul>
 
-      <Selecao
-        rotulo="Cliente (opcional)"
-        value={clienteId ?? ''}
-        onChange={(e) => escolherCliente(Number(e.target.value) || null)}
-        opcoes={[{ valor: '', texto: 'Sem cliente' }, ...clientes.map((c) => ({ valor: c.id, texto: c.telefone ? `${c.nome} (${c.telefone})` : c.nome }))]}
-      />
+      <EscolherCliente />
 
       {carrinho.desconto > 0 && (
         <p className="flex justify-between text-sm text-gray-700"><span>Desconto</span><span>{formatarKz(carrinho.desconto)}</span></p>

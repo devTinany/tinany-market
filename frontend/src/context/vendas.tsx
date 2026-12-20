@@ -5,18 +5,18 @@ import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { meuCaixa } from '@/services/caixa'
 import * as vendas from '@/services/vendas'
-import type { Carrinho, DetalheCaixa } from '@/types'
+import type { Carrinho, Cliente, DetalheCaixa } from '@/types'
 
 const vazio: Carrinho = { itens: [], subtotal: 0, desconto: 0, total: 0 }
 
 interface VendasContextType {
   carrinho: Carrinho
-  clienteId: number | null
+  cliente: Cliente | null
   // undefined enquanto nao se sabe
   caixa: DetalheCaixa | null | undefined
   erro: string
   pode: (permissao: string) => boolean
-  escolherCliente: (id: number | null) => void
+  escolherCliente: (cliente: Cliente | null) => void
   adicionar: (produtoId: number) => void
   retirar: (produtoId: number, tudo?: boolean) => void
   limpar: () => void
@@ -28,7 +28,7 @@ const VendasContext = createContext<VendasContextType | undefined>(undefined)
 
 export function VendasProvider({ children }: { children: ReactNode }) {
   const [carrinho, setCarrinho] = useState(vazio)
-  const [clienteId, setClienteId] = useState<number | null>(null)
+  const [cliente, setCliente] = useState<Cliente | null>(null)
   const [caixa, setCaixa] = useState<DetalheCaixa | null>()
   const [permissoes, setPermissoes] = useState<string[]>([])
   const [erro, setErro] = useState('')
@@ -80,9 +80,9 @@ export function VendasProvider({ children }: { children: ReactNode }) {
   async function finalizar() {
     await fila.current
     try {
-      const id = await vendas.finalizarVenda(clienteId, atual.current.total)
+      const id = await vendas.finalizarVenda(cliente?.id ?? null, atual.current.total)
       guardar(vazio)
-      setClienteId(null)
+      setCliente(null)
       setErro('')
       return id
     } catch (e) {
@@ -97,14 +97,14 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     <VendasContext.Provider
       value={{
         carrinho,
-        clienteId,
+        cliente,
         caixa,
         erro,
         pode: (permissao) => permissoes.includes(permissao),
-        escolherCliente: setClienteId,
+        escolherCliente: setCliente,
         adicionar: (id) => executar(() => vendas.adicionarAoCarrinho(id)),
         retirar,
-        limpar: () => { setClienteId(null); executar(vendas.limparCarrinho) },
+        limpar: () => { setCliente(null); executar(vendas.limparCarrinho) },
         finalizar,
         atualizarCaixa,
       }}
