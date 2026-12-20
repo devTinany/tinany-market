@@ -9,8 +9,10 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express()
-app.use(express.json())
 app.use(cors())
+// a assinatura do whatsapp confere-se com o texto original, antes do json
+app.use("/whatsapp/webhook", express.raw({ type: "*/*" }), require("./routes/webhook"))
+app.use(express.json())
 
 app.use("/", require("./routes/login"))
 app.use("/usuarios", require("./routes/usuarios"))
@@ -26,6 +28,8 @@ app.use("/relatorios", require("./routes/relatorios"))
 app.use("/", require("./routes/acessos"))
 app.use("/promocoes", require("./routes/promocoes"))
 app.use("/encomendas", require("./routes/encomendas"))
+app.use("/notificacoes", require("./routes/notificacoes"))
+app.use("/mensagens", require("./routes/mensagens"))
 app.use("/api/dashboard", require("./routes/dashboard"))
 app.use("/uploads", express.static(pasta))
 

@@ -186,12 +186,16 @@ export interface ItemCarrinho {
   subtotal: number
   estoque: number
   imagem: string | null
+  desconto: number
+  promocao: string | null
 }
 
 export interface Carrinho {
   itens: ItemCarrinho[]
   subtotal: number
   desconto: number
+  // promocao da compra toda
+  promocao?: string | null
   total: number
 }
 
@@ -253,4 +257,102 @@ export interface DetalheCaixa extends Caixa {
     valor_final: number | null
     diferenca: number | null
   }
+}
+
+export interface ResumoNotificacoes {
+  stock: number
+  mensagens: number
+}
+
+export interface AlertaStock {
+  id: number
+  nome: string
+  imagem: string | null
+  estoque: number
+  estoque_minimo: number
+  categoria: string | null
+  fornecedor: string | null
+}
+
+export interface Conversa {
+  telefone: string
+  // nome que a pessoa usa no whatsapp
+  nome: string | null
+  texto: string
+  recebida_em: string
+  por_ler: number
+  cliente: { id: number; nome: string } | null
+}
+
+export interface Mensagem {
+  id: number
+  texto: string
+  lida: number
+  recebida_em: string
+}
+
+export type TipoPromocao = 'percentual' | 'fixo' | 'quantidade' | 'valor_minimo'
+export type EstadoPromocao = 'ativa' | 'agendada' | 'desligada' | 'terminada'
+
+export interface DadosPromocao {
+  nome: string
+  descricao: string | null
+  tipo: TipoPromocao
+  valor_desconto: number
+  produto_id: number | null
+  categoria_id: number | null
+  quantidade_minima: number
+  valor_minimo_compra: number
+  data_inicio: string
+  data_fim: string
+}
+
+export interface Promocao extends Omit<DadosPromocao, 'valor_desconto' | 'valor_minimo_compra'> {
+  id: number
+  valor_desconto: string
+  valor_minimo_compra: string
+  ativa: number
+  estado: EstadoPromocao
+  produto_nome: string | null
+  categoria_nome: string | null
+}
+
+export type EstadoEncomenda = 'pendente' | 'em_preparacao' | 'pronta' | 'entregue' | 'cancelada'
+
+export interface DadosEncomenda {
+  cliente_id: number
+  data_previsao: string
+  observacoes: string
+  total: number
+}
+
+export interface Encomenda {
+  id: number
+  numero_encomenda: string
+  cliente_id: number
+  cliente_nome: string
+  usuario_nome: string | null
+  total: string
+  estado: EstadoEncomenda
+  observacoes: string | null
+  data_previsao: string | null
+  criado_em: string
+  atrasada: number | null
+}
+
+export interface DetalheEncomenda extends Encomenda {
+  cliente_telefone: string | null
+  venda_id: number | null
+  numero_venda: string | null
+  subtotal: number
+  desconto: number
+  itens: { id: number; produto_nome: string; imagem: string | null; quantidade: number; subtotal: string }[]
+  historico: { id: number; estado_novo: EstadoEncomenda; observacoes: string | null; criado_em: string; usuario_nome: string | null }[]
+}
+
+export interface PaginaEncomendas {
+  encomendas: Encomenda[]
+  total: number
+  pagina: number
+  totalPaginas: number
 }

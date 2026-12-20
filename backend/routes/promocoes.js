@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const { responderErro } = require("../servicos/erros")
 const {
     listarPromocoes,
     listarPromocoesAtivas,
@@ -12,77 +13,116 @@ const {
 
 const router = express.Router()
 
-router.get("/", verificarToken, async (req, res) => {
+router.use(verificarToken)
+
+router.param("id", (req, res, next, id) => {
+    req.promocaoId = Number(id)
+    if (!Number.isInteger(req.promocaoId) || req.promocaoId <= 0) return res.status(400).json({ mensagem: "id inválido" })
+    next()
+})
+
+const tipos = ["percentual", "fixo", "quantidade", "valor_minimo"]
+const idValido = (v) => Number.isInteger(v) && v > 0
+const valorValido = (v) => typeof v === "number" && v > 0 && v < 100000000
+
+function dataValida(d) {
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false
+    let data = new Date(d + "T00:00:00Z")
+    return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(d)
+}
+
+function validar(req, res, next) {
+    let c = req.body || {}
+    let erro = (mensagem) => res.status(400).json({ mensagem })
+    let nome = typeof c.nome === "string" ? c.nome.trim() : ""
+    let descricao = typeof c.descricao === "string" ? c.descricao.trim() : ""
+
+    if (!nome || nome.length > 100) return erro("escreve um nome até 100 caracteres")
+    if (descricao.length > 500) return erro("a descrição é demasiado longa")
+    if (!tipos.includes(c.tipo)) return erro("tipo de promoção inválido")
+    if (!dataValida(c.data_inicio) || !dataValida(c.data_fim)) return erro("data inválida")
+    if (c.data_fim < c.data_inicio) return erro("a data de fim é anterior à de início")
+
+    let dados = {
+        nome, descricao: descricao || null, tipo: c.tipo, data_inicio: c.data_inicio, data_fim: c.data_fim,
+        valor_desconto: 0, produto_id: null, categoria_id: null, quantidade_minima: 1, valor_minimo_compra: 0
+    }
+
+    if (c.tipo === "quantidade") {
+        if (!idValido(c.quantidade_minima) || c.quantidade_minima > 1000) return erro("quantidade inválida")
+        dados.quantidade_minima = c.quantidade_minima
+    } else {
+        if (!valorValido(c.valor_desconto)) return erro("desconto inválido")
+        if (c.tipo === "percentual" && c.valor_desconto > 100) return erro("o desconto não pode passar de 100%")
+        dados.valor_desconto = c.valor_desconto
+    }
+
+    if (c.tipo === "valor_minimo") {
+        if (!valorValido(c.valor_minimo_compra)) return erro("valor mínimo inválido")
+        dados.valor_minimo_compra = c.valor_minimo_compra
+    } else {
+        if (idValido(c.produto_id) === idValido(c.categoria_id)) return erro("escolhe um produto ou uma categoria")
+        if (idValido(c.produto_id)) dados.produto_id = c.produto_id
+        else dados.categoria_id = c.categoria_id
+    }
+
+    req.dados = dados
+    next()
+}
+
+router.get("/", async (req, res) => {
     try {
-        let promocoes = await listarPromocoes()
-        res.status(200).json(promocoes)
+        res.status(200).json(await listarPromocoes())
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar promocoes" })
+        responderErro(res, erro, "erro ao listar promoções")
     }
 })
 
-router.get("/ativas", verificarToken, async (req, res) => {
+router.get("/ativas", async (req, res) => {
     try {
-        let promocoes = await listarPromocoesAtivas()
-        res.status(200).json(promocoes)
+        res.status(200).json(await listarPromocoesAtivas())
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar promocoes" })
+        responderErro(res, erro, "erro ao listar promoções")
     }
 })
 
-router.post("/", verificarToken, verificarAdmin, async (req, res) => {
-    let dados = req.body
-    
-    if (!dados.nome || !dados.tipo || !dados.valor_desconto || !dados.data_inicio || !dados.data_fim) {
-        return res.status(400).json({ mensagem: "dados obrigatorios faltando" })
-    }
-
+router.post("/", verificarAdmin, validar, async (req, res) => {
     try {
-        let promocao = await criarPromocao(dados)
-        res.status(201).json({ mensagem: "promocao criada", promocao })
+        res.status(201).json({ mensagem: "promoção criada", promocao: await criarPromocao(req.dados) })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao criar promocao" })
+        responderErro(res, erro, "erro ao criar a promoção")
     }
 })
 
-router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.put("/:id", verificarAdmin, validar, async (req, res) => {
     try {
-        let atualizado = await atualizarPromocao(id, req.body)
-        if (!atualizado) return res.status(404).json({ mensagem: "promocao nao encontrada" })
-        res.status(200).json({ mensagem: "promocao atualizada" })
+        let atualizada = await atualizarPromocao(req.promocaoId, req.dados)
+        if (!atualizada) return res.status(404).json({ mensagem: "promoção não encontrada" })
+        res.status(200).json({ mensagem: "promoção atualizada" })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao atualizar promocao" })
+        responderErro(res, erro, "erro ao atualizar a promoção")
     }
 })
 
-router.delete("/:id", verificarToken, verificarAdmin, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.put("/:id/toggle", verificarAdmin, async (req, res) => {
+    let { ativa } = req.body || {}
+    if (typeof ativa !== "boolean") return res.status(400).json({ mensagem: "dados inválidos" })
     try {
-        let eliminado = await eliminarPromocao(id)
-        if (!eliminado) return res.status(404).json({ mensagem: "promocao nao encontrada" })
-        res.status(200).json({ mensagem: "promocao eliminada" })
+        let atualizada = await togglePromocao(req.promocaoId, ativa)
+        if (!atualizada) return res.status(404).json({ mensagem: "promoção não encontrada" })
+        res.status(200).json({ mensagem: ativa ? "promoção ligada" : "promoção desligada" })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao eliminar promocao" })
+        responderErro(res, erro, "erro ao atualizar a promoção")
     }
 })
 
-router.put("/:id/toggle", verificarToken, verificarAdmin, async (req, res) => {
-    let id = Number(req.params.id)
-    let { ativa } = req.body
-
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.delete("/:id", verificarAdmin, async (req, res) => {
     try {
-        let atualizado = await togglePromocao(id, ativa)
-        if (!atualizado) return res.status(404).json({ mensagem: "promocao nao encontrada" })
-        res.status(200).json({ mensagem: `promocao ${ativa ? 'ativada' : 'desativada'}` })
+        let eliminada = await eliminarPromocao(req.promocaoId)
+        if (!eliminada) return res.status(404).json({ mensagem: "promoção não encontrada" })
+        res.status(200).json({ mensagem: "promoção eliminada" })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao atualizar promocao" })
+        responderErro(res, erro, "erro ao eliminar a promoção")
     }
 })
 

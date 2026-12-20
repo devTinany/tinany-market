@@ -1,72 +1,67 @@
 const conexao = require("../database/conexao")
+const { erroPedido } = require("./erros")
 
-async function listarPromocoes() {
-    let [promocoes] = await conexao.query(`
-        select p.*, prod.nome as produto_nome, c.nome as categoria_nome
-        from promocoes p
-        left join produtos prod on p.produto_id = prod.id
-        left join categorias c on p.categoria_id = c.id
-        order by p.criado_em desc
-    `)
+const arredondar = (valor) => Math.round(valor * 100) / 100
+
+const aDecorrer = "p.ativa = 1 and p.data_inicio <= now() and p.data_fim >= now()"
+
+async function buscarPromocoes(condicao = "1 = 1", params = []) {
+    let [promocoes] = await conexao.query(
+        `select p.id, p.nome, p.descricao, p.tipo, p.valor_desconto, p.produto_id, p.categoria_id,
+                p.quantidade_minima, p.valor_minimo_compra, p.ativa,
+                date_format(p.data_inicio, '%Y-%m-%d') as data_inicio,
+                date_format(p.data_fim, '%Y-%m-%d') as data_fim,
+                case when p.data_fim < now() then 'terminada'
+                     when p.ativa = 0 then 'desligada'
+                     when p.data_inicio > now() then 'agendada'
+                     else 'ativa' end as estado,
+                prod.nome as produto_nome, c.nome as categoria_nome
+         from promocoes p
+         left join produtos prod on p.produto_id = prod.id
+         left join categorias c on p.categoria_id = c.id
+         where ${condicao} order by p.criado_em desc, p.id desc`,
+        params
+    )
     return promocoes
 }
 
-async function listarPromocoesAtivas() {
-    let [promocoes] = await conexao.query(`
-        select p.*, prod.nome as produto_nome, c.nome as categoria_nome
-        from promocoes p
-        left join produtos prod on p.produto_id = prod.id
-        left join categorias c on p.categoria_id = c.id
-        where p.ativa = 1
-        and p.data_inicio <= now()
-        and p.data_fim >= now()
-        order by p.criado_em desc
-    `)
-    return promocoes
+const listarPromocoes = () => buscarPromocoes()
+const listarPromocoesAtivas = () => buscarPromocoes(aDecorrer)
+
+async function confirmarAlvo({ produto_id, categoria_id }) {
+    if (produto_id) {
+        let [produtos] = await conexao.query("select id from produtos where id = ?", [produto_id])
+        if (produtos.length === 0) throw erroPedido("produto não encontrado")
+    }
+    if (categoria_id) {
+        let [categorias] = await conexao.query("select id from categorias where id = ?", [categoria_id])
+        if (categorias.length === 0) throw erroPedido("categoria não encontrada")
+    }
 }
+
+const valores = (d) => [
+    d.nome, d.descricao, d.tipo, d.valor_desconto, d.produto_id, d.categoria_id, d.quantidade_minima,
+    d.valor_minimo_compra, `${d.data_inicio} 00:00:00`, `${d.data_fim} 23:59:59`
+]
 
 async function criarPromocao(dados) {
+    await confirmarAlvo(dados)
     let [resultado] = await conexao.query(
-        `insert into promocoes 
-        (nome, descricao, tipo, valor_desconto, produto_id, categoria_id, quantidade_minima, valor_minimo_compra, data_inicio, data_fim)
-        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-            dados.nome,
-            dados.descricao || null,
-            dados.tipo,
-            dados.valor_desconto,
-            dados.produto_id || null,
-            dados.categoria_id || null,
-            dados.quantidade_minima || 1,
-            dados.valor_minimo_compra || 0,
-            dados.data_inicio,
-            dados.data_fim
-        ]
+        `insert into promocoes
+         (nome, descricao, tipo, valor_desconto, produto_id, categoria_id, quantidade_minima, valor_minimo_compra, data_inicio, data_fim)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        valores(dados)
     )
-    return { id: resultado.insertId, ...dados }
+    return (await buscarPromocoes("p.id = ?", [resultado.insertId]))[0]
 }
 
 async function atualizarPromocao(id, dados) {
+    await confirmarAlvo(dados)
     let [resultado] = await conexao.query(
-        `update promocoes set 
-        nome = ?, descricao = ?, tipo = ?, valor_desconto = ?, produto_id = ?, 
-        categoria_id = ?, quantidade_minima = ?, valor_minimo_compra = ?, 
-        data_inicio = ?, data_fim = ?, ativa = ?
-        where id = ?`,
-        [
-            dados.nome,
-            dados.descricao,
-            dados.tipo,
-            dados.valor_desconto,
-            dados.produto_id || null,
-            dados.categoria_id || null,
-            dados.quantidade_minima,
-            dados.valor_minimo_compra,
-            dados.data_inicio,
-            dados.data_fim,
-            dados.ativa,
-            id
-        ]
+        `update promocoes set nome = ?, descricao = ?, tipo = ?, valor_desconto = ?, produto_id = ?, categoria_id = ?,
+                quantidade_minima = ?, valor_minimo_compra = ?, data_inicio = ?, data_fim = ?
+         where id = ?`,
+        [...valores(dados), id]
     )
     return resultado.affectedRows > 0
 }
@@ -76,97 +71,42 @@ async function eliminarPromocao(id) {
     return resultado.affectedRows > 0
 }
 
-// ativar/desativar promoção
 async function togglePromocao(id, ativa) {
-    let [resultado] = await conexao.query(
-        "update promocoes set ativa = ? where id = ?",
-        [ativa ? 1 : 0, id]
-    )
+    let [resultado] = await conexao.query("update promocoes set ativa = ? where id = ?", [ativa ? 1 : 0, id])
     return resultado.affectedRows > 0
 }
 
-async function calcularDescontoItem(produtoId, quantidade, precoUnitario) {
-    let [promocoes] = await conexao.query(`
-        select * from promocoes
-        where ativa = 1
-        and data_inicio <= now()
-        and data_fim >= now()
-        and (produto_id = ? or categoria_id = (select categoria_id from produtos where id = ?))
-    `, [produtoId, produtoId])
-
-    let desconto = 0
-    let promocaoAplicada = null
-
-    for (let promo of promocoes) {
-        let descontoTemp = 0
-
-        if (promo.tipo === 'percentual') {
-            descontoTemp = (precoUnitario * quantidade) * (promo.valor_desconto / 100)
-        } else if (promo.tipo === 'fixo') {
-            descontoTemp = promo.valor_desconto * quantidade
-        } else if (promo.tipo === 'quantidade') {
-            if (quantidade >= promo.quantidade_minima) {
-                // exemplo: compre 2, leve 3 (paga 2, leva 3)
-                let itensGratis = Math.floor(quantidade / (promo.quantidade_minima + 1))
-                descontoTemp = itensGratis * precoUnitario
-            }
-        }
-
-        if (descontoTemp > desconto) {
-            desconto = descontoTemp
-            promocaoAplicada = promo
-        }
-    }
-
-    return { desconto, promocaoAplicada }
+function descontoItem(promo, item) {
+    let total = item.quantidade * item.preco_unitario
+    if (promo.tipo === "percentual") return total * promo.valor_desconto / 100
+    if (promo.tipo === "fixo") return Math.min(total, promo.valor_desconto * item.quantidade)
+    // paga 2, leva 3: um gratis em cada grupo de 3
+    if (promo.tipo === "quantidade") return Math.floor(item.quantidade / (promo.quantidade_minima + 1)) * item.preco_unitario
+    return 0
 }
 
-async function calcularDescontoCarrinho(itensCarrinho, subtotal) {
-    let descontoTotal = 0
-    let promocoesAplicadas = []
+// cada produto fica so com a melhor promocao, e a compra toda tambem
+function aplicarPromocoes(promocoes, itens) {
+    let melhor = (lista, calcular) => lista.reduce((atual, promo) => {
+        let desconto = arredondar(calcular(promo))
+        return desconto > atual.desconto ? { desconto, promocao: promo.nome } : atual
+    }, { desconto: 0, promocao: null })
 
-    // desconto por item
-    for (let item of itensCarrinho) {
-        let resultado = await calcularDescontoItem(item.produto_id, item.quantidade, item.preco_unitario)
-        descontoTotal += resultado.desconto
-        if (resultado.promocaoAplicada) {
-            promocoesAplicadas.push({
-                produto: item.nome,
-                promocao: resultado.promocaoAplicada.nome,
-                desconto: resultado.desconto
-            })
-        }
+    for (let item of itens) {
+        let servem = promocoes.filter(p =>
+            p.tipo !== "valor_minimo" &&
+            (p.produto_id === item.produto_id || (p.categoria_id !== null && p.categoria_id === item.categoria_id))
+        )
+        Object.assign(item, melhor(servem, promo => descontoItem(promo, item)))
     }
 
-    // verificar promoções por valor mínimo
-    let [promocoesValor] = await conexao.query(`
-        select * from promocoes
-        where ativa = 1
-        and tipo = 'valor_minimo'
-        and data_inicio <= now()
-        and data_fim >= now()
-        and valor_minimo_compra <= ?
-    `, [subtotal])
-
-    for (let promo of promocoesValor) {
-        let descontoTemp = 0
-        if (promo.tipo === 'percentual') {
-            descontoTemp = subtotal * (promo.valor_desconto / 100)
-        } else if (promo.tipo === 'fixo') {
-            descontoTemp = promo.valor_desconto
-        }
-
-        if (descontoTemp > 0) {
-            descontoTotal += descontoTemp
-            promocoesAplicadas.push({
-                produto: 'carrinho inteiro',
-                promocao: promo.nome,
-                desconto: descontoTemp
-            })
-        }
-    }
-
-    return { descontoTotal, promocoesAplicadas }
+    let aPagar = arredondar(itens.reduce((acc, item) => acc + item.subtotal - item.desconto, 0))
+    let compra = melhor(
+        promocoes.filter(p => p.tipo === "valor_minimo" && aPagar >= Number(p.valor_minimo_compra)),
+        promo => Math.min(aPagar, promo.valor_desconto)
+    )
+    let nosItens = itens.reduce((acc, item) => acc + item.desconto, 0)
+    return { desconto: arredondar(nosItens + compra.desconto), compra }
 }
 
 module.exports = {
@@ -176,6 +116,5 @@ module.exports = {
     atualizarPromocao,
     eliminarPromocao,
     togglePromocao,
-    calcularDescontoItem,
-    calcularDescontoCarrinho
+    aplicarPromocoes
 }

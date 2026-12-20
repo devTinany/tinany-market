@@ -8,63 +8,48 @@ const { erroPedido } = require("./erros")
 // 1 ponto a cada 1000 Kz
 const pontosDaVenda = (total) => Math.floor(Number(total) / 1000)
 
-async function finalizarVenda(usuarioId, clienteId, totalVisto) {
-    let carrinho = carrinhoService.obterCarrinho(usuarioId)
-    if (carrinho.a_fechar) throw erroPedido("a venda já está a ser finalizada", 409)
-    carrinho.a_fechar = true
-
-    try {
-        let { mudou } = await carrinhoService.atualizarPrecos(usuarioId)
-        if (carrinho.itens.length === 0) throw erroPedido("o carrinho está vazio")
-        if (mudou || (totalVisto !== undefined && totalVisto !== carrinho.total)) {
-            throw erroPedido("os preços mudaram, confirma o novo total", 409)
-        }
-
-        let venda = await gravarVenda(usuarioId, clienteId, carrinho)
-        carrinhoService.limparCarrinho(usuarioId)
-        return venda
-    } finally {
-        delete carrinho.a_fechar
-    }
+function finalizarVenda(usuarioId, clienteId, totalVisto) {
+    return carrinhoService.fecharCarrinho(usuarioId, totalVisto, (carrinho) =>
+        transacao(con => gravarVenda(con, usuarioId, clienteId, carrinho))
+    )
 }
 
-function gravarVenda(usuarioId, clienteId, carrinho) {
+// tambem serve para as encomendas entregues
+async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, desconto }) {
     // sempre pela mesma ordem, para duas vendas nao se bloquearem uma a outra
-    let itens = [...carrinho.itens].sort((a, b) => a.produto_id - b.produto_id)
+    let itens = [...linhas].sort((a, b) => a.produto_id - b.produto_id)
 
-    return transacao(async (con) => {
-        if (clienteId) {
-            let [clientes] = await con.query("select id from clientes where id = ? for update", [clienteId])
-            if (clientes.length === 0) throw erroPedido("cliente não encontrado")
+    if (clienteId) {
+        let [clientes] = await con.query("select id from clientes where id = ? for update", [clienteId])
+        if (clientes.length === 0) throw erroPedido("cliente não encontrado")
+    }
+
+    let numeroVenda = "VND-" + Date.now()
+    let [venda] = await con.query(
+        "insert into vendas (numero_venda, usuario_id, cliente_id, total, desconto) values (?, ?, ?, ?, ?)",
+        [numeroVenda, usuarioId, clienteId, total, desconto]
+    )
+
+    for (let item of itens) {
+        let [produtos] = await con.query("select estoque, preco_custo from produtos where id = ? for update", [item.produto_id])
+        if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
+            throw erroPedido(`stock insuficiente para ${item.nome}, disponível: ${produtos[0]?.estoque ?? 0}`)
         }
-
-        let numeroVenda = "VND-" + Date.now()
-        let [venda] = await con.query(
-            "insert into vendas (numero_venda, usuario_id, cliente_id, total) values (?, ?, ?, ?)",
-            [numeroVenda, usuarioId, clienteId, carrinho.total]
+        await mudarStock(con, item.produto_id, produtos[0].estoque, -item.quantidade, "venda", `Venda ${numeroVenda}`, usuarioId)
+        await con.query(
+            "insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, subtotal) values (?, ?, ?, ?, ?, ?)",
+            [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, item.subtotal]
         )
+    }
 
-        for (let item of itens) {
-            let [produtos] = await con.query("select estoque, preco_custo from produtos where id = ? for update", [item.produto_id])
-            if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
-                throw erroPedido(`stock insuficiente para ${item.nome}, disponível: ${produtos[0]?.estoque ?? 0}`)
-            }
-            await mudarStock(con, item.produto_id, produtos[0].estoque, -item.quantidade, "venda", `Venda ${numeroVenda}`, usuarioId)
-            await con.query(
-                "insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, subtotal) values (?, ?, ?, ?, ?, ?)",
-                [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, item.subtotal]
-            )
-        }
+    if (clienteId) {
+        await con.query(
+            "update clientes set pontos = pontos + ?, total_compras = total_compras + ? where id = ?",
+            [pontosDaVenda(total), total, clienteId]
+        )
+    }
 
-        if (clienteId) {
-            await con.query(
-                "update clientes set pontos = pontos + ?, total_compras = total_compras + ? where id = ?",
-                [pontosDaVenda(carrinho.total), carrinho.total, clienteId]
-            )
-        }
-
-        return { venda_id: venda.insertId, numero_venda: numeroVenda, total: carrinho.total }
-    })
+    return { venda_id: venda.insertId, numero_venda: numeroVenda, total }
 }
 
 async function mudarStock(con, produtoId, anterior, diferenca, tipo, motivo, usuarioId) {
@@ -169,11 +154,9 @@ async function verDetalhesVenda(vendaId) {
          where iv.venda_id = ? order by iv.id`,
         [vendaId]
     )
-    // o desconto nao tem coluna propria, e a diferenca entre os itens e o total
     let subtotal = Math.round(itens.reduce((acc, item) => acc + Number(item.subtotal) * 100, 0)) / 100
-    let desconto = Math.max(0, Math.round((subtotal - Number(vendas[0].total)) * 100) / 100)
 
-    return { ...vendas[0], itens, subtotal, desconto, pagamentos: await obterPagamentosVenda(vendaId) }
+    return { ...vendas[0], itens, subtotal, desconto: Number(vendas[0].desconto), pagamentos: await obterPagamentosVenda(vendaId) }
 }
 
-module.exports = { finalizarVenda, cancelarVenda, listarVendas, verDetalhesVenda }
+module.exports = { finalizarVenda, gravarVenda, cancelarVenda, listarVendas, verDetalhesVenda }

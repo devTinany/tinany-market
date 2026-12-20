@@ -11,6 +11,7 @@ import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Modal from '@/components/ui/Modal'
+import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
 import Paginacao from '@/components/ui/Paginacao'
 import Tabela from '@/components/ui/Tabela'
 import Estado from '@/components/vendas/Estado'
@@ -66,7 +67,12 @@ export default function ClientePage() {
   return (
     <div className="p-6">
       <CabecalhoPagina titulo={cliente?.nome ?? 'Cliente'} caminho={['Clientes', cliente?.nome ?? 'Ficha']} voltar="/dashboard/clientes">
-        {cliente && podeEditar && <Botao onClick={() => setEditar(true)} className="flex items-center gap-2"><Pencil size={16} /> Editar</Botao>}
+        {cliente && (
+          <div className="flex flex-wrap gap-3">
+            <LigacaoWhatsApp telefone={cliente.telefone}>WhatsApp</LigacaoWhatsApp>
+            {podeEditar && <Botao onClick={() => setEditar(true)} className="flex items-center gap-2"><Pencil size={16} /> Editar</Botao>}
+          </div>
+        )}
       </CabecalhoPagina>
       <div className="space-y-6">
         <Alerta>{erro}</Alerta>

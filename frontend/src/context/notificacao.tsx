@@ -1,113 +1,76 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
+import { useAuth } from '@/context/AuthContext'
+import { buscarResumo } from '@/services/notificacoes'
+import type { ResumoNotificacoes } from '@/types'
 
-interface Notification {
-  id: number
-  type: 'stock' | 'sale' | 'info'
-  title: string
-  message: string
-  time: string
-  read: boolean
+interface NotificacoesContextType extends ResumoNotificacoes {
+  total: number
+  aTocar: boolean
+  atualizar: () => Promise<void>
 }
 
-interface NotificationContextType {
-  notifications: Notification[]
-  unreadCount: number
-  hasLowStock: boolean
-  isRinging: boolean
-  markAsRead: (id: number) => void
-  markAllAsRead: () => void
-  addNotification: (notification: Omit<Notification, 'id' | 'time' | 'read'>) => void
-}
+const NotificacoesContext = createContext<NotificacoesContextType | undefined>(undefined)
 
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined)
+export function NotificacoesProvider({ children }: { children: ReactNode }) {
+  const { usuario } = useAuth()
+  const pathname = usePathname()
+  const [resumo, setResumo] = useState<ResumoNotificacoes>({ stock: 0, mensagens: 0 })
+  const [aTocar, setATocar] = useState(false)
+  const anterior = useRef(0)
 
-export function NotificationProvider({ children }: { children: ReactNode }) {
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: 1,
-      type: 'stock',
-      title: 'Estoque Baixo',
-      message: 'Leite Integral está com apenas 5 unidades',
-      time: '2 min atrás',
-      read: false,
-    },
-    {
-      id: 2,
-      type: 'sale',
-      title: 'Nova Venda',
-      message: 'Venda #1234 finalizada - R$ 156,00',
-      time: '15 min atrás',
-      read: false,
-    },
-  ])
+  const tocar = useCallback(() => {
+    setATocar(true)
+    setTimeout(() => setATocar(false), 2500)
+  }, [])
 
-  const hasLowStock = notifications.some((n) => n.type === 'stock')
-  const [isRinging, setIsRinging] = useState(false)
-
-  const unreadCount = notifications.filter((n) => !n.read).length
-
-  const markAsRead = (id: number) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    )
-  }
-
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-  }
-
-  const addNotification = (notification: Omit<Notification, 'id' | 'time' | 'read'>) => {
-    const newNotification: Notification = {
-      ...notification,
-      id: Date.now(),
-      time: 'Agora mesmo',
-      read: false,
+  const atualizar = useCallback(async () => {
+    try {
+      const novo = await buscarResumo()
+      const total = novo.stock + novo.mensagens
+      if (total > anterior.current) tocar()
+      anterior.current = total
+      setResumo(novo)
+    } catch {
+      // fica com os numeros que ja tinha
     }
-    setNotifications((prev) => [newNotification, ...prev])
-  }
+  }, [tocar])
 
-  // o sino toca a cada minuto se houver estoque baixo
+  // ao mudar de pagina, ao voltar ao separador e a cada 30 segundos
   useEffect(() => {
-    const triggerRing = () => {
-      if (hasLowStock) {
-        setIsRinging(true)
-        setTimeout(() => setIsRinging(false), 2500)
-      }
-    }
-
-    const inicio = setTimeout(triggerRing, 0)
-
-    const interval = setInterval(triggerRing, 1 * 60 * 1000)
-
+    if (!usuario) return
+    const verificar = () => { if (!document.hidden) atualizar() }
+    const inicio = setTimeout(verificar, 0)
+    const intervalo = setInterval(verificar, 30 * 1000)
+    document.addEventListener('visibilitychange', verificar)
     return () => {
       clearTimeout(inicio)
-      clearInterval(interval)
+      clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', verificar)
     }
-  }, [hasLowStock])
+  }, [usuario, pathname, atualizar])
+
+  const total = usuario ? resumo.stock + resumo.mensagens : 0
+  const vermelho = total > 0
+
+  // enquanto houver avisos o sino toca a cada minuto
+  useEffect(() => {
+    if (!vermelho) return
+    const intervalo = setInterval(tocar, 60 * 1000)
+    return () => clearInterval(intervalo)
+  }, [vermelho, tocar])
 
   return (
-    <NotificationContext.Provider
-      value={{
-        notifications,
-        unreadCount,
-        hasLowStock,
-        isRinging,
-        markAsRead,
-        markAllAsRead,
-        addNotification,
-      }}
-    >
+    <NotificacoesContext.Provider value={{ ...resumo, total, aTocar, atualizar }}>
       {children}
-    </NotificationContext.Provider>
+    </NotificacoesContext.Provider>
   )
 }
 
-export function useNotifications() {
-  const context = useContext(NotificationContext)
-  if (!context) {
-    throw new Error('useNotifications deve ser usado dentro de NotificationProvider')
-  }
+export function useNotificacoes() {
+  const context = useContext(NotificacoesContext)
+  if (!context) throw new Error('useNotificacoes deve ser usado dentro de NotificacoesProvider')
   return context
 }

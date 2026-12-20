@@ -71,10 +71,13 @@ async function porPagamento(inicio, fim, usuarioId) {
     return linhas.map(l => ({ ...l, total: numero(l.total) }))
 }
 
+// valor do produto ja com a sua parte do desconto da venda
+const liquido = "iv.subtotal * if(v.desconto > 0, v.total / (v.total + v.desconto), 1)"
+
 async function porProduto(inicio, fim, usuarioId, limite) {
     let f = filtroVendas(inicio, fim, usuarioId)
     let [linhas] = await conexao.query(
-        `select p.id, p.nome, c.nome as categoria, sum(iv.quantidade) as quantidade, sum(iv.subtotal) as total
+        `select p.id, p.nome, c.nome as categoria, sum(iv.quantidade) as quantidade, sum(${liquido}) as total
          from itens_venda iv
          join vendas v on v.id = iv.venda_id
          join produtos p on p.id = iv.produto_id
@@ -88,7 +91,7 @@ async function porProduto(inicio, fim, usuarioId, limite) {
 async function porCategoria(inicio, fim) {
     let f = filtroVendas(inicio, fim)
     let [linhas] = await conexao.query(
-        `select coalesce(c.nome, 'Sem categoria') as nome, sum(iv.quantidade) as quantidade, sum(iv.subtotal) as total
+        `select coalesce(c.nome, 'Sem categoria') as nome, sum(iv.quantidade) as quantidade, sum(${liquido}) as total
          from itens_venda iv
          join vendas v on v.id = iv.venda_id
          join produtos p on p.id = iv.produto_id
@@ -139,19 +142,23 @@ async function contarStock() {
     return { produtos: s.produtos, baixo: Number(s.baixo), esgotados: Number(s.esgotados) }
 }
 
-async function relatorioStock(comCusto) {
-    let [[v]] = await conexao.query(
-        `select sum(estoque) as unidades, sum(estoque * preco) as venda,
-                sum(estoque * preco_custo) as custo, sum(preco_custo is null) as sem_custo from produtos`
-    )
+async function produtosPorRepor() {
     let [produtos] = await conexao.query(
-        `select p.id, p.nome, p.estoque, p.estoque_minimo, c.nome as categoria, f.nome as fornecedor
+        `select p.id, p.nome, p.imagem, p.estoque, p.estoque_minimo, c.nome as categoria, f.nome as fornecedor
          from produtos p
          left join categorias c on p.categoria_id = c.id
          left join fornecedores f on p.fornecedor_id = f.id
          where p.estoque <= p.estoque_minimo order by p.estoque, p.nome`
     )
-    let resposta = { ...(await contarStock()), unidades: Number(v.unidades || 0), valor_venda: numero(v.venda), repor: produtos }
+    return produtos
+}
+
+async function relatorioStock(comCusto) {
+    let [[v]] = await conexao.query(
+        `select sum(estoque) as unidades, sum(estoque * preco) as venda,
+                sum(estoque * preco_custo) as custo, sum(preco_custo is null) as sem_custo from produtos`
+    )
+    let resposta = { ...(await contarStock()), unidades: Number(v.unidades || 0), valor_venda: numero(v.venda), repor: await produtosPorRepor() }
     if (comCusto) {
         resposta.valor_custo = v.custo === null ? null : numero(v.custo)
         resposta.sem_custo = Number(v.sem_custo || 0)
@@ -291,4 +298,4 @@ async function relatorioVendas(inicio, fim, verLucro) {
     }
 }
 
-module.exports = { dashboard, lerPeriodo, relatorioVendas, relatorioStock }
+module.exports = { dashboard, lerPeriodo, relatorioVendas, relatorioStock, contarStock, produtosPorRepor }

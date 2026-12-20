@@ -16,7 +16,7 @@ type Tipo = 'entrada' | 'saida' | 'ajuste'
 const nomes = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', venda: 'Venda' }
 
 interface StockProdutoProps {
-  produto: Produto
+  produto: Pick<Produto, 'id' | 'nome' | 'imagem' | 'estoque' | 'estoque_minimo'>
   podeEditar: boolean
   onMudou: () => void
 }

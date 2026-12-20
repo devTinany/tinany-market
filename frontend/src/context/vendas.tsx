@@ -4,8 +4,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { meuCaixa } from '@/services/caixa'
+import { criarEncomenda } from '@/services/encomendas'
 import * as vendas from '@/services/vendas'
-import type { Carrinho, Cliente, DetalheCaixa } from '@/types'
+import type { Carrinho, Cliente, DadosEncomenda, DetalheCaixa } from '@/types'
 
 const vazio: Carrinho = { itens: [], subtotal: 0, desconto: 0, total: 0 }
 
@@ -21,6 +22,7 @@ interface VendasContextType {
   retirar: (produtoId: number, tudo?: boolean) => void
   limpar: () => void
   finalizar: () => Promise<number | null>
+  encomendar: (dados: Omit<DadosEncomenda, 'total'>) => Promise<number>
   atualizarCaixa: () => Promise<void>
 }
 
@@ -76,19 +78,27 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  // devolve o id da venda, ou null se falhar
-  async function finalizar() {
+  async function fechar(gravar: (total: number) => Promise<number>) {
     await fila.current
     try {
-      const id = await vendas.finalizarVenda(cliente?.id ?? null, atual.current.total)
+      const id = await gravar(atual.current.total)
       guardar(vazio)
       setCliente(null)
       setErro('')
       return id
     } catch (e) {
-      setErro(mensagemErro(e, 'Não foi possível finalizar a venda.'))
       // mostra os precos e o stock de agora
       await vendas.buscarCarrinho().then(guardar).catch(() => {})
+      throw e
+    }
+  }
+
+  // devolve o id da venda, ou null se falhar
+  async function finalizar() {
+    try {
+      return await fechar((total) => vendas.finalizarVenda(cliente?.id ?? null, total))
+    } catch (e) {
+      setErro(mensagemErro(e, 'Não foi possível finalizar a venda.'))
       return null
     }
   }
@@ -106,6 +116,7 @@ export function VendasProvider({ children }: { children: ReactNode }) {
         retirar,
         limpar: () => { setCliente(null); executar(vendas.limparCarrinho) },
         finalizar,
+        encomendar: (dados) => fechar((total) => criarEncomenda({ ...dados, total })),
         atualizarCaixa,
       }}
     >

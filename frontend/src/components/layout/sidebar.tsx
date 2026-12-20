@@ -7,6 +7,7 @@ import {
   FiSettings, FiBell, FiHelpCircle, FiX, FiUser, FiLogOut 
 } from 'react-icons/fi'
 import { useAuth } from '@/context/AuthContext'
+import { useNotificacoes } from '@/context/notificacao'
 
 export const menuItems = [
   { name: 'Dashboard', href: '/dashboard', icon: FiHome },
@@ -18,7 +19,7 @@ export const menuItems = [
 ]
 
 export const otherItems = [
-  { name: 'Notificações', href: '/dashboard/notificacoes', icon: FiBell, badge: 3 },
+  { name: 'Notificações', href: '/dashboard/notificacoes', icon: FiBell },
   { name: 'Suporte', href: '/dashboard/suporte', icon: FiHelpCircle },
 ]
 
@@ -35,6 +36,7 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const { usuario, logout } = useAuth()
+  const { total } = useNotificacoes()
 
   const getInitials = (nome: string | undefined) => {
     if (!nome) return 'U'
@@ -110,9 +112,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 >
                   <Icon size={20} />
                   <span className="flex-1">{item.name}</span>
-                  {item.badge && (
+                  {item.href === '/dashboard/notificacoes' && total > 0 && (
                     <span className="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                      {item.badge}
+                      {total > 9 ? '9+' : total}
                     </span>
                   )}
                 </Link>

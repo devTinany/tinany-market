@@ -6,14 +6,17 @@ import { Minus, Plus, Trash2 } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Foto from '@/components/ui/Foto'
+import Modal from '@/components/ui/Modal'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
 import EscolherCliente from './EscolherCliente'
+import FormEncomenda from './FormEncomenda'
 
 export default function PainelCarrinho() {
   const { carrinho, erro, adicionar, retirar, limpar, finalizar } = useVendas()
   const router = useRouter()
   const [ocupado, setOcupado] = useState(false)
+  const [encomenda, setEncomenda] = useState(false)
 
   async function concluir() {
     setOcupado(true)
@@ -39,7 +42,11 @@ export default function PainelCarrinho() {
             <Foto imagem={item.imagem} tamanho={44} />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{item.nome}</p>
-              <p className="text-xs text-gray-600">{formatarKz(item.subtotal)}</p>
+              <p className="text-xs text-gray-600">
+                {item.desconto > 0 && <s className="mr-1.5">{formatarKz(item.subtotal)}</s>}
+                {formatarKz(item.subtotal - item.desconto)}
+              </p>
+              {item.promocao && <p className="text-xs font-semibold text-[#74581a] truncate">{item.promocao}</p>}
             </div>
             <button type="button" onClick={() => retirar(item.produto_id)} aria-label={`Menos um ${item.nome}`} className="p-2 rounded-lg bg-white hover:bg-gray-100"><Minus size={14} /></button>
             <span className="w-8 text-center text-sm font-semibold">{item.quantidade}</span>
@@ -52,14 +59,19 @@ export default function PainelCarrinho() {
       <EscolherCliente />
 
       {carrinho.desconto > 0 && (
-        <p className="flex justify-between text-sm text-gray-700"><span>Desconto</span><span>{formatarKz(carrinho.desconto)}</span></p>
+        <p className="flex justify-between text-sm text-gray-700"><span>Desconto{carrinho.promocao && ` (${carrinho.promocao})`}</span><span>{formatarKz(carrinho.desconto)}</span></p>
       )}
       <p className="flex justify-between text-lg font-bold text-gray-900"><span>Total</span><span>{formatarKz(carrinho.total)}</span></p>
       <Alerta>{erro}</Alerta>
       <div className="space-y-3">
         <Botao onClick={concluir} disabled={ocupado} className="w-full">Finalizar venda</Botao>
+        <Botao variante="claro" onClick={() => setEncomenda(true)} disabled={ocupado} className="w-full">Guardar como encomenda</Botao>
         <Botao variante="claro" onClick={limpar} disabled={ocupado} className="w-full">Limpar carrinho</Botao>
       </div>
+
+      <Modal aberto={encomenda} titulo="Nova encomenda" onFechar={() => setEncomenda(false)}>
+        <FormEncomenda onCriada={(id) => router.push(`/dashboard/notificacoes?ver=Encomendas&encomenda=${id}`)} />
+      </Modal>
     </div>
   )
 }

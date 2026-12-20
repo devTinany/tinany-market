@@ -1,107 +1,102 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
+const permissao = require("../middleware/permissao")
+const { responderErro } = require("../servicos/erros")
 const {
     criarEncomenda,
     listarEncomendas,
     verDetalhesEncomenda,
     atualizarEstado,
-    cancelarEncomenda,
-    encomendasDoCliente,
-    estatisticasEncomendas
+    entregarEncomenda
 } = require("../servicos/encomendaService")
 
 const router = express.Router()
 
-router.post("/", verificarToken, async (req, res) => {
-    let { cliente_id, observacoes, data_previsao } = req.body
+router.use(verificarToken)
 
-    if (!cliente_id) {
-        return res.status(400).json({ mensagem: "cliente_id e obrigatorio" })
-    }
+router.param("id", (req, res, next, id) => {
+    req.encomendaId = Number(id)
+    if (!Number.isInteger(req.encomendaId) || req.encomendaId <= 0) return res.status(400).json({ mensagem: "id inválido" })
+    next()
+})
+
+const estados = ["pendente", "em_preparacao", "pronta", "entregue", "cancelada"]
+const texto = (v) => (typeof v === "string" ? v.trim() : "")
+
+// data e hora no formato 2026-12-31T15:30
+function lerPrevisao(valor) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor)) return null
+    let data = new Date(valor)
+    return Number.isNaN(data.getTime()) || data < new Date() ? null : data
+}
+
+router.post("/", permissao("vendas", "criar"), async (req, res) => {
+    let { cliente_id, total } = req.body || {}
+    let observacoes = texto(req.body?.observacoes)
+    let previsao = texto(req.body?.data_previsao)
+    let dataPrevisao = previsao ? lerPrevisao(previsao) : null
+
+    if (!Number.isInteger(cliente_id) || cliente_id <= 0) return res.status(400).json({ mensagem: "escolhe o cliente da encomenda" })
+    if (previsao && !dataPrevisao) return res.status(400).json({ mensagem: "a data de entrega tem de ser no futuro" })
+    if (observacoes.length > 500) return res.status(400).json({ mensagem: "as observações são demasiado longas" })
 
     try {
-        let encomenda = await criarEncomenda(req.usuario.id, cliente_id, observacoes, data_previsao)
+        let encomenda = await criarEncomenda(req.usuario.id, {
+            clienteId: cliente_id, observacoes: observacoes || null, dataPrevisao, total
+        })
         res.status(201).json({ mensagem: "encomenda criada", encomenda })
     } catch (erro) {
-        res.status(400).json({ mensagem: erro.message })
+        responderErro(res, erro, "erro ao criar a encomenda")
     }
 })
 
-router.get("/", verificarToken, async (req, res) => {
+router.get("/", permissao("vendas", "ver"), async (req, res) => {
+    let filtros = {
+        estado: texto(req.query.estado),
+        pesquisa: texto(req.query.pesquisa),
+        clienteId: Math.floor(Number(req.query.cliente_id)) || null
+    }
+    if (filtros.estado && !estados.includes(filtros.estado)) return res.status(400).json({ mensagem: "estado inválido" })
+    let pagina = Math.max(1, Math.floor(Number(req.query.pagina)) || 1)
+    let limite = Math.min(100, Math.max(1, Math.floor(Number(req.query.limite)) || 10))
+
     try {
-        let filtros = {
-            estado: req.query.estado,
-            cliente_id: req.query.cliente_id ? Number(req.query.cliente_id) : null,
-            limite: Number(req.query.limite) || 50
-        }
-        let encomendas = await listarEncomendas(filtros)
-        res.status(200).json(encomendas)
+        res.status(200).json(await listarEncomendas(filtros, pagina, limite))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar encomendas" })
+        responderErro(res, erro, "erro ao listar encomendas")
     }
 })
 
-router.get("/estatisticas", verificarToken, async (req, res) => {
+router.get("/:id", permissao("vendas", "ver"), async (req, res) => {
     try {
-        let stats = await estatisticasEncomendas()
-        res.status(200).json(stats)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar estatisticas" })
-    }
-})
-
-router.get("/cliente/:clienteId", verificarToken, async (req, res) => {
-    let clienteId = Number(req.params.clienteId)
-    if (Number.isNaN(clienteId)) return res.status(400).json({ mensagem: "id invalido" })
-
-    try {
-        let encomendas = await encomendasDoCliente(clienteId)
-        res.status(200).json(encomendas)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar encomendas" })
-    }
-})
-
-router.get("/:id", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
-    try {
-        let encomenda = await verDetalhesEncomenda(id)
-        if (!encomenda) return res.status(404).json({ mensagem: "encomenda nao encontrada" })
+        let encomenda = await verDetalhesEncomenda(req.encomendaId)
+        if (!encomenda) return res.status(404).json({ mensagem: "encomenda não encontrada" })
         res.status(200).json(encomenda)
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar encomenda" })
+        responderErro(res, erro, "erro ao buscar encomenda")
     }
 })
 
-router.put("/:id/estado", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    let { estado, observacoes } = req.body
-
-    if (Number.isNaN(id) || !estado) {
-        return res.status(400).json({ mensagem: "dados invalidos" })
-    }
+router.put("/:id/estado", permissao("vendas", "criar"), async (req, res) => {
+    let { estado } = req.body || {}
+    let observacoes = texto(req.body?.observacoes)
+    if (!estados.includes(estado)) return res.status(400).json({ mensagem: "estado inválido" })
+    if (observacoes.length > 500) return res.status(400).json({ mensagem: "as observações são demasiado longas" })
 
     try {
-        let resultado = await atualizarEstado(id, estado, req.usuario.id, observacoes)
+        let resultado = await atualizarEstado(req.encomendaId, estado, req.usuario.id, observacoes)
         res.status(200).json({ mensagem: "estado atualizado", resultado })
     } catch (erro) {
-        res.status(400).json({ mensagem: erro.message })
+        responderErro(res, erro, "erro ao atualizar a encomenda")
     }
 })
 
-router.post("/:id/cancelar", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    let { motivo } = req.body
-
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.post("/:id/entregar", permissao("vendas", "criar"), async (req, res) => {
     try {
-        let resultado = await cancelarEncomenda(id, req.usuario.id, motivo)
-        res.status(200).json({ mensagem: "encomenda cancelada", resultado })
+        let venda = await entregarEncomenda(req.encomendaId, req.usuario.id)
+        res.status(200).json({ mensagem: "encomenda entregue", venda })
     } catch (erro) {
-        res.status(400).json({ mensagem: erro.message })
+        responderErro(res, erro, "erro ao entregar a encomenda")
     }
 })
 

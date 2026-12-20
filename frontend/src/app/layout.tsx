@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Merriweather } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
-import { NotificationProvider } from "@/context/notificacao";
+import { NotificacoesProvider } from "@/context/notificacao";
 import "./globals.css";
 
 const merriweather = Merriweather({
@@ -30,9 +30,9 @@ export default function RootLayout({
     <html lang="pt" className={merriweather.variable}>
       <body className={`font-[family-name:var(--font-merriweather)] antialiased bg-gray-50`}>
         <AuthProvider>
-          <NotificationProvider>
+          <NotificacoesProvider>
             {children}
-          </NotificationProvider>
+          </NotificacoesProvider>
         </AuthProvider>
       </body>
     </html>

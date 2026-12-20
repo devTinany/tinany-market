@@ -10,7 +10,7 @@ import { mensagemErro } from '@/services/api'
 import { pesquisarClientes } from '@/services/clientes'
 import type { Cliente } from '@/types'
 
-export default function EscolherCliente() {
+export default function EscolherCliente({ opcional = true }: { opcional?: boolean }) {
   const { cliente, escolherCliente, pode } = useVendas()
   const [termo, setTermo] = useState('')
   const [resultado, setResultado] = useState<{ termo: string; clientes: Cliente[]; erro: string } | null>(null)
@@ -51,7 +51,7 @@ export default function EscolherCliente() {
 
   return (
     <div className="space-y-2">
-      <Campo rotulo="Cliente (opcional)" type="search" placeholder="Nome, telefone ou NIF" value={termo} onChange={(e) => setTermo(e.target.value)} />
+      <Campo rotulo={opcional ? 'Cliente (opcional)' : 'Cliente'} type="search" placeholder="Nome, telefone ou NIF" value={termo} onChange={(e) => setTermo(e.target.value)} />
       {procura && resultado?.termo === procura && (
         <ul className="overflow-hidden bg-white divide-y divide-gray-200 rounded-lg">
           {resultado.clientes.map((c) => (
