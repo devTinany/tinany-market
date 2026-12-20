@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes } from 'react'
 const estilos = {
   principal: 'bg-dour hover:bg-[#9a7420] text-white',
   secundario: 'bg-cizento hover:bg-[#cbd4ce] text-gray-900',
+  claro: 'bg-white hover:bg-gray-100 text-gray-900',
   perigo: 'bg-red-600 hover:bg-red-700 text-white',
 }
 

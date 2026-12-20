@@ -80,6 +80,7 @@ export interface FiltrosProduto {
   situacao: string
   ordenar: string
   pagina: number
+  limite?: number
 }
 
 export interface PaginaProdutos {
@@ -115,4 +116,86 @@ export interface MovimentoStock {
   usuario_nome: string | null
   produto_nome: string
   criado_em: string
+}
+
+export interface Cliente {
+  id: number
+  nome: string
+  telefone: string | null
+}
+
+export interface ItemCarrinho {
+  produto_id: number
+  nome: string
+  preco_unitario: number
+  quantidade: number
+  subtotal: number
+  estoque: number
+  imagem: string | null
+}
+
+export interface Carrinho {
+  itens: ItemCarrinho[]
+  subtotal: number
+  desconto: number
+  total: number
+}
+
+export type EstadoVenda = 'pendente' | 'paga' | 'cancelada'
+export type Metodo = 'dinheiro' | 'cartao' | 'multicaixa' | 'transferencia'
+
+export interface Venda {
+  id: number
+  numero_venda: string
+  total: string
+  status: EstadoVenda
+  data_venda: string
+  vendedor: string | null
+  cliente: string | null
+}
+
+export interface DetalheVenda extends Venda {
+  subtotal: number
+  desconto: number
+  itens: { id: number; produto_nome: string; imagem: string | null; quantidade: number; subtotal: string }[]
+  pagamentos: { id: number; metodo: Metodo; valor_pago: string; troco: string }[]
+}
+
+export interface FiltrosVenda {
+  status: string
+  pesquisa: string
+  inicio: string
+  fim: string
+  pagina: number
+}
+
+export interface PaginaVendas {
+  vendas: Venda[]
+  total: number
+  pagina: number
+  totalPaginas: number
+}
+
+export interface Caixa {
+  id: number
+  usuario_id: number
+  usuario_nome: string | null
+  data_abertura: string
+  data_fechamento: string | null
+  valor_inicial: string
+  valor_final: string | null
+  status: 'aberto' | 'fechado'
+  observacoes: string | null
+}
+
+export interface DetalheCaixa extends Caixa {
+  movimentos: { id: number; tipo: 'entrada' | 'saida'; valor: string; descricao: string | null; criado_em: string }[]
+  resumo: {
+    valor_inicial: number
+    total_entradas: number
+    total_saidas: number
+    saldo_esperado: number
+    valor_final: number | null
+    diferenca: number | null
+  }
 }

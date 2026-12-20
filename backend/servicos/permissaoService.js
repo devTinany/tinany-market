@@ -31,6 +31,17 @@ async function listarPermissoesNivel(nivelId) {
     return permissoes
 }
 
+// devolve textos como "vendas.criar"
+async function minhasPermissoes(usuarioId) {
+    let [permissoes] = await conexao.query(
+        `select concat(p.modulo, ".", p.acao) as nome from permissoes p
+         join usuarios u on u.nivel_acesso_id = p.nivel_acesso_id
+         where u.id = ? and p.permitido = 1`,
+        [usuarioId]
+    )
+    return permissoes.map(p => p.nome)
+}
+
 async function listarNiveisAcesso() {
     let [niveis] = await conexao.query(
         "select * from niveis_acesso order by id"
@@ -101,6 +112,7 @@ async function alterarNivelAcesso(usuarioId, nivelId) {
 module.exports = {
     verificarPermissao,
     listarPermissoesNivel,
+    minhasPermissoes,
     listarNiveisAcesso,
     atualizarPermissao,
     registarLog,

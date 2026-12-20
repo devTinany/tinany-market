@@ -1,5 +1,8 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
+const permissao = require("../middleware/permissao")
+const { verificarPermissao } = require("../servicos/permissaoService")
+const { responderErro } = require("../servicos/erros")
 const {
     abrirCaixa,
     fecharCaixa,
@@ -11,89 +14,87 @@ const {
 
 const router = express.Router()
 
-router.post("/abrir", verificarToken, async (req, res) => {
-    let { valor_inicial, observacoes } = req.body
-    
-    try {
-        let caixaAberto = await verificarCaixaAberto(req.usuario.id)
-        if (caixaAberto) {
-            return res.status(400).json({ 
-                mensagem: "ja existe um caixa aberto",
-                caixa: caixaAberto
-            })
-        }
-        
-        let caixa = await abrirCaixa(req.usuario.id, valor_inicial || 0, observacoes)
-        res.status(201).json({ mensagem: "caixa aberto com sucesso", caixa })
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao abrir caixa" })
-    }
-})
+router.use(verificarToken)
 
-router.post("/:id/fechar", verificarToken, async (req, res) => {
+const dinheiro = (v) => typeof v === "number" && v >= 0 && v < 100000000
+const texto = (v) => v === undefined || v === null || (typeof v === "string" && v.length <= 255)
+
+// quem ve relatorios (admin e gerente) ve os caixas de todos
+const veTodos = (req) => verificarPermissao(req.usuario.id, "relatorios", "ver")
+
+async function carregarCaixa(req, res, next) {
     let id = Number(req.params.id)
-    let { valor_final, observacoes } = req.body
-    
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-    
-    try {
-        let caixa = await fecharCaixa(id, valor_final, observacoes)
-        if (!caixa) return res.status(404).json({ mensagem: "caixa nao encontrado ou ja fechado" })
-        
-        res.status(200).json({ mensagem: "caixa fechado com sucesso", caixa })
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao fechar caixa" })
-    }
-})
-
-router.post("/:id/movimento", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    let { tipo, valor, descricao } = req.body
-    
-    if (Number.isNaN(id) || (tipo !== 'entrada' && tipo !== 'saida') || typeof valor !== 'number' || valor <= 0) {
-        return res.status(400).json({ mensagem: "dados invalidos" })
-    }
-    
-    try {
-        let movimento = await adicionarMovimento(id, tipo, valor, descricao)
-        res.status(201).json({ mensagem: "movimento adicionado", movimento })
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao adicionar movimento" })
-    }
-})
-
-router.get("/", verificarToken, async (req, res) => {
-    try {
-        let somenteAbertos = req.query.abertos === 'true'
-        let caixas = await listarCaixas(somenteAbertos)
-        res.status(200).json(caixas)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar caixas" })
-    }
-})
-
-router.get("/meu", verificarToken, async (req, res) => {
-    try {
-        let caixa = await verificarCaixaAberto(req.usuario.id)
-        if (!caixa) return res.status(404).json({ mensagem: "nenhum caixa aberto" })
-        
-        let detalhes = await verDetalhesCaixa(caixa.id)
-        res.status(200).json(detalhes)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar caixa" })
-    }
-})
-
-router.get("/:id", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-    
+    if (!Number.isInteger(id)) return res.status(400).json({ mensagem: "id inválido" })
     try {
         let caixa = await verDetalhesCaixa(id)
-        if (!caixa) return res.status(404).json({ mensagem: "caixa nao encontrado" })
-        res.status(200).json(caixa)
+        if (!caixa) return res.status(404).json({ mensagem: "caixa não encontrado" })
+        if (caixa.usuario_id !== req.usuario.id && !(await veTodos(req))) {
+            return res.status(403).json({ mensagem: "este caixa é de outra pessoa" })
+        }
+        req.caixa = caixa
+        next()
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar caixa" })
+        responderErro(res, erro, "erro ao buscar caixa")
+    }
+}
+
+router.post("/abrir", permissao("caixa", "abrir"), async (req, res) => {
+    let { valor_inicial = 0, observacoes } = req.body || {}
+    if (!dinheiro(valor_inicial) || !texto(observacoes)) return res.status(400).json({ mensagem: "valor inicial inválido" })
+
+    try {
+        let caixa = await abrirCaixa(req.usuario.id, valor_inicial, observacoes)
+        res.status(201).json({ mensagem: "caixa aberto com sucesso", caixa })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao abrir caixa")
+    }
+})
+
+router.get("/", permissao("caixa", "ver"), async (req, res) => {
+    try {
+        let usuarioId = (await veTodos(req)) ? null : req.usuario.id
+        res.status(200).json(await listarCaixas({ somenteAbertos: req.query.abertos === "true", usuarioId }))
+    } catch (erro) {
+        responderErro(res, erro, "erro ao listar caixas")
+    }
+})
+
+router.get("/meu", permissao("caixa", "ver"), async (req, res) => {
+    try {
+        let caixa = await verificarCaixaAberto(req.usuario.id)
+        res.status(200).json(caixa ? await verDetalhesCaixa(caixa.id) : null)
+    } catch (erro) {
+        responderErro(res, erro, "erro ao buscar caixa")
+    }
+})
+
+router.get("/:id", permissao("caixa", "ver"), carregarCaixa, (req, res) => {
+    res.status(200).json(req.caixa)
+})
+
+router.post("/:id/fechar", permissao("caixa", "fechar"), carregarCaixa, async (req, res) => {
+    let { valor_final, observacoes } = req.body || {}
+    if (!dinheiro(valor_final) || !texto(observacoes)) return res.status(400).json({ mensagem: "valor contado inválido" })
+
+    try {
+        let fechou = await fecharCaixa(req.caixa.id, valor_final, observacoes)
+        if (!fechou) return res.status(400).json({ mensagem: "o caixa já está fechado" })
+        res.status(200).json({ mensagem: "caixa fechado com sucesso", caixa: await verDetalhesCaixa(req.caixa.id) })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao fechar caixa")
+    }
+})
+
+router.post("/:id/movimento", permissao("caixa", "abrir"), carregarCaixa, async (req, res) => {
+    let { tipo, valor, descricao } = req.body || {}
+    if ((tipo !== "entrada" && tipo !== "saida") || !dinheiro(valor) || valor < 0.01 || !texto(descricao)) {
+        return res.status(400).json({ mensagem: "dados inválidos" })
+    }
+    try {
+        let movimento = await adicionarMovimento(req.caixa.id, tipo, valor, descricao)
+        res.status(201).json({ mensagem: "movimento adicionado", movimento })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao adicionar movimento")
     }
 })
 

@@ -217,7 +217,9 @@ function condicoes(filtros) {
         sql += " AND p.nome LIKE ?"
         params.push(`%${filtros.nome}%`)
     }
-    if (filtros.categoria_id) {
+    if (filtros.categoria_id === "nenhuma") {
+        sql += " AND p.categoria_id IS NULL"
+    } else if (filtros.categoria_id) {
         sql += " AND p.categoria_id = ?"
         params.push(Number(filtros.categoria_id))
     }

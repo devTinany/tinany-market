@@ -11,6 +11,7 @@ import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
 import Foto from '@/components/ui/Foto'
 import Modal from '@/components/ui/Modal'
+import Paginacao from '@/components/ui/Paginacao'
 import PainelLateral from '@/components/ui/PainelLateral'
 import Selecao from '@/components/ui/Selecao'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
@@ -137,13 +138,7 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, on
           <Tabela colunas={colunas} linhas={dados.produtos} chave={(p) => p.id} vazio="Nenhum produto encontrado" />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
             <span>{dados.total} {dados.total === 1 ? 'produto' : 'produtos'}</span>
-            {dados.totalPaginas > 1 && (
-              <div className="flex items-center gap-3">
-                <Botao disabled={dados.pagina <= 1} onClick={() => setFiltros({ ...filtros, pagina: dados.pagina - 1 })}>Anterior</Botao>
-                <span>{dados.pagina} de {dados.totalPaginas}</span>
-                <Botao disabled={dados.pagina >= dados.totalPaginas} onClick={() => setFiltros({ ...filtros, pagina: dados.pagina + 1 })}>Seguinte</Botao>
-              </div>
-            )}
+            <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />
           </div>
         </Cartao>
       )}

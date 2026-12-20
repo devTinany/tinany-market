@@ -1,0 +1,135 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Download } from 'lucide-react'
+import Alerta from '@/components/ui/Alerta'
+import Botao from '@/components/ui/Botao'
+import Carregando from '@/components/ui/Carregando'
+import Foto from '@/components/ui/Foto'
+import Modal from '@/components/ui/Modal'
+import { useVendas } from '@/context/vendas'
+import { formatarData, formatarKz } from '@/lib/formatos'
+import { nomesMetodo } from '@/lib/vendas'
+import { mensagemErro } from '@/services/api'
+import { buscarVenda, descarregarRecibo } from '@/services/vendas'
+import type { DetalheVenda } from '@/types'
+import Estado from './Estado'
+import FormCancelar from './FormCancelar'
+import FormCobrar from './FormCobrar'
+
+interface DetalheFaturaProps {
+  id: number
+  onMudou: () => void
+}
+
+export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
+  const { pode } = useVendas()
+  const [venda, setVenda] = useState<DetalheVenda | null>(null)
+  const [versao, setVersao] = useState(0)
+  const [erro, setErro] = useState('')
+  const [janela, setJanela] = useState<'cobrar' | 'cancelar' | null>(null)
+  const [troco, setTroco] = useState<number | null>(null)
+
+  useEffect(() => {
+    let ativo = true
+    buscarVenda(id)
+      .then((v) => { if (ativo) { setVenda(v); setErro('') } })
+      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar a venda.')))
+    return () => { ativo = false }
+  }, [id, versao])
+
+  function atualizar() {
+    setJanela(null)
+    setVersao((v) => v + 1)
+    onMudou()
+  }
+
+  async function recibo() {
+    if (!venda) return
+    try {
+      await descarregarRecibo(venda.id, venda.numero_venda)
+      setErro('')
+    } catch {
+      setErro('Não foi possível descarregar o recibo.')
+    }
+  }
+
+  if (!venda) return erro ? <Alerta>{erro}</Alerta> : <Carregando />
+
+  const dados = [
+    ['Data', formatarData(venda.data_venda)],
+    ['Vendedor', venda.vendedor ?? '-'],
+    ['Cliente', venda.cliente ?? 'Sem cliente'],
+  ]
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-gray-900">{venda.numero_venda}</h2>
+        <Estado estado={venda.status} />
+      </div>
+
+      {troco !== null && venda.status === 'paga' && (
+        <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">
+          Pagamento registado. {troco > 0 && <>Troco a dar: <strong>{formatarKz(troco)}</strong></>}
+        </p>
+      )}
+
+      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        {dados.map(([nome, valor]) => (
+          <div key={nome}>
+            <dt className="text-xs text-gray-600">{nome}</dt>
+            <dd className="text-sm font-semibold text-gray-900 break-words">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div>
+        <h3 className="mb-2 text-sm font-bold text-gray-900">Produtos</h3>
+        <ul className="border-b border-gray-300 divide-y divide-gray-300">
+          {venda.itens.map((item) => (
+            <li key={item.id} className="flex items-center gap-3 py-2.5 text-sm text-gray-900">
+              <Foto imagem={item.imagem} tamanho={36} />
+              <span className="flex-1 min-w-0 font-medium">{item.produto_nome} ({item.quantidade}x)</span>
+              <span className="whitespace-nowrap">{formatarKz(item.subtotal)}</span>
+            </li>
+          ))}
+        </ul>
+        {venda.desconto > 0 && <p className="flex justify-between pt-3 text-sm text-gray-700"><span>Desconto</span><span>{formatarKz(venda.desconto)}</span></p>}
+        <p className="flex justify-between pt-3 font-bold text-gray-900"><span>Total</span><span>{formatarKz(venda.total)}</span></p>
+      </div>
+
+      {venda.pagamentos.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-bold text-gray-900">Pagamento</h3>
+          {venda.pagamentos.map((p) => (
+            <p key={p.id} className="flex justify-between py-1 text-sm text-gray-700">
+              <span>{nomesMetodo[p.metodo]}{Number(p.troco) > 0 && ` (troco ${formatarKz(p.troco)})`}</span>
+              <span>{formatarKz(p.valor_pago)}</span>
+            </p>
+          ))}
+        </div>
+      )}
+
+      <Alerta>{erro}</Alerta>
+      <div className="space-y-3">
+        {venda.status === 'pendente' && pode('vendas.criar') && (
+          <Botao onClick={() => setJanela('cobrar')} className="w-full">Cobrar {formatarKz(venda.total)}</Botao>
+        )}
+        {venda.status === 'paga' && (
+          <Botao onClick={recibo} className="flex items-center justify-center w-full gap-2"><Download size={16} /> Descarregar recibo</Botao>
+        )}
+        {venda.status !== 'cancelada' && pode('vendas.cancelar') && (
+          <button type="button" onClick={() => setJanela('cancelar')} className="w-full px-5 py-3 text-sm font-semibold text-red-600 bg-white rounded-lg hover:bg-red-50">Cancelar venda</button>
+        )}
+      </div>
+
+      <Modal aberto={janela === 'cobrar'} titulo="Cobrar" onFechar={() => setJanela(null)}>
+        <FormCobrar venda={venda} onCobrada={(valor) => { setTroco(valor); atualizar() }} />
+      </Modal>
+      <Modal aberto={janela === 'cancelar'} titulo="Cancelar venda" onFechar={() => setJanela(null)}>
+        <FormCancelar venda={venda} onCancelada={atualizar} />
+      </Modal>
+    </div>
+  )
+}

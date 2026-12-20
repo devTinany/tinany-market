@@ -1,107 +1,123 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
-const carrinhoService = require("../servicos/carrinhoService")
+const permissao = require("../middleware/permissao")
 const { processarPagamento, obterPagamentosVenda } = require("../servicos/pagamentoService")
-const { buscarDadosVenda, gerarReciboTexto, gerarReciboPDF } = require("../servicos/reciboService")
-const { finalizarVenda, listarVendasRecentes, verDetalhesVenda } = require("../servicos/vendaService")
+const { gerarReciboTexto, gerarReciboPDF } = require("../servicos/reciboService")
+const { registarLog } = require("../servicos/permissaoService")
+const { responderErro } = require("../servicos/erros")
+const { finalizarVenda, cancelarVenda, listarVendas, verDetalhesVenda } = require("../servicos/vendaService")
 
 const router = express.Router()
 
-router.post("/finalizar", verificarToken, async (req, res) => {
-    const { cliente_id, forma_pagamento } = req.body
-    try {
-        const carrinho = carrinhoService.obterCarrinho(req.usuario.id)
-        if (carrinho.itens.length === 0) return res.status(400).json({ mensagem: "o carrinho esta vazio" })
+router.use(verificarToken)
 
-        const resultado = await finalizarVenda(req.usuario.id, cliente_id, forma_pagamento, carrinho.itens, carrinho.total)
-        res.status(201).json({ mensagem: "venda finalizada com sucesso!", venda: resultado })
+const dataValida = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d))
+
+router.param("id", (req, res, next, id) => {
+    req.vendaId = Number(id)
+    if (!Number.isInteger(req.vendaId) || req.vendaId <= 0) return res.status(400).json({ mensagem: "id inválido" })
+    next()
+})
+
+async function carregarVenda(req, res, next) {
+    try {
+        req.venda = await verDetalhesVenda(req.vendaId)
+        if (!req.venda) return res.status(404).json({ mensagem: "venda não encontrada" })
+        next()
     } catch (erro) {
-        res.status(400).json({ mensagem: erro.message || "erro ao processar venda" })
+        responderErro(res, erro, "erro ao buscar venda")
+    }
+}
+
+// o total e opcional, serve para confirmar que e o mesmo que a pessoa viu
+router.post("/finalizar", permissao("vendas", "criar"), async (req, res) => {
+    let { cliente_id = null, total } = req.body || {}
+    if (cliente_id !== null && (!Number.isInteger(cliente_id) || cliente_id <= 0)) {
+        return res.status(400).json({ mensagem: "cliente inválido" })
+    }
+    try {
+        let venda = await finalizarVenda(req.usuario.id, cliente_id, total)
+        res.status(201).json({ mensagem: "venda finalizada com sucesso", venda })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao finalizar a venda")
     }
 })
 
-router.get("/", verificarToken, async (req, res) => {
+router.get("/", permissao("vendas", "ver"), async (req, res) => {
+    let texto = (v) => (typeof v === "string" ? v.trim() : "")
+    let filtros = {
+        status: texto(req.query.status),
+        pesquisa: texto(req.query.pesquisa),
+        inicio: texto(req.query.inicio),
+        fim: texto(req.query.fim)
+    }
+    if (filtros.status && !["pendente", "paga", "cancelada"].includes(filtros.status)) {
+        return res.status(400).json({ mensagem: "estado inválido" })
+    }
+    if ((filtros.inicio && !dataValida(filtros.inicio)) || (filtros.fim && !dataValida(filtros.fim))) {
+        return res.status(400).json({ mensagem: "data inválida" })
+    }
+    let pagina = Math.max(1, Math.floor(Number(req.query.pagina)) || 1)
+    let limite = Math.min(100, Math.max(1, Math.floor(Number(req.query.limite)) || 10))
+
     try {
-        res.status(200).json(await listarVendasRecentes(20))
+        res.status(200).json(await listarVendas(filtros, pagina, limite))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar vendas" })
+        responderErro(res, erro, "erro ao listar vendas")
     }
 })
 
-router.get("/:id", verificarToken, async (req, res) => {
-    const id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
+router.get("/:id", permissao("vendas", "ver"), carregarVenda, (req, res) => {
+    res.status(200).json(req.venda)
+})
+
+router.post("/:id/pagar", permissao("vendas", "criar"), async (req, res) => {
+    let { pagamentos } = req.body || {}
+    if (!Array.isArray(pagamentos) || pagamentos.length === 0 || pagamentos.length > 10) {
+        return res.status(400).json({ mensagem: "dados de pagamento inválidos" })
+    }
     try {
-        const detalhes = await verDetalhesVenda(id)
-        if (!detalhes) return res.status(404).json({ mensagem: "venda nao encontrada" })
-        res.status(200).json(detalhes)
+        let resumo = await processarPagamento(req.vendaId, pagamentos, req.usuario.id)
+        res.status(200).json({ mensagem: "pagamento registado com sucesso", resumo })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar detalhes da venda" })
+        responderErro(res, erro, "erro ao registar o pagamento")
     }
 })
 
-router.post("/:id/pagar", verificarToken, async (req, res) => {
-    let vendaId = Number(req.params.id)
-    let { pagamentos, caixa_id } = req.body
-
-    if (Number.isNaN(vendaId) || !Array.isArray(pagamentos) || pagamentos.length === 0) {
-        return res.status(400).json({ mensagem: "dados de pagamento invalidos" })
+router.post("/:id/cancelar", permissao("vendas", "cancelar"), async (req, res) => {
+    let { motivo } = req.body || {}
+    if (typeof motivo !== "string" || motivo.trim() === "" || motivo.length > 255) {
+        return res.status(400).json({ mensagem: "escreve o motivo do cancelamento" })
     }
-
     try {
-        let resultado = await processarPagamento(vendaId, pagamentos, caixa_id || null)
-        res.status(200).json({
-            mensagem: "pagamento processado com sucesso!",
-            resumo: resultado
-        })
+        let resultado = await cancelarVenda(req.vendaId, req.usuario.id)
+        await registarLog(req.usuario.id, "cancelou venda", "vendas", `${resultado.numero_venda}: ${motivo.trim()}`, req.ip, req.get("user-agent"))
+        res.status(200).json({ mensagem: "venda cancelada", resultado })
     } catch (erro) {
-        res.status(400).json({ mensagem: erro.message })
+        responderErro(res, erro, "erro ao cancelar a venda")
     }
 })
 
-router.get("/:id/pagamentos", verificarToken, async (req, res) => {
-    let vendaId = Number(req.params.id)
-    if (Number.isNaN(vendaId)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.get("/:id/pagamentos", permissao("vendas", "ver"), async (req, res) => {
     try {
-        let pagamentos = await obterPagamentosVenda(vendaId)
-        res.status(200).json(pagamentos)
+        res.status(200).json(await obterPagamentosVenda(req.vendaId))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao buscar pagamentos" })
+        responderErro(res, erro, "erro ao buscar pagamentos")
     }
 })
 
-router.get("/:id/recibo", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
-    try {
-        let dados = await buscarDadosVenda(id)
-        if (!dados) return res.status(404).json({ mensagem: "venda nao encontrada" })
-
-        let recibo = gerarReciboTexto(dados)
-        res.status(200).type("text/plain").send(recibo)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar recibo" })
-    }
+router.get("/:id/recibo", permissao("vendas", "ver"), carregarVenda, (req, res) => {
+    res.status(200).type("text/plain").send(gerarReciboTexto(req.venda))
 })
 
-router.get("/:id/recibo/pdf", verificarToken, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
+router.get("/:id/recibo/pdf", permissao("vendas", "ver"), carregarVenda, async (req, res) => {
     try {
-        let dados = await buscarDadosVenda(id)
-        if (!dados) return res.status(404).json({ mensagem: "venda nao encontrada" })
-
-        let pdfBuffer = await gerarReciboPDF(dados)
-        
+        let pdf = await gerarReciboPDF(req.venda)
         res.setHeader("Content-Type", "application/pdf")
-        res.setHeader("Content-Disposition", `attachment; filename=recibo-${dados.numero_venda}.pdf`)
-        res.status(200).send(pdfBuffer)
+        res.setHeader("Content-Disposition", `attachment; filename=recibo-${req.venda.numero_venda}.pdf`)
+        res.status(200).send(pdf)
     } catch (erro) {
-        console.error("erro ao gerar pdf:", erro)
-        res.status(500).json({ mensagem: "erro ao gerar recibo pdf" })
+        responderErro(res, erro, "erro ao gerar o recibo")
     }
 })
 

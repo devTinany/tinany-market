@@ -1,97 +1,66 @@
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
-const { adicionarMovimento, verificarCaixaAberto } = require("./caixaService")
+const { bloquearCaixa, gravarMovimento } = require("./caixaService")
+const { erroPedido } = require("./erros")
 
-async function processarPagamento(vendaId, pagamentos, caixaId) {
+const metodos = ["dinheiro", "cartao", "multicaixa", "transferencia"]
+
+// contas feitas em centimos para nao haver erros de arredondamento
+const centimos = (valor) => Math.round(Number(valor) * 100)
+
+async function processarPagamento(vendaId, pagamentos, usuarioId) {
+    let linhas = pagamentos.map(p => ({ metodo: p?.metodo, pago: centimos(p?.valor_pago) }))
+    if (linhas.some(p => !metodos.includes(p.metodo))) throw erroPedido("método de pagamento inválido")
+    if (linhas.some(p => !(p.pago > 0 && p.pago < 10000000000))) throw erroPedido("valor de pagamento inválido")
+
     return transacao(async (con) => {
-        // buscar a venda
-        let [vendas] = await con.query(
-            "SELECT total, status FROM vendas WHERE id = ? FOR UPDATE", [vendaId]
-        )
-        if (vendas.length === 0) {
-            throw new Error("Venda não encontrada")
-        }
-        
+        let [vendas] = await con.query("select numero_venda, total, status from vendas where id = ? for update", [vendaId])
+        if (vendas.length === 0) throw erroPedido("venda não encontrada", 404)
+
         let venda = vendas[0]
-        if (venda.status === 'paga') {
-            throw new Error("Esta venda já foi paga")
-        }
-        if (venda.status === 'cancelada') {
-            throw new Error("Esta venda foi cancelada")
-        }
+        if (venda.status === "paga") throw erroPedido("esta venda já foi paga")
+        if (venda.status === "cancelada") throw erroPedido("esta venda foi cancelada")
 
-        if (pagamentos.some(pag => !(Number(pag.valor_pago) > 0))) {
-            throw new Error("Valor de pagamento inválido")
-        }
+        let caixa = await bloquearCaixa(con, "usuario_id", usuarioId)
+        if (!caixa) throw erroPedido("abre o caixa antes de cobrar")
 
-        // calcular total pago
-        let totalPago = Number(pagamentos.reduce((acc, pag) => acc + Number(pag.valor_pago), 0).toFixed(2))
-        
-        if (totalPago < venda.total) {
-            throw new Error(`Pagamento insuficiente. Falta: ${(venda.total - totalPago).toFixed(2)} Kz`)
-        }
+        let total = centimos(venda.total)
+        let pago = linhas.reduce((acc, p) => acc + p.pago, 0)
+        let dinheiro = linhas.filter(p => p.metodo === "dinheiro").reduce((acc, p) => acc + p.pago, 0)
+        let troco = pago - total
 
+        if (troco < 0) throw erroPedido(`pagamento insuficiente, faltam ${(-troco / 100).toFixed(2)} Kz`)
         // o troco sai sempre do dinheiro
-        let trocoTotal = Number((totalPago - venda.total).toFixed(2))
-        let dinheiro = pagamentos.filter(p => p.metodo === 'dinheiro').reduce((acc, p) => acc + Number(p.valor_pago), 0)
-        if (trocoTotal > dinheiro) {
-            throw new Error("O valor pago é superior ao total da venda")
-        }
-        let trocoPorDar = trocoTotal
+        if (troco > dinheiro) throw erroPedido("o valor pago é superior ao total da venda")
 
-        // registar cada forma de pagamento
-        for (let pag of pagamentos) {
-            let troco = 0
-            if (pag.metodo === 'dinheiro') {
-                troco = Math.min(trocoPorDar, Number(pag.valor_pago))
-                trocoPorDar -= troco
-            }
-
+        let trocoPorDar = troco
+        for (let linha of linhas) {
+            let trocoLinha = linha.metodo === "dinheiro" ? Math.min(trocoPorDar, linha.pago) : 0
+            trocoPorDar -= trocoLinha
             await con.query(
-                `insert into pagamentos (venda_id, metodo, valor_pago, troco) 
-                 VALUES (?, ?, ?, ?)`,
-                [vendaId, pag.metodo, pag.valor_pago, troco]
+                "insert into pagamentos (venda_id, metodo, valor_pago, troco) values (?, ?, ?, ?)",
+                [vendaId, linha.metodo, linha.pago / 100, trocoLinha / 100]
             )
-
-            // dinheiro entra logo no caixa
-            if (pag.metodo === 'dinheiro' && caixaId) {
-                await adicionarMovimento(
-                    caixaId, 
-                    'entrada', 
-                    pag.valor_pago - troco, 
-                    `Pagamento da Venda #${vendaId}`,
-                    con
-                )
-            }
         }
 
-        // marcar venda como paga
+        // so o dinheiro entra na gaveta
+        if (dinheiro > troco) {
+            await gravarMovimento(con, caixa, "entrada", (dinheiro - troco) / 100, `Pagamento da venda ${venda.numero_venda}`)
+        }
+
+        let usados = [...new Set(linhas.map(p => p.metodo))]
         await con.query(
-            "update vendas SET status = 'paga' where id = ?", [vendaId]
+            "update vendas set status = 'paga', forma_pagamento = ? where id = ?",
+            [usados.length === 1 ? usados[0] : "misto", vendaId]
         )
 
-        return {
-            sucesso: true,
-            venda_id: vendaId,
-            total_venda: venda.total,
-            total_pago: totalPago,
-            troco_total: trocoTotal,
-            metodos: pagamentos.map(p => `${p.metodo}: ${p.valor_pago} Kz`).join(', ')
-        }
-
+        return { venda_id: vendaId, total_venda: total / 100, total_pago: pago / 100, troco_total: troco / 100 }
     })
 }
 
-// ver resumo de pagamentos de venda
 async function obterPagamentosVenda(vendaId) {
-    let [pagamentos] = await conexao.query(
-        "select * from pagamentos WHERE venda_id = ? order by id asc", [vendaId]
-    )
+    let [pagamentos] = await conexao.query("select * from pagamentos where venda_id = ? order by id asc", [vendaId])
     return pagamentos
 }
 
-module.exports = {
-    processarPagamento,
-    obterPagamentosVenda,
-    verificarCaixaAberto
-}
+module.exports = { processarPagamento, obterPagamentosVenda }

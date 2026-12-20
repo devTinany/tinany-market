@@ -1,0 +1,60 @@
+import api from './api'
+import type { Carrinho, DetalheVenda, FiltrosVenda, Metodo, PaginaVendas } from '@/types'
+
+type RespostaCarrinho = { carrinho: Carrinho }
+
+export async function buscarCarrinho() {
+  const { data } = await api.get<Carrinho>('/carrinho')
+  return data
+}
+
+export async function adicionarAoCarrinho(produto_id: number) {
+  const { data } = await api.post<RespostaCarrinho>('/carrinho/adicionar', { produto_id, quantidade: 1 })
+  return data.carrinho
+}
+
+export async function mudarQuantidade(produto_id: number, quantidade: number) {
+  const { data } = await api.put<RespostaCarrinho>('/carrinho/atualizar', { produto_id, quantidade })
+  return data.carrinho
+}
+
+export async function limparCarrinho() {
+  const { data } = await api.delete<RespostaCarrinho>('/carrinho/limpar')
+  return data.carrinho
+}
+
+// devolve o id da venda
+export async function finalizarVenda(cliente_id: number | null, total: number) {
+  const { data } = await api.post<{ venda: { venda_id: number } }>('/vendas/finalizar', { cliente_id, total })
+  return data.venda.venda_id
+}
+
+export async function listarVendas(filtros: FiltrosVenda) {
+  const { data } = await api.get<PaginaVendas>('/vendas', { params: filtros })
+  return data
+}
+
+export async function buscarVenda(id: number) {
+  const { data } = await api.get<DetalheVenda>(`/vendas/${id}`)
+  return data
+}
+
+// devolve o troco
+export async function cobrarVenda(id: number, pagamentos: { metodo: Metodo; valor_pago: number }[]) {
+  const { data } = await api.post<{ resumo: { troco_total: number } }>(`/vendas/${id}/pagar`, { pagamentos })
+  return data.resumo.troco_total
+}
+
+export async function cancelarVenda(id: number, motivo: string) {
+  await api.post(`/vendas/${id}/cancelar`, { motivo })
+}
+
+export async function descarregarRecibo(id: number, numero: string) {
+  const { data } = await api.get<Blob>(`/vendas/${id}/recibo/pdf`, { responseType: 'blob' })
+  const url = URL.createObjectURL(data)
+  const ligacao = document.createElement('a')
+  ligacao.href = url
+  ligacao.download = `recibo-${numero}.pdf`
+  ligacao.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

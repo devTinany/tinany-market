@@ -4,6 +4,7 @@ const verificarAdmin = require("../middleware/admin")
 const verificarPermissaoMiddleware = require("../middleware/permissao")
 const {
     listarPermissoesNivel,
+    minhasPermissoes,
     listarNiveisAcesso,
     atualizarPermissao,
     registarLog,
@@ -11,6 +12,14 @@ const {
 } = require("../servicos/permissaoService")
 
 const router = express.Router()
+
+router.get("/minhas-permissoes", verificarToken, async (req, res) => {
+    try {
+        res.status(200).json(await minhasPermissoes(req.usuario.id))
+    } catch (erro) {
+        res.status(500).json({ mensagem: "erro ao listar permissoes" })
+    }
+})
 
 router.get("/niveis-acesso", verificarToken, async (req, res) => {
     try {

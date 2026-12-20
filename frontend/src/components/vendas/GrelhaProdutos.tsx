@@ -1,0 +1,71 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Alerta from '@/components/ui/Alerta'
+import Carregando from '@/components/ui/Carregando'
+import Cartao from '@/components/ui/Cartao'
+import Foto from '@/components/ui/Foto'
+import Paginacao from '@/components/ui/Paginacao'
+import { useVendas } from '@/context/vendas'
+import { formatarKz } from '@/lib/formatos'
+import { mensagemErro } from '@/services/api'
+import { pesquisarProdutos } from '@/services/produtos'
+import type { PaginaProdutos } from '@/types'
+
+interface GrelhaProdutosProps {
+  nome: string
+  categoriaId: string
+}
+
+// quem usa deve mudar a key quando mudam os filtros, para voltar a pagina 1
+export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProps) {
+  const { carrinho, erro: erroCarrinho, adicionar, pode } = useVendas()
+  const [pagina, setPagina] = useState(1)
+  const [dados, setDados] = useState<PaginaProdutos | null>(null)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+    const espera = setTimeout(() => {
+      pesquisarProdutos({ nome, categoria_id: categoriaId, situacao: '', ordenar: 'nome_asc', pagina, limite: 24 })
+        .then((d) => { if (ativo) { setDados(d); setErro('') } })
+        .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar os produtos.')))
+    }, 200)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [nome, categoriaId, pagina])
+
+  if (erro) return <Alerta>{erro}</Alerta>
+  if (!dados) return <Carregando />
+
+  return (
+    <div className="space-y-5">
+      <Alerta>{erroCarrinho}</Alerta>
+      {dados.produtos.length === 0 && <p className="text-sm text-gray-500">Nenhum produto encontrado.</p>}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+        {dados.produtos.map((p) => {
+          const noCarrinho = carrinho.itens.find((i) => i.produto_id === p.id)?.quantidade ?? 0
+          return (
+            <Cartao
+              key={p.id}
+              selecionado={noCarrinho > 0}
+              desativado={!pode('vendas.criar') || noCarrinho >= p.estoque}
+              onClick={() => adicionar(p.id)}
+              className="flex flex-col items-center gap-2 text-center"
+            >
+              <Foto imagem={p.imagem} tamanho={88} />
+              <span className="text-sm font-bold text-center text-gray-900">{p.nome}</span>
+              <span className={`text-xs ${noCarrinho > 0 ? 'text-gray-900' : 'text-gray-600'}`}>
+                {p.estoque === 0 ? 'Esgotado' : noCarrinho > 0 ? `${noCarrinho} no carrinho` : `${p.estoque} em stock`}
+              </span>
+              <span className={`font-bold ${noCarrinho > 0 ? 'text-gray-900' : 'text-[#8a6a1f]'}`}>{formatarKz(p.preco)}</span>
+            </Cartao>
+          )
+        })}
+      </div>
+      <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={setPagina} />
+    </div>
+  )
+}

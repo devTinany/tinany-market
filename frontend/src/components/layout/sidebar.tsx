@@ -22,6 +22,11 @@ export const otherItems = [
   { name: 'Suporte', href: '/dashboard/suporte', icon: FiHelpCircle },
 ]
 
+// as subpaginas contam como a pagina do menu
+export function estaAtivo(href: string, pathname: string) {
+  return pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
+}
+
 interface SidebarProps {
   isOpen: boolean
   onClose: () => void
@@ -72,7 +77,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon
-            const isActive = pathname === item.href
+            const isActive = estaAtivo(item.href, pathname)
 
             return (
               <Link
