@@ -1,0 +1,79 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Alerta from '@/components/ui/Alerta'
+import Botao from '@/components/ui/Botao'
+import Campo from '@/components/ui/Campo'
+import Carregando from '@/components/ui/Carregando'
+import { formatarKz } from '@/lib/formatos'
+import { mensagemErro } from '@/services/api'
+import { relatorioVendas } from '@/services/relatorios'
+import type { RelatorioVendas } from '@/types'
+import Indicador from './Indicador'
+import ResumoVendas, { notaLucro } from './ResumoVendas'
+import TabelasVendas from './TabelasVendas'
+
+// data local no formato 2026-12-31
+const textoData = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+const atalhos = ['Últimos 7 dias', 'Este mês', 'Mês passado', 'Este ano'] as const
+
+function intervalo(atalho: (typeof atalhos)[number]) {
+  const hoje = new Date()
+  const [ano, mes, dia] = [hoje.getFullYear(), hoje.getMonth(), hoje.getDate()]
+  const [inicio, fim] = {
+    'Últimos 7 dias': [new Date(ano, mes, dia - 6), hoje],
+    'Este mês': [new Date(ano, mes, 1), hoje],
+    'Mês passado': [new Date(ano, mes - 1, 1), new Date(ano, mes, 0)],
+    'Este ano': [new Date(ano, 0, 1), hoje],
+  }[atalho]
+  return { inicio: textoData(inicio), fim: textoData(fim) }
+}
+
+export default function VistaVendas() {
+  const [datas, setDatas] = useState(() => intervalo('Este mês'))
+  const [dados, setDados] = useState<RelatorioVendas | null>(null)
+  const [erro, setErro] = useState('')
+  const { inicio, fim } = datas
+
+  useEffect(() => {
+    if (!inicio || !fim) return
+    let ativo = true
+    const espera = setTimeout(() => {
+      relatorioVendas(inicio, fim)
+        .then((d) => { if (ativo) { setDados(d); setErro('') } })
+        .catch((e) => { if (ativo) { setDados(null); setErro(mensagemErro(e, 'Não foi possível gerar o relatório.')) } })
+    }, 250)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
+    }
+  }, [inicio, fim])
+
+  const totais = dados?.totais
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end gap-3">
+        <Campo rotulo="De" type="date" value={inicio} max={fim || undefined} onChange={(e) => setDatas({ ...datas, inicio: e.target.value })} />
+        <Campo rotulo="Até" type="date" value={fim} min={inicio || undefined} onChange={(e) => setDatas({ ...datas, fim: e.target.value })} />
+        {atalhos.map((nome) => <Botao key={nome} variante="secundario" onClick={() => setDatas(intervalo(nome))}>{nome}</Botao>)}
+      </div>
+
+      <Alerta>{erro}</Alerta>
+      {!dados && !erro && <Carregando />}
+      {dados && totais && (
+        <>
+          <div className={`grid gap-4 sm:grid-cols-2 ${totais.lucro === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+            <Indicador titulo="Receita" valor={formatarKz(totais.receita)} />
+            <Indicador titulo="Vendas pagas" valor={totais.vendas} />
+            <Indicador titulo="Valor médio por venda" valor={formatarKz(totais.ticket_medio)} />
+            {totais.lucro !== undefined && <Indicador titulo="Lucro" valor={totais.lucro === null ? '-' : formatarKz(totais.lucro)} nota={notaLucro(totais)} />}
+          </div>
+          <ResumoVendas grafico={dados.grafico} pagamentos={dados.pagamentos} />
+          <TabelasVendas dados={dados} />
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,107 +1,41 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
-const {
-    dashboardGeral,
-    vendasPorPeriodo,
-    produtosMaisVendidos,
-    clientesTop,
-    metodosPagamento,
-    resumoMensal,
-    produtosEstoqueBaixoRelatorio,
-    produtosSemEstoqueRelatorio,
-    vendasPorCategoria
-} = require("../servicos/relatorioService")
+const permissao = require("../middleware/permissao")
+const { responderErro } = require("../servicos/erros")
+const { relatorioVendas, relatorioStock } = require("../servicos/relatorioService")
 
 const router = express.Router()
 
-router.get("/dashboard", verificarToken, async (req, res) => {
+router.use(verificarToken, permissao("relatorios", "ver"))
+
+// aceita so datas reais no formato 2026-12-31
+function lerData(texto) {
+    let partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto)
+    if (!partes) return null
+    let [ano, mes, dia] = partes.slice(1).map(Number)
+    let data = new Date(ano, mes - 1, dia)
+    return ano >= 2000 && data.getMonth() === mes - 1 && data.getDate() === dia ? data : null
+}
+
+router.get("/vendas", async (req, res) => {
+    let inicio = lerData(req.query.inicio)
+    let fim = lerData(req.query.fim)
+    if (!inicio || !fim) return res.status(400).json({ mensagem: "datas inválidas" })
+    if (inicio > fim) return res.status(400).json({ mensagem: "a data inicial é depois da final" })
+    if (fim.getFullYear() - inicio.getFullYear() > 5) return res.status(400).json({ mensagem: "escolhe no máximo 5 anos" })
+
     try {
-        let dashboard = await dashboardGeral()
-        res.status(200).json(dashboard)
+        res.status(200).json(await relatorioVendas(inicio, fim, req.usuario.tipo === "admin"))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar dashboard" })
+        responderErro(res, erro, "erro ao gerar o relatório")
     }
 })
 
-router.get("/vendas/periodo", verificarToken, async (req, res) => {
-    let { inicio, fim } = req.query
-    
-    if (!inicio || !fim) {
-        return res.status(400).json({ mensagem: "datas de inicio e fim sao obrigatorias" })
-    }
-    
+router.get("/stock", async (req, res) => {
     try {
-        let vendas = await vendasPorPeriodo(inicio, fim)
-        res.status(200).json(vendas)
+        res.status(200).json(await relatorioStock(req.usuario.tipo === "admin"))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/produtos/mais-vendidos", verificarToken, async (req, res) => {
-    let limite = Number(req.query.limite) || 10
-    
-    try {
-        let produtos = await produtosMaisVendidos(limite)
-        res.status(200).json(produtos)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/clientes/top", verificarToken, async (req, res) => {
-    let limite = Number(req.query.limite) || 10
-    
-    try {
-        let clientes = await clientesTop(limite)
-        res.status(200).json(clientes)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/pagamentos/metodos", verificarToken, async (req, res) => {
-    try {
-        let metodos = await metodosPagamento()
-        res.status(200).json(metodos)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/vendas/resumo-mensal", verificarToken, async (req, res) => {
-    try {
-        let resumo = await resumoMensal()
-        res.status(200).json(resumo)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/estoque/baixo", verificarToken, async (req, res) => {
-    try {
-        let produtos = await produtosEstoqueBaixoRelatorio()
-        res.status(200).json(produtos)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/estoque/zerado", verificarToken, async (req, res) => {
-    try {
-        let produtos = await produtosSemEstoqueRelatorio()
-        res.status(200).json(produtos)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
-    }
-})
-
-router.get("/vendas/categoria", verificarToken, async (req, res) => {
-    try {
-        let categorias = await vendasPorCategoria()
-        res.status(200).json(categorias)
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao gerar relatorio" })
+        responderErro(res, erro, "erro ao gerar o relatório")
     }
 })
 

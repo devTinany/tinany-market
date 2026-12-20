@@ -45,14 +45,14 @@ function gravarVenda(usuarioId, clienteId, carrinho) {
         )
 
         for (let item of itens) {
-            let [produtos] = await con.query("select estoque from produtos where id = ? for update", [item.produto_id])
+            let [produtos] = await con.query("select estoque, preco_custo from produtos where id = ? for update", [item.produto_id])
             if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
                 throw erroPedido(`stock insuficiente para ${item.nome}, disponível: ${produtos[0]?.estoque ?? 0}`)
             }
             await mudarStock(con, item.produto_id, produtos[0].estoque, -item.quantidade, "venda", `Venda ${numeroVenda}`, usuarioId)
             await con.query(
-                "insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, subtotal) values (?, ?, ?, ?, ?)",
-                [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, item.subtotal]
+                "insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, subtotal) values (?, ?, ?, ?, ?, ?)",
+                [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, item.subtotal]
             )
         }
 
@@ -163,7 +163,8 @@ async function verDetalhesVenda(vendaId) {
     if (vendas.length === 0) return null
 
     let [itens] = await conexao.query(
-        `select iv.*, p.nome as produto_nome, p.imagem
+        `select iv.id, iv.venda_id, iv.produto_id, iv.quantidade, iv.preco_unitario, iv.subtotal,
+                p.nome as produto_nome, p.imagem
          from itens_venda iv join produtos p on iv.produto_id = p.id
          where iv.venda_id = ? order by iv.id`,
         [vendaId]

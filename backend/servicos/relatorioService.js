@@ -1,155 +1,294 @@
 const conexao = require("../database/conexao")
 
-// dashboard geral
-async function dashboardGeral() {
-    let [produtos] = await conexao.query("select count(*) as total from produtos")
-    let [clientes] = await conexao.query("select count(*) as total from clientes")
-    let [vendasHoje] = await conexao.query(
-        "select count(*) as total, coalesce(sum(total), 0) as faturamento from vendas where date(data_venda) = curdate() and status = 'paga'"
-    )
-    let [vendasMes] = await conexao.query(
-        "select count(*) as total, coalesce(sum(total), 0) as faturamento from vendas where month(data_venda) = month(curdate()) and year(data_venda) = year(curdate()) and status = 'paga'"
-    )
-    let [estoqueBaixo] = await conexao.query(
-        "select count(*) as total from produtos where estoque <= estoque_minimo and estoque > 0"
-    )
-    let [semEstoque] = await conexao.query(
-        "select count(*) as total from produtos where estoque = 0"
-    )
+const numero = (v) => Math.round(Number(v || 0) * 100) / 100
+const doisDigitos = (n) => String(n).padStart(2, "0")
+const textoData = (d) =>
+    `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())} ` +
+    `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}:${doisDigitos(d.getSeconds())}`
 
+// so contam as vendas pagas; inicio entra, fim nao entra
+function filtroVendas(inicio, fim, usuarioId) {
+    let sql = "v.status = 'paga' and v.data_venda >= ? and v.data_venda < ?"
+    let params = [textoData(inicio), textoData(fim)]
+    if (usuarioId) {
+        sql += " and v.usuario_id = ?"
+        params.push(usuarioId)
+    }
+    return { sql, params }
+}
+
+// custo de cada venda; fica null se faltar o custo de algum produto
+const custos = `
+    left join (
+        select venda_id, if(count(*) = count(preco_custo), sum(preco_custo * quantidade), null) as custo
+        from itens_venda group by venda_id
+    ) k on k.venda_id = v.id`
+
+async function totais(inicio, fim, usuarioId) {
+    let f = filtroVendas(inicio, fim, usuarioId)
+    let [[t]] = await conexao.query(
+        `select count(*) as vendas, sum(v.total) as receita, count(k.custo) as com_custo,
+                sum(if(k.custo is null, 0, v.total - k.custo)) as lucro
+         from vendas v ${custos} where ${f.sql}`,
+        f.params
+    )
     return {
-        total_produtos: produtos[0].total,
-        total_clientes: clientes[0].total,
-        vendas_hoje: {
-            quantidade: vendasHoje[0].total,
-            faturamento: Number(vendasHoje[0].faturamento)
-        },
-        vendas_mes: {
-            quantidade: vendasMes[0].total,
-            faturamento: Number(vendasMes[0].faturamento)
-        },
-        alertas: {
-            estoque_baixo: estoqueBaixo[0].total,
-            sem_estoque: semEstoque[0].total
-        }
+        vendas: t.vendas,
+        receita: numero(t.receita),
+        ticket_medio: t.vendas ? numero(t.receita / t.vendas) : 0,
+        // sem custos registados nao ha lucro para mostrar
+        lucro: t.com_custo > 0 ? numero(t.lucro) : null,
+        vendas_com_custo: t.com_custo
     }
 }
 
-async function vendasPorPeriodo(dataInicio, dataFim) {
-    let [vendas] = await conexao.query(`
-        select 
-            date(data_venda) as data,
-            count(*) as total_vendas,
-            sum(total) as faturamento,
-            avg(total) as ticket_medio
-        from vendas
-        where status = 'paga' 
-        and data_venda between ? and ?
-        group by date(data_venda)
-        order by data asc
-    `, [dataInicio, dataFim])
-    
-    return vendas
+const agrupamentos = { hora: "%H", dia: "%Y-%m-%d", mes: "%Y-%m" }
+
+async function serie(inicio, fim, agrupar, usuarioId) {
+    let f = filtroVendas(inicio, fim, usuarioId)
+    let [linhas] = await conexao.query(
+        `select date_format(v.data_venda, '${agrupamentos[agrupar]}') as chave, count(*) as vendas,
+                sum(v.total) as receita, sum(v.total - k.custo) as lucro
+         from vendas v ${custos} where ${f.sql} group by chave`,
+        f.params
+    )
+    return new Map(linhas.map(l => [l.chave, l]))
 }
 
-async function produtosMaisVendidos(limite = 10) {
-    let [produtos] = await conexao.query(`
-        select * from vw_produtos_mais_vendidos limit ?
-    `, [limite])
-    
-    return produtos
+async function porPagamento(inicio, fim, usuarioId) {
+    let f = filtroVendas(inicio, fim, usuarioId)
+    // as vendas antigas nao tem linhas em pagamentos, usa-se a forma da venda
+    let [linhas] = await conexao.query(
+        `select metodo, count(distinct venda_id) as vendas, sum(valor) as total from (
+            select p.venda_id, p.metodo, p.valor_pago - p.troco as valor
+            from pagamentos p join vendas v on v.id = p.venda_id where ${f.sql}
+            union all
+            select v.id, v.forma_pagamento, v.total
+            from vendas v where ${f.sql} and not exists (select 1 from pagamentos p where p.venda_id = v.id)
+         ) t group by metodo order by total desc`,
+        [...f.params, ...f.params]
+    )
+    return linhas.map(l => ({ ...l, total: numero(l.total) }))
 }
 
-// clientes que mais compram
-async function clientesTop(limite = 10) {
-    let [clientes] = await conexao.query(`
-        select * from vw_clientes_top limit ?
-    `, [limite])
-    
-    return clientes
+async function porProduto(inicio, fim, usuarioId, limite) {
+    let f = filtroVendas(inicio, fim, usuarioId)
+    let [linhas] = await conexao.query(
+        `select p.id, p.nome, c.nome as categoria, sum(iv.quantidade) as quantidade, sum(iv.subtotal) as total
+         from itens_venda iv
+         join vendas v on v.id = iv.venda_id
+         join produtos p on p.id = iv.produto_id
+         left join categorias c on c.id = p.categoria_id
+         where ${f.sql} group by p.id, p.nome, c.nome order by quantidade desc, total desc, p.id limit ?`,
+        [...f.params, limite]
+    )
+    return linhas.map(l => ({ ...l, quantidade: Number(l.quantidade), total: numero(l.total) }))
 }
 
-// métodos de pagamento mais usados
-async function metodosPagamento() {
-    let [metodos] = await conexao.query(`
-        select * from vw_metodos_pagamento
-    `)
-    
-    return metodos
+async function porCategoria(inicio, fim) {
+    let f = filtroVendas(inicio, fim)
+    let [linhas] = await conexao.query(
+        `select coalesce(c.nome, 'Sem categoria') as nome, sum(iv.quantidade) as quantidade, sum(iv.subtotal) as total
+         from itens_venda iv
+         join vendas v on v.id = iv.venda_id
+         join produtos p on p.id = iv.produto_id
+         left join categorias c on c.id = p.categoria_id
+         where ${f.sql} group by c.id, c.nome order by total desc`,
+        f.params
+    )
+    return linhas.map(l => ({ ...l, quantidade: Number(l.quantidade), total: numero(l.total) }))
 }
 
-async function resumoMensal() {
-    let [resumo] = await conexao.query(`
-        select * from vw_resumo_mensal limit 12
-    `)
-    
-    return resumo
+async function porFuncionario(inicio, fim, limite) {
+    let f = filtroVendas(inicio, fim)
+    let [linhas] = await conexao.query(
+        `select u.id, u.nome, n.nome as nivel, count(*) as vendas, sum(v.total) as total
+         from vendas v
+         join usuarios u on u.id = v.usuario_id
+         left join niveis_acesso n on n.id = u.nivel_acesso_id
+         where ${f.sql} group by u.id, u.nome, n.nome order by total desc limit ?`,
+        [...f.params, limite]
+    )
+    return linhas.map(l => ({ ...l, total: numero(l.total) }))
 }
 
-async function produtosEstoqueBaixoRelatorio() {
-    let [produtos] = await conexao.query(`
-        select 
-            p.id,
-            p.nome,
-            p.estoque,
-            p.estoque_minimo,
-            c.nome as categoria,
-            f.nome as fornecedor
-        from produtos p
-        left join categorias c on p.categoria_id = c.id
-        left join fornecedores f on p.fornecedor_id = f.id
-        where p.estoque <= p.estoque_minimo and p.estoque > 0
-        order by (p.estoque - p.estoque_minimo) asc
-    `)
-    
-    return produtos
+async function porCliente(inicio, fim, limite) {
+    let f = filtroVendas(inicio, fim)
+    let [linhas] = await conexao.query(
+        `select c.id, c.nome, count(*) as vendas, sum(v.total) as total
+         from vendas v join clientes c on c.id = v.cliente_id
+         where ${f.sql} group by c.id, c.nome order by total desc limit ?`,
+        [...f.params, limite]
+    )
+    return linhas.map(l => ({ ...l, total: numero(l.total) }))
 }
 
-// produtos sem estoque
-async function produtosSemEstoqueRelatorio() {
-    let [produtos] = await conexao.query(`
-        select 
-            p.id,
-            p.nome,
-            c.nome as categoria,
-            f.nome as fornecedor
-        from produtos p
-        left join categorias c on p.categoria_id = c.id
-        left join fornecedores f on p.fornecedor_id = f.id
-        where p.estoque = 0
-        order by p.nome
-    `)
-    
-    return produtos
+async function clientesNovos(inicio, fim) {
+    let [[{ total }]] = await conexao.query(
+        "select count(*) as total from clientes where criado_em >= ? and criado_em < ?",
+        [textoData(inicio), textoData(fim)]
+    )
+    return total
 }
 
-async function vendasPorCategoria() {
-    let [categorias] = await conexao.query(`
-        select 
-            c.nome as categoria,
-            count(distinct iv.venda_id) as total_vendas,
-            sum(iv.quantidade) as total_itens,
-            sum(iv.subtotal) as faturamento
-        from categorias c
-        join produtos p on c.id = p.categoria_id
-        join itens_venda iv on p.id = iv.produto_id
-        join vendas v on iv.venda_id = v.id
-        where v.status = 'paga'
-        group by c.id, c.nome
-        order by faturamento desc
-    `)
-    
-    return categorias
+async function contarStock() {
+    let [[s]] = await conexao.query(
+        `select count(*) as produtos, coalesce(sum(estoque > 0 and estoque <= estoque_minimo), 0) as baixo,
+                coalesce(sum(estoque = 0), 0) as esgotados from produtos`
+    )
+    return { produtos: s.produtos, baixo: Number(s.baixo), esgotados: Number(s.esgotados) }
 }
 
-module.exports = {
-    dashboardGeral,
-    vendasPorPeriodo,
-    produtosMaisVendidos,
-    clientesTop,
-    metodosPagamento,
-    resumoMensal,
-    produtosEstoqueBaixoRelatorio,
-    produtosSemEstoqueRelatorio,
-    vendasPorCategoria
+async function relatorioStock(comCusto) {
+    let [[v]] = await conexao.query(
+        `select sum(estoque) as unidades, sum(estoque * preco) as venda,
+                sum(estoque * preco_custo) as custo, sum(preco_custo is null) as sem_custo from produtos`
+    )
+    let [produtos] = await conexao.query(
+        `select p.id, p.nome, p.estoque, p.estoque_minimo, c.nome as categoria, f.nome as fornecedor
+         from produtos p
+         left join categorias c on p.categoria_id = c.id
+         left join fornecedores f on p.fornecedor_id = f.id
+         where p.estoque <= p.estoque_minimo order by p.estoque, p.nome`
+    )
+    let resposta = { ...(await contarStock()), unidades: Number(v.unidades || 0), valor_venda: numero(v.venda), repor: produtos }
+    if (comCusto) {
+        resposta.valor_custo = v.custo === null ? null : numero(v.custo)
+        resposta.sem_custo = Number(v.sem_custo || 0)
+    }
+    return resposta
 }
+
+const inicioDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const somarDias = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes(), d.getSeconds())
+const somarMeses = (d, n) => {
+    let ultimo = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate()
+    return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), ultimo), d.getHours(), d.getMinutes(), d.getSeconds())
+}
+
+const diasSemana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+const meses = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+const chaveDia = (d) => textoData(d).slice(0, 10)
+
+// intervalo do periodo, o mesmo intervalo do periodo anterior e os pontos do grafico
+function lerPeriodo(periodo, agora = new Date()) {
+    let hoje = inicioDia(agora)
+    let horas = Array.from({ length: 24 }, (_, h) => ({ chave: doisDigitos(h), rotulo: `${doisDigitos(h)}:00` }))
+
+    if (periodo === "Hoje") {
+        return { inicio: hoje, fim: agora, antesInicio: somarDias(hoje, -1), antesFim: somarDias(agora, -1), agrupar: "hora", pontos: horas }
+    }
+    if (periodo === "Ontem") {
+        return { inicio: somarDias(hoje, -1), fim: hoje, antesInicio: somarDias(hoje, -2), antesFim: somarDias(hoje, -1), agrupar: "hora", pontos: horas }
+    }
+    if (periodo === "Semana") {
+        let segunda = somarDias(hoje, 1 - (hoje.getDay() || 7))
+        let pontos = diasSemana.map((rotulo, i) => ({ chave: chaveDia(somarDias(segunda, i)), rotulo }))
+        return { inicio: segunda, fim: agora, antesInicio: somarDias(segunda, -7), antesFim: somarDias(agora, -7), agrupar: "dia", pontos }
+    }
+    if (periodo === "Mês") {
+        let inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1)
+        let dias = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
+        let pontos = Array.from({ length: dias }, (_, i) => ({ chave: chaveDia(somarDias(inicio, i)), rotulo: String(i + 1) }))
+        return { inicio, fim: agora, antesInicio: somarMeses(inicio, -1), antesFim: somarMeses(agora, -1), agrupar: "dia", pontos }
+    }
+    if (periodo === "Ano") {
+        let inicio = new Date(hoje.getFullYear(), 0, 1)
+        let pontos = meses.map((rotulo, i) => ({ chave: `${hoje.getFullYear()}-${doisDigitos(i + 1)}`, rotulo }))
+        return { inicio, fim: agora, antesInicio: somarMeses(inicio, -12), antesFim: somarMeses(agora, -12), agrupar: "mes", pontos }
+    }
+    return null
+}
+
+// receita null: ainda nao chegou; lucro null: falta o custo dos produtos
+function preencher(pontos, mapa, comLucro, ultimo = null) {
+    return pontos.map(({ chave, rotulo }) => {
+        let l = mapa.get(chave)
+        let futuro = ultimo !== null && chave > ultimo
+        let ponto = { rotulo, vendas: l?.vendas || 0, receita: futuro ? null : numero(l?.receita) }
+        if (comLucro) ponto.lucro = futuro || (l && l.lucro === null) ? null : numero(l?.lucro)
+        return ponto
+    })
+}
+
+function ultimoPonto(periodo, { fim, agrupar }) {
+    if (periodo === "Ontem") return null
+    if (agrupar === "hora") return doisDigitos(fim.getHours())
+    return textoData(fim).slice(0, agrupar === "dia" ? 10 : 7)
+}
+
+// null quando nao ha valor anterior para comparar
+const variacao = (atual, antes) => (antes > 0 ? Math.round(((atual - antes) / antes) * 1000) / 10 : null)
+
+const semLucro = ({ lucro, vendas_com_custo, ...resto }) => resto
+
+// com usuarioId mostra so as vendas dessa pessoa
+async function dashboard(periodo, { usuarioId = null, verLucro = false } = {}) {
+    let p = lerPeriodo(periodo)
+    if (!p) return null
+
+    let [atual, antes, mapa, pagamentos, produtos, funcionarios, novos, novosAntes, stock] = await Promise.all([
+        totais(p.inicio, p.fim, usuarioId),
+        totais(p.antesInicio, p.antesFim, usuarioId),
+        serie(p.inicio, p.fim, p.agrupar, usuarioId),
+        porPagamento(p.inicio, p.fim, usuarioId),
+        porProduto(p.inicio, p.fim, usuarioId, 5),
+        usuarioId ? null : porFuncionario(p.inicio, p.fim, 5),
+        clientesNovos(p.inicio, p.fim),
+        clientesNovos(p.antesInicio, p.antesFim),
+        contarStock()
+    ])
+
+    return {
+        so_minhas: Boolean(usuarioId),
+        totais: verLucro ? atual : semLucro(atual),
+        clientes_novos: novos,
+        variacao: {
+            receita: variacao(atual.receita, antes.receita),
+            vendas: variacao(atual.vendas, antes.vendas),
+            clientes: variacao(novos, novosAntes)
+        },
+        grafico: preencher(p.pontos, mapa, verLucro && atual.lucro !== null, ultimoPonto(periodo, p)),
+        pagamentos,
+        produtos,
+        funcionarios,
+        stock
+    }
+}
+
+// inicio e fim sao datas, as duas incluidas; acima de 62 dias junta por mes
+async function relatorioVendas(inicio, fim, verLucro) {
+    let fimFora = somarDias(fim, 1)
+    let dias = Math.round((fimFora - inicio) / 86400000)
+    let agrupar = dias > 62 ? "mes" : "dia"
+    let pontos = []
+
+    if (agrupar === "dia") {
+        for (let d = inicio; d < fimFora; d = somarDias(d, 1)) {
+            pontos.push({ chave: chaveDia(d), rotulo: `${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)}` })
+        }
+    } else {
+        for (let d = new Date(inicio.getFullYear(), inicio.getMonth(), 1); d < fimFora; d = somarMeses(d, 1)) {
+            pontos.push({ chave: chaveDia(d).slice(0, 7), rotulo: `${meses[d.getMonth()]} ${d.getFullYear()}` })
+        }
+    }
+
+    let [geral, mapa, pagamentos, categorias, produtos, funcionarios, clientes] = await Promise.all([
+        totais(inicio, fimFora),
+        serie(inicio, fimFora, agrupar),
+        porPagamento(inicio, fimFora),
+        porCategoria(inicio, fimFora),
+        porProduto(inicio, fimFora, null, 50),
+        porFuncionario(inicio, fimFora, 50),
+        porCliente(inicio, fimFora, 50)
+    ])
+
+    return {
+        agrupar,
+        totais: verLucro ? geral : semLucro(geral),
+        grafico: preencher(pontos, mapa, verLucro && geral.lucro !== null),
+        pagamentos, categorias, produtos, funcionarios, clientes
+    }
+}
+
+module.exports = { dashboard, lerPeriodo, relatorioVendas, relatorioStock }

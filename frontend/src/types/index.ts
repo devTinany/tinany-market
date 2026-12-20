@@ -13,40 +13,77 @@ export interface RespostaLogin {
 export type Periodo = 'Ontem' | 'Hoje' | 'Semana' | 'Mês' | 'Ano'
 
 export interface PontoGrafico {
-  time: string
+  rotulo: string
+  vendas: number
+  // null: ainda nao chegou
+  receita: number | null
+  // null: falta o custo dos produtos
+  lucro?: number | null
+}
+
+export interface TotaisVendas {
   vendas: number
   receita: number
-  lucro: number
+  ticket_medio: number
+  // so o admin recebe o lucro; null quando faltam os custos
+  lucro?: number | null
+  vendas_com_custo?: number
 }
 
-export interface EstatisticasDashboard {
-  total_revenue: number
-  total_orders: number
-  new_customers: number
-  chart_data: PontoGrafico[]
-  revenue_pie: { name: string; value: number; color: string }[]
+export interface TotalPagamento {
+  metodo: string
+  vendas: number
+  total: number
 }
 
-export interface FuncionarioTop {
-  name: string
-  role: string
-  sales: number
-  avatar: string
+export interface TotalProduto {
+  id: number
+  nome: string
+  categoria: string | null
+  quantidade: number
+  total: number
 }
 
-export interface ProdutoTop {
-  name: string
-  category: string
-  orders: number
-  receita: number
+export interface TotalPessoa {
+  id: number
+  nome: string
+  nivel?: string | null
+  vendas: number
+  total: number
 }
 
-export interface ResumoLoja {
-  total_produtos: number
-  total_clientes: number
-  vendas_hoje: { quantidade: number; faturamento: number }
-  vendas_mes: { quantidade: number; faturamento: number }
-  alertas: { estoque_baixo: number; sem_estoque: number }
+export interface DadosDashboard {
+  so_minhas: boolean
+  totais: TotaisVendas
+  clientes_novos: number
+  variacao: { receita: number | null; vendas: number | null; clientes: number | null }
+  grafico: PontoGrafico[]
+  pagamentos: TotalPagamento[]
+  produtos: TotalProduto[]
+  funcionarios: TotalPessoa[] | null
+  stock: { produtos: number; baixo: number; esgotados: number }
+}
+
+export interface RelatorioVendas {
+  agrupar: 'dia' | 'mes'
+  totais: TotaisVendas
+  grafico: PontoGrafico[]
+  pagamentos: TotalPagamento[]
+  categorias: { nome: string; quantidade: number; total: number }[]
+  produtos: TotalProduto[]
+  funcionarios: TotalPessoa[]
+  clientes: TotalPessoa[]
+}
+
+export interface RelatorioStock {
+  produtos: number
+  baixo: number
+  esgotados: number
+  unidades: number
+  valor_venda: number
+  valor_custo?: number | null
+  sem_custo?: number
+  repor: { id: number; nome: string; estoque: number; estoque_minimo: number; categoria: string | null; fornecedor: string | null }[]
 }
 
 // o MySQL devolve os valores em dinheiro como texto

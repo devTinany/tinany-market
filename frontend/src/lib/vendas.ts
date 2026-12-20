@@ -12,3 +12,15 @@ export const estadosVenda: Record<EstadoVenda, { texto: string; cor: string }> =
   paga: { texto: 'Paga', cor: 'bg-green-100 text-green-800' },
   cancelada: { texto: 'Cancelada', cor: 'bg-red-100 text-red-700' },
 }
+
+// cada metodo tem sempre a mesma cor nos graficos
+export const coresMetodo: Record<string, string> = {
+  dinheiro: '#0f8060',
+  cartao: '#b78d30',
+  multicaixa: '#3b6fb6',
+  transferencia: '#c2513f',
+}
+
+export function nomeMetodo(metodo: string) {
+  return nomesMetodo[metodo as Metodo] ?? (metodo || 'Outro')
+}
