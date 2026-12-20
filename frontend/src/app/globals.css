@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+
+@theme inline {
+  --color-cizento: #dae1dc;
+  --color-branco:  #f6f4f0;
+  --color-dour:    #b78d30;
+  --color-azul:    #a8d3e6;
+  --color-itext:    #c4ccc7;
+  --color-inp:     #ebedec;
+  --font-poppins: "Merriweather", sans-serif;
+
+}
+
+/* sino a tocar */
+@keyframes shake {
+  0%, 100% { transform: rotate(0deg); }
+  10%, 30%, 50%, 70%, 90% { transform: rotate(-10deg); }
+  20%, 40%, 60%, 80% { transform: rotate(10deg); }
+}
+
+.animate-shake {
+  animation: shake 0.8s cubic-bezier(.36,.07,.19,.97) both;
+  animation-iteration-count: 3;
+}
