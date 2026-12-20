@@ -21,10 +21,12 @@ export function NotificacoesProvider({ children }: { children: ReactNode }) {
   const [aTocar, setATocar] = useState(false)
   const anterior = useRef(0)
 
+  const sinoToca = usuario?.preferencias.sino_toca ?? true
   const tocar = useCallback(() => {
+    if (!sinoToca) return
     setATocar(true)
     setTimeout(() => setATocar(false), 2500)
-  }, [])
+  }, [sinoToca])
 
   const atualizar = useCallback(async () => {
     try {

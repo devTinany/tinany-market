@@ -13,7 +13,7 @@ export default function Cartao({ children, selecionado = false, onClick, desativ
 
   if (!onClick) return <div className={estilo}>{children}</div>
   return (
-    <button type="button" onClick={onClick} disabled={desativado} aria-pressed={selecionado} className={`${estilo} text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${selecionado ? '' : 'enabled:hover:bg-[#cbd4ce]'}`}>
+    <button type="button" onClick={onClick} disabled={desativado} aria-pressed={selecionado} className={`${estilo} text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${selecionado ? '' : 'enabled:hover:bg-cizento-escuro'}`}>
       {children}
     </button>
   )

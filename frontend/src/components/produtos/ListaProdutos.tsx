@@ -32,11 +32,12 @@ interface ListaProdutosProps {
   categorias: Categoria[]
   fornecedores: Fornecedor[]
   podeEditar: boolean
+  pesquisa: string
   onMudou: () => void
 }
 
-export default function ListaProdutos({ categorias, fornecedores, podeEditar, onMudou }: ListaProdutosProps) {
-  const [filtros, setFiltros] = useState<FiltrosProduto>({ nome: '', categoria_id: '', situacao: '', ordenar: 'nome_asc', pagina: 1 })
+export default function ListaProdutos({ categorias, fornecedores, podeEditar, pesquisa, onMudou }: ListaProdutosProps) {
+  const [filtros, setFiltros] = useState<FiltrosProduto>({ nome: pesquisa, categoria_id: '', situacao: '', ordenar: 'nome_asc', pagina: 1 })
   const [versao, setVersao] = useState(0)
   const [dados, setDados] = useState<PaginaProdutos | null>(null)
   const [erro, setErro] = useState('')

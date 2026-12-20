@@ -3,6 +3,7 @@ const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
 const { processarPagamento, obterPagamentosVenda } = require("../servicos/pagamentoService")
 const { gerarReciboTexto, gerarReciboPDF } = require("../servicos/reciboService")
+const { lerLoja } = require("../servicos/lojaService")
 const { registarLog } = require("../servicos/permissaoService")
 const { responderErro } = require("../servicos/erros")
 const { finalizarVenda, cancelarVenda, listarVendas, verDetalhesVenda } = require("../servicos/vendaService")
@@ -107,13 +108,17 @@ router.get("/:id/pagamentos", permissao("vendas", "ver"), async (req, res) => {
     }
 })
 
-router.get("/:id/recibo", permissao("vendas", "ver"), carregarVenda, (req, res) => {
-    res.status(200).type("text/plain").send(gerarReciboTexto(req.venda))
+router.get("/:id/recibo", permissao("vendas", "ver"), carregarVenda, async (req, res) => {
+    try {
+        res.status(200).type("text/plain").send(gerarReciboTexto(req.venda, await lerLoja()))
+    } catch (erro) {
+        responderErro(res, erro, "erro ao gerar o recibo")
+    }
 })
 
 router.get("/:id/recibo/pdf", permissao("vendas", "ver"), carregarVenda, async (req, res) => {
     try {
-        let pdf = await gerarReciboPDF(req.venda)
+        let pdf = await gerarReciboPDF(req.venda, await lerLoja())
         res.setHeader("Content-Type", "application/pdf")
         res.setHeader("Content-Disposition", `attachment; filename=recibo-${req.venda.numero_venda}.pdf`)
         res.status(200).send(pdf)

@@ -1,0 +1,89 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Alerta from '@/components/ui/Alerta'
+import Botao from '@/components/ui/Botao'
+import CampoSenha from '@/components/ui/CampoSenha'
+import Carregando from '@/components/ui/Carregando'
+import Etiqueta from '@/components/ui/Etiqueta'
+import { formatarData } from '@/lib/formatos'
+import { useGuardar } from '@/lib/guardar'
+import { nomeNavegador } from '@/lib/navegador'
+import { mensagemErro } from '@/services/api'
+import { listarSessoes, mudarSenha, terminarOutrasSessoes } from '@/services/perfil'
+import type { Sessao } from '@/types'
+import { BotaoGuardar, Seccao } from './Seccao'
+
+const vazio = { atual: '', nova: '', repetir: '' }
+
+export default function Seguranca() {
+  const [form, setForm] = useState(vazio)
+  const [sessoes, setSessoes] = useState<Sessao[] | null>(null)
+  const [versao, setVersao] = useState(0)
+  const [erroSessoes, setErroSessoes] = useState('')
+  const { setErro, mudou, guardar, ...estado } = useGuardar('Não foi possível mudar a senha.')
+
+  useEffect(() => {
+    let ativo = true
+    listarSessoes()
+      .then((s) => ativo && setSessoes(s))
+      .catch((e) => ativo && setErroSessoes(mensagemErro(e, 'Não foi possível carregar as sessões.')))
+    return () => { ativo = false }
+  }, [versao])
+
+  const campo = (nome: keyof typeof form) => ({
+    value: form[nome],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => { mudou(); setForm({ ...form, [nome]: e.target.value }) },
+  })
+
+  function submeter(e: React.FormEvent) {
+    e.preventDefault()
+    if (form.nova !== form.repetir) return setErro('As senhas novas não são iguais.')
+    guardar(async () => {
+      await mudarSenha(form.atual, form.nova)
+      setForm(vazio)
+      setVersao((v) => v + 1)
+    })
+  }
+
+  async function terminar() {
+    setErroSessoes('')
+    try {
+      await terminarOutrasSessoes()
+      setVersao((v) => v + 1)
+    } catch (e) {
+      setErroSessoes(mensagemErro(e, 'Não foi possível terminar as sessões.'))
+    }
+  }
+
+  return (
+    <Seccao titulo="Segurança" texto="Muda a tua senha e vê onde tens a sessão aberta.">
+      <form onSubmit={submeter} className="p-6 space-y-4 bg-white rounded-xl">
+        <h3 className="font-semibold text-gray-900">Mudar a senha</h3>
+        <CampoSenha rotulo="Senha atual" autoComplete="current-password" {...campo('atual')} required />
+        <CampoSenha rotulo="Senha nova (mínimo 6 caracteres)" autoComplete="new-password" minLength={6} maxLength={72} {...campo('nova')} required />
+        <CampoSenha rotulo="Repetir a senha nova" autoComplete="new-password" {...campo('repetir')} required />
+        <p className="text-xs text-gray-600">Ao mudar a senha, as outras sessões são terminadas.</p>
+        <BotaoGuardar {...estado} texto="Mudar senha" />
+      </form>
+
+      <div className="p-6 space-y-4 bg-white rounded-xl">
+        <h3 className="font-semibold text-gray-900">Onde tens a sessão aberta</h3>
+        <Alerta>{erroSessoes}</Alerta>
+        {!sessoes && !erroSessoes && <Carregando />}
+        <ul className="divide-y divide-gray-200">
+          {sessoes?.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-gray-900">{nomeNavegador(s.navegador)}</p>
+                <p className="text-xs text-gray-600">Entrou em {formatarData(s.criada_em)}, visto em {formatarData(s.vista_em)}</p>
+              </div>
+              {s.atual && <Etiqueta texto="Esta sessão" cor="bg-green-100 text-green-800" />}
+            </li>
+          ))}
+        </ul>
+        {sessoes && sessoes.length > 1 && <Botao variante="secundario" onClick={terminar} className="w-full">Terminar as outras sessões</Botao>}
+      </div>
+    </Seccao>
+  )
+}

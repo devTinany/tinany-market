@@ -6,6 +6,7 @@ import {
   FiHome, FiPackage, FiUsers, FiShoppingCart, FiBarChart2, 
   FiSettings, FiBell, FiHelpCircle, FiX, FiUser, FiLogOut 
 } from 'react-icons/fi'
+import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
 import { useNotificacoes } from '@/context/notificacao'
 
@@ -128,7 +129,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="bg-[#24514e] rounded-xl p-3 flex flex-col items-center text-center">
             <div className="relative mb-2">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#3d7a75] to-verde flex items-center justify-center text-dour font-bold text-lg border-2 border-dour/30">
-                {getInitials(usuario?.nome)}
+                <Avatar imagem={usuario?.imagem}>{getInitials(usuario?.nome)}</Avatar>
               </div>
               <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-[#24514e]"></div>
             </div>

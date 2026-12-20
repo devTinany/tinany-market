@@ -2,6 +2,7 @@ const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const { responderErro } = require("../servicos/erros")
+const { dataValida } = require("../servicos/validar")
 const {
     listarPromocoes,
     listarPromocoesAtivas,
@@ -24,12 +25,6 @@ router.param("id", (req, res, next, id) => {
 const tipos = ["percentual", "fixo", "quantidade", "valor_minimo"]
 const idValido = (v) => Number.isInteger(v) && v > 0
 const valorValido = (v) => typeof v === "number" && v > 0 && v < 100000000
-
-function dataValida(d) {
-    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false
-    let data = new Date(d + "T00:00:00Z")
-    return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(d)
-}
 
 function validar(req, res, next) {
     let c = req.body || {}

@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useMemo, useSyncExternalStore, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { entrar } from '@/services/auth'
+import { lerUsuario } from '@/lib/sessao'
+import { entrar, sair } from '@/services/auth'
 import type { Usuario } from '@/types'
 
 interface AuthContextType {
@@ -10,6 +11,8 @@ interface AuthContextType {
   carregando: boolean
   login: (email: string, senha: string) => Promise<void>
   logout: () => void
+  // guarda o que mudou no perfil ou nas preferencias
+  atualizarUsuario: (dados: Partial<Usuario>) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -28,15 +31,6 @@ function subscrever(ouvinte: () => void) {
 
 const lerSessao = () => (localStorage.getItem('token') ? localStorage.getItem('usuario') : null)
 
-function lerUsuario(texto: string | null | undefined): Usuario | null {
-  if (!texto) return null
-  try {
-    return JSON.parse(texto)
-  } catch {
-    return null
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   // no servidor ainda nao se sabe se ha sessao
@@ -50,7 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     avisar()
   }
 
+  function atualizarUsuario(dados: Partial<Usuario>) {
+    const atual = lerUsuario(localStorage.getItem('usuario'))
+    if (!atual) return
+    localStorage.setItem('usuario', JSON.stringify({ ...atual, ...dados }))
+    avisar()
+  }
+
   function logout() {
+    sair()
     localStorage.removeItem('token')
     localStorage.removeItem('usuario')
     avisar()
@@ -58,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, carregando: sessao === undefined, login, logout }}>
+    <AuthContext.Provider value={{ usuario, carregando: sessao === undefined, login, logout, atualizarUsuario }}>
       {children}
     </AuthContext.Provider>
   )

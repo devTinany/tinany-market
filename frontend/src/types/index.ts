@@ -1,8 +1,72 @@
+export interface Preferencias {
+  tema: 'claro' | 'escuro' | 'sistema'
+  letra: 'pequena' | 'media' | 'grande'
+  avisar_stock: boolean
+  avisar_mensagens: boolean
+  sino_toca: boolean
+  formato_data: 'dma' | 'amd'
+  hora_12: boolean
+}
+
 export interface Usuario {
   id: number
   nome: string
   email: string
   tipo: 'admin' | 'funcionario'
+  imagem: string | null
+  preferencias: Preferencias
+}
+
+export interface DadosPerfil {
+  nome: string
+  email: string
+  telefone: string | null
+  data_nascimento: string | null
+  genero: 'masculino' | 'feminino' | null
+  localizacao: string | null
+  codigo_postal: string | null
+}
+
+export interface Perfil extends DadosPerfil {
+  imagem: string | null
+  nivel: string | null
+  // null com o caixa fechado
+  caixa_desde: string | null
+  vendas_mes: number
+  total_mes: number
+}
+
+export interface Sessao {
+  id: string
+  navegador: string | null
+  criada_em: string
+  vista_em: string
+  atual: boolean
+}
+
+export interface Conta {
+  id: number
+  nome: string
+  email: string
+  imagem: string | null
+  bloqueado: number
+  tem_senha: number
+  nivel_acesso_id: number
+  nivel: string | null
+}
+
+export interface DadosConta {
+  nome: string
+  email: string
+  senha: string
+  nivel_acesso_id: number
+  bloqueado: boolean
+}
+
+export interface NivelAcesso {
+  id: number
+  nome: string
+  descricao: string | null
 }
 
 export interface RespostaLogin {
@@ -202,6 +266,16 @@ export interface Carrinho {
 export type EstadoVenda = 'pendente' | 'paga' | 'cancelada'
 export type Metodo = 'dinheiro' | 'cartao' | 'multicaixa' | 'transferencia'
 
+export interface Loja {
+  nome: string
+  endereco: string
+  telefone: string
+  nif: string
+  slogan: string
+  suporte: string
+  metodos: Metodo[]
+}
+
 export interface Venda {
   id: number
   numero_venda: string
@@ -225,6 +299,7 @@ export interface FiltrosVenda {
   inicio: string
   fim: string
   pagina: number
+  limite?: number
   cliente_id?: number
 }
 

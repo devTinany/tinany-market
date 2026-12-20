@@ -1,70 +1,38 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { FaArrowLeft } from 'react-icons/fa'
+import { Aviso, CaixaEntrada, classeBotao, classeCampo } from '@/components/layout/CaixaEntrada'
+import { mensagemErro } from '@/services/api'
+import { pedirRecuperacao } from '@/services/auth'
 
 export default function RecuperarSenhaPage() {
   const [email, setEmail] = useState('')
-  const [enviado, setEnviado] = useState(false)
+  const [resposta, setResposta] = useState('')
   const [erro, setErro] = useState('')
+  const [ocupado, setOcupado] = useState(false)
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault()
     setErro('')
-    
-    // falta ligar ao backend
-    setEnviado(true)
+    setOcupado(true)
+    try {
+      setResposta(await pedirRecuperacao(email))
+    } catch (e) {
+      setErro(mensagemErro(e, 'Não foi possível enviar o pedido.'))
+    } finally {
+      setOcupado(false)
+    }
   }
 
   return (
-    <main className="bg-cizento min-h-screen w-full flex flex-col justify-center items-center">
-      <section className="w-full max-w-[460px] p-[10px] flex flex-col gap-1.5">
-        <Link href="/" className="flex items-center gap-2 text-itext mb-4 hover:text-dour transition">
-          <FaArrowLeft /> Voltar ao login
-        </Link>
-
-        <h1 className="text-center text-3xl">Recuperar Senha</h1>
-        <p className="text-center mb-[10px] text-xs text-itext">
-          Insere o teu email para receberes um link de recuperação
-        </p>
-
-        {enviado ? (
-          <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded text-sm text-center">
-            Email enviado! Verifica a tua caixa de entrada.
-          </div>
-        ) : (
-          <>
-            {erro && (
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm text-center">
-                {erro}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="flex flex-col gap-1.5">
-                <input
-                  className="px-4 text-base font-normal w-full h-10 bg-inp border border-cizento rounded-lg placeholder:text-itext focus:border-dour focus:outline-none"
-                  type="email"
-                  name="email"
-                  id="email"
-                  placeholder="Email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </label>
-
-              <button
-                className="h-10 w-full font-semibold bg-dour border-0 rounded-lg focus:outline-none"
-                type="submit"
-              >
-                Enviar Link de Recuperação
-              </button>
-            </form>
-          </>
-        )}
-      </section>
-    </main>
+    <CaixaEntrada titulo="Recuperar Senha" texto="Insere o teu email para receberes um link de recuperação">
+      <Aviso>{erro}</Aviso>
+      {resposta ? <Aviso bom>{resposta}</Aviso> : (
+        <form onSubmit={enviar} className="flex flex-col gap-3">
+          <input type="email" aria-label="Email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={classeCampo} />
+          <button type="submit" disabled={ocupado} className={classeBotao}>{ocupado ? 'A enviar...' : 'Enviar Link de Recuperação'}</button>
+        </form>
+      )}
+    </CaixaEntrada>
   )
 }

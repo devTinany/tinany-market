@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import ListaCategorias from '@/components/produtos/ListaCategorias'
 import ListaFornecedores from '@/components/produtos/ListaFornecedores'
 import ListaProdutos from '@/components/produtos/ListaProdutos'
 import Alerta from '@/components/ui/Alerta'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
+import Carregando from '@/components/ui/Carregando'
 import Separadores from '@/components/ui/Separadores'
 import { useAuth } from '@/context/AuthContext'
 import { mensagemErro } from '@/services/api'
@@ -15,7 +17,8 @@ import type { Categoria, Fornecedor } from '@/types'
 
 const separadores = ['Produtos', 'Categorias', 'Fornecedores'] as const
 
-export default function ProdutosPage() {
+function Produtos() {
+  const pesquisa = useSearchParams().get('pesquisa') ?? ''
   const { usuario } = useAuth()
   const podeEditar = usuario?.tipo === 'admin'
   const [separador, setSeparador] = useState<(typeof separadores)[number]>('Produtos')
@@ -45,10 +48,14 @@ export default function ProdutosPage() {
       <div className="space-y-6">
         <Separadores itens={separadores} ativo={separador} onMudar={setSeparador} />
         <Alerta>{erro}</Alerta>
-        {separador === 'Produtos' && <ListaProdutos categorias={categorias} fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
+        {separador === 'Produtos' && <ListaProdutos key={pesquisa} pesquisa={pesquisa} categorias={categorias} fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
         {separador === 'Categorias' && <ListaCategorias categorias={categorias} podeEditar={podeEditar} onMudou={atualizar} />}
         {separador === 'Fornecedores' && <ListaFornecedores fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
       </div>
     </div>
   )
+}
+
+export default function ProdutosPage() {
+  return <Suspense fallback={<Carregando />}><Produtos /></Suspense>
 }

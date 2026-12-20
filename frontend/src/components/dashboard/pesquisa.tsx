@@ -1,164 +1,146 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { FiSearch, FiPackage, FiUsers, FiShoppingCart, FiX } from 'react-icons/fi'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { FiPackage, FiSearch, FiShoppingCart, FiUsers, FiX } from 'react-icons/fi'
+import { formatarData, formatarKz } from '@/lib/formatos'
+import { pesquisarClientes } from '@/services/clientes'
+import { pesquisarProdutos } from '@/services/produtos'
+import { listarVendas } from '@/services/vendas'
 
-interface Product { id: number; name: string; category: string; price: number; stock: number; }
-interface Customer { id: number; name: string; email: string; totalSpent: number; }
-interface Sale { id: number; customer: string; total: number; time: string; items: number; }
+interface Linha {
+  id: number
+  link: string
+  titulo: string
+  nota: string
+  valor?: string
+}
 
-const searchData = {
-  products: [
-    { id: 1, name: 'Leite Integral', category: 'Laticínios', price: 4.50, stock: 5 },
-    { id: 2, name: 'Pão Francês', category: 'Padaria', price: 0.75, stock: 120 },
-    { id: 3, name: 'Café Torrado', category: 'Bebidas', price: 12.90, stock: 45 },
-  ] as Product[],
-  customers: [
-    { id: 1, name: 'Maria Silva', email: 'maria@email.com', totalSpent: 1250 },
-    { id: 2, name: 'João Santos', email: 'joao@email.com', totalSpent: 890 },
-  ] as Customer[],
-  sales: [
-    { id: 1234, customer: 'Maria Silva', total: 156.00, time: '10:30', items: 8 },
-    { id: 1235, customer: 'João Santos', total: 89.50, time: '10:45', items: 5 },
-  ] as Sale[],
+interface Grupo {
+  nome: string
+  icone: ReactNode
+  linhas: Linha[]
+}
+
+// se uma das partes falhar mostram-se as outras
+async function pesquisar(termo: string) {
+  const [produtos, clientes, vendas] = await Promise.allSettled([
+    pesquisarProdutos({ nome: termo, categoria_id: '', situacao: '', ordenar: 'nome_asc', pagina: 1, limite: 4 }),
+    pesquisarClientes(termo, 1, 4),
+    listarVendas({ pesquisa: termo, status: '', inicio: '', fim: '', pagina: 1, limite: 4 }),
+  ])
+  if ([produtos, clientes, vendas].every((r) => r.status === 'rejected')) throw new Error('sem resposta')
+
+  const grupos: Grupo[] = [
+    {
+      nome: 'Produtos',
+      icone: <FiPackage size={16} />,
+      linhas: produtos.status !== 'fulfilled' ? [] : produtos.value.produtos.map((p) => ({
+        id: p.id, link: `/dashboard/produtos?pesquisa=${encodeURIComponent(p.nome)}`, titulo: p.nome, nota: `${p.categoria_nome ?? 'Sem categoria'}, ${p.estoque} em stock`, valor: formatarKz(p.preco),
+      })),
+    },
+    {
+      nome: 'Clientes',
+      icone: <FiUsers size={16} />,
+      linhas: clientes.status !== 'fulfilled' ? [] : clientes.value.clientes.map((c) => ({
+        id: c.id, link: `/dashboard/clientes/${c.id}`, titulo: c.nome, nota: c.telefone || c.email || 'Sem contacto',
+      })),
+    },
+    {
+      nome: 'Vendas',
+      icone: <FiShoppingCart size={16} />,
+      linhas: vendas.status !== 'fulfilled' ? [] : vendas.value.vendas.map((v) => ({
+        id: v.id, link: `/dashboard/vendas/faturas?venda=${v.id}`, titulo: v.numero_venda, nota: `${v.cliente ?? 'Sem cliente'}, ${formatarData(v.data_venda)}`, valor: formatarKz(v.total),
+      })),
+    },
+  ]
+  return grupos.filter((g) => g.linhas.length > 0)
 }
 
 export default function Pesquisa() {
-  const [query, setQuery] = useState('')
-  const [showResults, setShowResults] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [results, setResults] = useState<{ products: Product[]; customers: Customer[]; sales: Sale[] }>({
-    products: [],
-    customers: [],
-    sales: []
-  })
-  const searchRef = useRef<HTMLDivElement>(null)
+  const [texto, setTexto] = useState('')
+  const [aberta, setAberta] = useState(false)
+  const [campoTelemovel, setCampoTelemovel] = useState(false)
+  const [resultado, setResultado] = useState<{ termo: string; grupos: Grupo[]; erro: boolean } | null>(null)
+  const caixa = useRef<HTMLDivElement>(null)
+  const termo = texto.trim()
 
   useEffect(() => {
-    if (query.trim() === '') {
-      setResults({ products: [], customers: [], sales: [] })
-      setShowResults(false)
-      return
+    if (!termo) return
+    let ativo = true
+    const espera = setTimeout(() => {
+      pesquisar(termo)
+        .then((grupos) => ativo && setResultado({ termo, grupos, erro: false }))
+        .catch(() => ativo && setResultado({ termo, grupos: [], erro: true }))
+    }, 250)
+    return () => {
+      ativo = false
+      clearTimeout(espera)
     }
+  }, [termo])
 
-    const lowerQuery = query.toLowerCase()
-    setResults({
-      products: searchData.products.filter((p) => p.name.toLowerCase().includes(lowerQuery) || p.category.toLowerCase().includes(lowerQuery)),
-      customers: searchData.customers.filter((c) => c.name.toLowerCase().includes(lowerQuery) || c.email.toLowerCase().includes(lowerQuery)),
-      sales: searchData.sales.filter((s) => s.id.toString().includes(lowerQuery) || s.customer.toLowerCase().includes(lowerQuery)),
-    })
-    setShowResults(true)
-  }, [query])
+  function fechar() {
+    setAberta(false)
+    setCampoTelemovel(false)
+  }
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setShowResults(false)
-        setMobileOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    const clicarFora = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) fechar() }
+    document.addEventListener('mousedown', clicarFora)
+    return () => document.removeEventListener('mousedown', clicarFora)
   }, [])
 
-  const hasResults = results.products.length > 0 || results.customers.length > 0 || results.sales.length > 0
+  const campo = (classe: string, foco = false) => (
+    <div className="flex items-center px-3 py-2 bg-gray-100 rounded-lg focus-within:ring-2 focus-within:ring-dour/30">
+      <FiSearch className="text-gray-500 shrink-0" size={18} />
+      <input
+        type="text"
+        placeholder="Pesquisar..."
+        aria-label="Pesquisar produtos, clientes e vendas"
+        value={texto}
+        autoFocus={foco}
+        onChange={(e) => { setTexto(e.target.value); setAberta(true) }}
+        onFocus={() => setAberta(true)}
+        className={`ml-2 text-sm bg-transparent border-none outline-none placeholder-gray-500 ${classe}`}
+      />
+      {texto && <button type="button" onClick={() => setTexto('')} aria-label="Limpar pesquisa" className="ml-1 text-gray-500 hover:text-gray-700"><FiX size={16} /></button>}
+    </div>
+  )
+
+  const mostrar = aberta && termo && resultado?.termo === termo
 
   return (
-    <div ref={searchRef} className="relative">
-      {/* lupa no telemovel */}
-      <button
-        onClick={() => setMobileOpen(!mobileOpen)}
-        className="md:hidden p-2 hover:bg-gray-100 rounded-lg text-gray-600 transition-colors"
-        title="Pesquisar"
-      >
+    <div ref={caixa} className="relative" onKeyDown={(e) => { if (e.key === 'Escape') fechar() }}>
+      <button type="button" onClick={() => setCampoTelemovel(!campoTelemovel)} title="Pesquisar" aria-label="Pesquisar" className="p-2 text-gray-600 rounded-lg md:hidden hover:bg-gray-100">
         <FiSearch size={20} />
       </button>
+      <div className="hidden md:block">{campo('w-48 lg:w-64')}</div>
 
-      {/* campo no telemovel */}
-      {mobileOpen && (
-        <div className="absolute right-0 top-full mt-2 w-72 md:hidden bg-white rounded-xl shadow-2xl border border-gray-200 z-50 p-3">
-          <div className="flex items-center bg-gray-100 rounded-lg px-3 py-2">
-            <FiSearch className="text-gray-400" size={18} />
-            <input
-              type="text"
-              placeholder="Pesquisar..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              autoFocus
-              className="bg-transparent border-none outline-none ml-2 text-sm w-full placeholder-gray-500"
-            />
-            {query && (
-              <button onClick={() => setQuery('')} className="text-gray-400 hover:text-gray-600 ml-1">
-                <FiX size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* campo no computador */}
-      <div className="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-dour/30 transition-all">
-        <FiSearch className="text-gray-400" size={18} />
-        <input
-          type="text"
-          placeholder="Pesquisar..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => query.trim() && setShowResults(true)}
-          className="bg-transparent border-none outline-none ml-2 text-sm w-48 lg:w-64 placeholder-gray-500"
-        />
-        {query && (
-          <button onClick={() => setQuery('')} className="text-gray-400 hover:text-gray-600 ml-1">
-            <FiX size={16} />
-          </button>
-        )}
-      </div>
-
-      {/* resultados */}
-      {showResults && hasResults && (
-        <div className={`absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 overflow-hidden max-h-[500px] overflow-y-auto ${mobileOpen ? 'top-full' : 'top-full'}`}>
-          {results.products.length > 0 && (
-            <div className="border-b border-gray-100">
-              <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase">Produtos</div>
-              {results.products.map((p) => (
-                <div key={p.id} className="w-full px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-dour/20 flex items-center justify-center text-dour"><FiPackage size={16} /></div>
-                  <div className="flex-1"><p className="text-sm font-medium text-gray-800">{p.name}</p><p className="text-xs text-gray-500">{p.category} • Estoque: {p.stock}</p></div>
-                  <p className="text-sm font-bold text-gray-800">R$ {p.price.toFixed(2)}</p>
-                </div>
+      {(campoTelemovel || mostrar) && (
+        <div className={`absolute right-0 z-50 mt-2 overflow-hidden bg-white border border-gray-200 shadow-2xl top-full w-[min(24rem,calc(100vw-2rem))] rounded-xl ${mostrar ? '' : 'md:hidden'}`}>
+          {campoTelemovel && <div className="p-3 md:hidden">{campo('w-full', true)}</div>}
+          {mostrar && (
+            <div className="overflow-y-auto max-h-[70vh]">
+              {resultado.grupos.length === 0 && (
+                <p className="p-6 text-sm text-center text-gray-600">{resultado.erro ? 'Não foi possível pesquisar.' : `Nada encontrado para "${termo}".`}</p>
+              )}
+              {resultado.grupos.map((g) => (
+                <section key={g.nome}>
+                  <h3 className="px-4 py-2 text-xs font-semibold text-gray-600 uppercase bg-gray-50">{g.nome}</h3>
+                  {g.linhas.map((l) => (
+                    <Link key={l.id} href={l.link} onClick={() => { fechar(); setTexto('') }} className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 focus:bg-gray-100 focus:outline-none">
+                      <span className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 bg-dour/20 text-dourado">{g.icone}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium text-gray-900 truncate">{l.titulo}</span>
+                        <span className="block text-xs text-gray-600 truncate">{l.nota}</span>
+                      </span>
+                      {l.valor && <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{l.valor}</span>}
+                    </Link>
+                  ))}
+                </section>
               ))}
             </div>
           )}
-          {results.customers.length > 0 && (
-            <div className="border-b border-gray-100">
-              <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase">Clientes</div>
-              {results.customers.map((c) => (
-                <div key={c.id} className="w-full px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600"><FiUsers size={16} /></div>
-                  <div className="flex-1"><p className="text-sm font-medium text-gray-800">{c.name}</p><p className="text-xs text-gray-500">{c.email}</p></div>
-                </div>
-              ))}
-            </div>
-          )}
-          {results.sales.length > 0 && (
-            <div>
-              <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-gray-500 uppercase">Vendas</div>
-              {results.sales.map((s) => (
-                <div key={s.id} className="w-full px-4 py-3 hover:bg-gray-50 cursor-pointer flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center text-green-600"><FiShoppingCart size={16} /></div>
-                  <div className="flex-1"><p className="text-sm font-medium text-gray-800">Venda #{s.id}</p><p className="text-xs text-gray-500">{s.customer} • {s.time}</p></div>
-                  <p className="text-sm font-bold text-gray-800">R$ {s.total.toFixed(2)}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      
-      {showResults && !hasResults && query.trim() && (
-        <div className="absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 p-8 text-center">
-          <FiSearch size={32} className="mx-auto mb-2 text-gray-300" />
-          <p className="text-sm text-gray-500">Nenhum resultado encontrado para "{query}"</p>
         </div>
       )}
     </div>

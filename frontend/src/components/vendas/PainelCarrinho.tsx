@@ -46,7 +46,7 @@ export default function PainelCarrinho() {
                 {item.desconto > 0 && <s className="mr-1.5">{formatarKz(item.subtotal)}</s>}
                 {formatarKz(item.subtotal - item.desconto)}
               </p>
-              {item.promocao && <p className="text-xs font-semibold text-[#74581a] truncate">{item.promocao}</p>}
+              {item.promocao && <p className="text-xs font-semibold text-dourado truncate">{item.promocao}</p>}
             </div>
             <button type="button" onClick={() => retirar(item.produto_id)} aria-label={`Menos um ${item.nome}`} className="p-2 rounded-lg bg-white hover:bg-gray-100"><Minus size={14} /></button>
             <span className="w-8 text-center text-sm font-semibold">{item.quantidade}</span>

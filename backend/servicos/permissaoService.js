@@ -99,16 +99,6 @@ async function listarLogs(filtros = {}) {
     return logs
 }
 
-async function alterarNivelAcesso(usuarioId, nivelId) {
-    let [resultado] = await conexao.query(
-        `update usuarios set nivel_acesso_id = ?,
-         tipo = if(? = (select id from niveis_acesso where nome = 'admin'), 'admin', 'funcionario')
-         where id = ?`,
-        [nivelId, nivelId, usuarioId]
-    )
-    return resultado.affectedRows > 0
-}
-
 module.exports = {
     verificarPermissao,
     listarPermissoesNivel,
@@ -116,6 +106,5 @@ module.exports = {
     listarNiveisAcesso,
     atualizarPermissao,
     registarLog,
-    listarLogs,
-    alterarNivelAcesso
+    listarLogs
 }

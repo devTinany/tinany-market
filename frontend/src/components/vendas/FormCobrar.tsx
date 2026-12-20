@@ -1,20 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Trash2 } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
+import Carregando from '@/components/ui/Carregando'
 import Selecao from '@/components/ui/Selecao'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
 import { nomesMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
+import { buscarLoja } from '@/services/loja'
 import { cobrarVenda } from '@/services/vendas'
 import type { DetalheVenda, Metodo } from '@/types'
 
-const opcoes = Object.entries(nomesMetodo).map(([valor, texto]) => ({ valor, texto }))
 const centimos = (valor: string | number) => Math.round(Number(valor) * 100)
 
 interface FormCobrarProps {
@@ -25,8 +26,22 @@ interface FormCobrarProps {
 export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
   const { caixa, atualizarCaixa } = useVendas()
   const [linhas, setLinhas] = useState<{ metodo: Metodo; valor: string }[]>([{ metodo: 'dinheiro', valor: venda.total }])
+  const [metodos, setMetodos] = useState<Metodo[] | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
+
+  // so os metodos ligados nas configuracoes
+  useEffect(() => {
+    let ativo = true
+    buscarLoja()
+      .then((loja) => {
+        if (!ativo) return
+        setMetodos(loja.metodos)
+        setLinhas([{ metodo: loja.metodos[0], valor: venda.total }])
+      })
+      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar os métodos de pagamento.')))
+    return () => { ativo = false }
+  }, [venda.total])
 
   if (caixa === null) {
     return (
@@ -37,6 +52,10 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
     )
   }
 
+  if (!metodos) return erro ? <Alerta>{erro}</Alerta> : <Carregando />
+
+  const opcoes = metodos.map((m) => ({ valor: m, texto: nomesMetodo[m] }))
+  const proximo = metodos.find((m) => !linhas.some((l) => l.metodo === m))
   const falta = centimos(venda.total) - linhas.reduce((acc, l) => acc + centimos(l.valor), 0)
 
   function mudar(indice: number, dados: Partial<{ metodo: Metodo; valor: string }>) {
@@ -69,8 +88,8 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
           )}
         </div>
       ))}
-      {linhas.length < 4 && (
-        <button type="button" onClick={() => setLinhas([...linhas, { metodo: 'cartao', valor: falta > 0 ? (falta / 100).toFixed(2) : '' }])} className="flex items-center gap-2 text-sm font-semibold text-[#8a6a1f] hover:underline">
+      {proximo && (
+        <button type="button" onClick={() => setLinhas([...linhas, { metodo: proximo, valor: falta > 0 ? (falta / 100).toFixed(2) : '' }])} className="flex items-center gap-2 text-sm font-semibold text-dourado hover:underline">
           <Plus size={16} /> Dividir por outro método
         </button>
       )}

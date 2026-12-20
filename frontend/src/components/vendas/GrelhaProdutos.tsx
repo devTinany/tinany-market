@@ -60,7 +60,7 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
               <span className={`text-xs ${noCarrinho > 0 ? 'text-gray-900' : 'text-gray-600'}`}>
                 {p.estoque === 0 ? 'Esgotado' : noCarrinho > 0 ? `${noCarrinho} no carrinho` : `${p.estoque} em stock`}
               </span>
-              <span className={`font-bold ${noCarrinho > 0 ? 'text-gray-900' : 'text-[#8a6a1f]'}`}>{formatarKz(p.preco)}</span>
+              <span className={`font-bold ${noCarrinho > 0 ? 'text-gray-900' : 'text-dourado'}`}>{formatarKz(p.preco)}</span>
             </Cartao>
           )
         })}

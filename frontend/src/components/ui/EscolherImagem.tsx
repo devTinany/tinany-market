@@ -37,7 +37,7 @@ export default function EscolherImagem({ atual, ficheiro, onEscolher, onRemover,
       ) : (
         <Foto imagem={atual} tamanho={80} />
       )}
-      <label className="flex items-center gap-2 px-4 py-2 text-sm bg-cizento rounded-lg cursor-pointer hover:bg-[#cbd4ce] focus-within:ring-2 focus-within:ring-dour">
+      <label className="flex items-center gap-2 px-4 py-2 text-sm bg-cizento rounded-lg cursor-pointer hover:bg-cizento-escuro focus-within:ring-2 focus-within:ring-dour">
         <ImagePlus size={16} /> Escolher imagem
         <input type="file" accept={TIPOS.join(',')} onChange={escolher} className="sr-only" />
       </label>

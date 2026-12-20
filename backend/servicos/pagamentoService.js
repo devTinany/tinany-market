@@ -2,6 +2,7 @@ const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
 const { bloquearCaixa, gravarMovimento } = require("./caixaService")
 const { erroPedido } = require("./erros")
+const { lerLoja } = require("./lojaService")
 
 const metodos = ["dinheiro", "cartao", "multicaixa", "transferencia"]
 
@@ -12,6 +13,10 @@ async function processarPagamento(vendaId, pagamentos, usuarioId) {
     let linhas = pagamentos.map(p => ({ metodo: p?.metodo, pago: centimos(p?.valor_pago) }))
     if (linhas.some(p => !metodos.includes(p.metodo))) throw erroPedido("método de pagamento inválido")
     if (linhas.some(p => !(p.pago > 0 && p.pago < 10000000000))) throw erroPedido("valor de pagamento inválido")
+
+    let { metodos: ligados } = await lerLoja()
+    let desligado = linhas.find(p => !ligados.includes(p.metodo))
+    if (desligado) throw erroPedido("esse método de pagamento está desligado nas configurações")
 
     return transacao(async (con) => {
         let [vendas] = await con.query("select numero_venda, total, status from vendas where id = ? for update", [vendaId])
@@ -63,4 +68,4 @@ async function obterPagamentosVenda(vendaId) {
     return pagamentos
 }
 
-module.exports = { processarPagamento, obterPagamentosVenda }
+module.exports = { metodos, processarPagamento, obterPagamentosVenda }

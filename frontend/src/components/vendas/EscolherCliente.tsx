@@ -66,7 +66,7 @@ export default function EscolherCliente({ opcional = true }: { opcional?: boolea
         </ul>
       )}
       {pode('clientes.criar') && (
-        <button type="button" onClick={() => setNovo(true)} className="flex items-center gap-2 text-sm font-semibold text-[#74581a] hover:underline"><UserPlus size={16} /> Novo cliente</button>
+        <button type="button" onClick={() => setNovo(true)} className="flex items-center gap-2 text-sm font-semibold text-dourado hover:underline"><UserPlus size={16} /> Novo cliente</button>
       )}
       <Modal aberto={novo} titulo="Novo cliente" onFechar={() => setNovo(false)}>
         <FormCliente cliente={null} onGuardado={escolher} />

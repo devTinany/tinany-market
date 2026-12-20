@@ -13,12 +13,11 @@ import Interruptor from '@/components/ui/Interruptor'
 import PainelLateral from '@/components/ui/PainelLateral'
 import { useAuth } from '@/context/AuthContext'
 import { estadosPromocao, regraPromocao } from '@/lib/promocoes'
+import { formatarDia } from '@/lib/formatos'
 import { mensagemErro } from '@/services/api'
 import { eliminarPromocao, ligarPromocao, listarPromocoes } from '@/services/promocoes'
 import type { Promocao } from '@/types'
 import FormPromocao from './FormPromocao'
-
-const dia = (data: string) => data.split('-').reverse().join('/')
 
 export default function Promocoes() {
   const { usuario } = useAuth()
@@ -71,7 +70,7 @@ export default function Promocoes() {
                 <p className="font-semibold">{regraPromocao(p)}</p>
                 {p.produto_nome && <p>Produto: {p.produto_nome}</p>}
                 {p.categoria_nome && <p>Categoria: {p.categoria_nome}</p>}
-                <p>De {dia(p.data_inicio)} até {dia(p.data_fim)}</p>
+                <p>De {formatarDia(p.data_inicio)} até {formatarDia(p.data_fim)}</p>
                 {p.descricao && <p className="mt-1 text-gray-600 break-words">{p.descricao}</p>}
               </div>
               {podeEditar && (

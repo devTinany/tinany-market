@@ -9,7 +9,7 @@ import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
 import PainelCarrinho from './PainelCarrinho'
 
-const estilo = 'flex items-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-cizento hover:bg-[#cbd4ce] transition-colors'
+const estilo = 'flex items-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-cizento hover:bg-cizento-escuro transition-colors'
 
 // botoes do topo das paginas de venda
 export default function AcoesVenda() {

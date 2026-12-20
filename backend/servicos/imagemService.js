@@ -17,7 +17,7 @@ async function apagarFicheiro(nome) {
     if (nome) await fs.rm(path.join(pasta, path.basename(nome)), { force: true })
 }
 
-// tabela e sempre "produtos" ou "categorias"
+// tabela e sempre "produtos", "categorias" ou "usuarios"
 async function guardarImagem(tabela, id, dados) {
     let [linhas] = await conexao.query("select imagem from ?? where id = ?", [tabela, id])
     if (linhas.length === 0) return null

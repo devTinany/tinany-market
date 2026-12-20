@@ -1,0 +1,67 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import Alerta from '@/components/ui/Alerta'
+import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
+import Cartao from '@/components/ui/Cartao'
+import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
+import { linkWhatsApp } from '@/lib/whatsapp'
+import { mensagemErro } from '@/services/api'
+import { buscarLoja } from '@/services/loja'
+
+const perguntas = [
+  ['Como faço uma venda?', 'Abre o caixa em Vendas, Caixa. Depois escolhe a categoria, toca nos produtos, abre o carrinho e carrega em "Finalizar venda". No fim, carrega em "Cobrar".'],
+  ['Porque não consigo cobrar?', 'Só se cobra com o teu caixa aberto. Se estiver fechado, abre-o em Vendas, Caixa. Se faltar um método de pagamento, pode estar desligado nas configurações da loja.'],
+  ['Como anulo uma venda?', 'Em Vendas, Faturas, escolhe a venda e carrega em "Cancelar venda". Os produtos voltam ao stock. Só o gerente e o admin podem cancelar.'],
+  ['Como dou entrada de stock?', 'O admin pode fazê-lo em Produtos, ou em Notificações, Alertas, com o botão "Repor".'],
+  ['Porque é que o sino está vermelho?', 'Há produtos com stock baixo ou esgotados, ou mensagens do WhatsApp por ler. Abre Notificações para veres quais.'],
+  ['Como guardo uma encomenda?', 'Põe os produtos no carrinho e escolhe "Guardar como encomenda". O stock só baixa quando a entregares.'],
+  ['Porque o dashboard mostra só as minhas vendas?', 'O gerente e o admin veem a loja toda. As outras contas veem apenas o que venderam.'],
+  ['Esqueci-me da senha. E agora?', 'Na entrada, carrega em "Esqueceste a tua palavra-passe?". Se não receberes o email, pede ao administrador uma senha nova.'],
+]
+
+export default function SuportePage() {
+  const [telefone, setTelefone] = useState<string | null>(null)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+    buscarLoja()
+      .then((loja) => ativo && setTelefone(loja.suporte))
+      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar o contacto.')))
+    return () => { ativo = false }
+  }, [])
+
+  return (
+    <div className="p-6">
+      <CabecalhoPagina titulo="Suporte" caminho={['Suporte']} voltar="/dashboard" />
+      <div className="grid items-start gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+        <section className="space-y-3 lg:col-span-2">
+          <h2 className="font-bold text-gray-900">Perguntas frequentes</h2>
+          {perguntas.map(([pergunta, resposta]) => (
+            <details key={pergunta} className="group bg-cizento rounded-2xl">
+              <summary className="flex items-center justify-between gap-4 p-5 text-sm font-semibold text-gray-900 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                {pergunta}
+                <ChevronDown size={18} className="transition-transform shrink-0 group-open:rotate-180" />
+              </summary>
+              <p className="px-5 pb-5 text-sm text-gray-700">{resposta}</p>
+            </details>
+          ))}
+        </section>
+        <Cartao className="space-y-4">
+          <h2 className="font-bold text-gray-900">Falar com alguém</h2>
+          <Alerta>{erro}</Alerta>
+          {telefone !== null && (linkWhatsApp(telefone) ? (
+            <>
+              <p className="text-sm text-gray-700">Não encontraste a resposta? Escreve para {telefone}.</p>
+              <LigacaoWhatsApp telefone={telefone} texto="Olá, preciso de ajuda com o SmartPOS." className="w-full">Pedir ajuda</LigacaoWhatsApp>
+            </>
+          ) : (
+            <p className="text-sm text-gray-700">O administrador ainda não indicou um contacto. Pode fazê-lo em Configurações de Checkout.</p>
+          ))}
+        </Cartao>
+      </div>
+    </div>
+  )
+}

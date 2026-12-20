@@ -16,6 +16,8 @@ app.use(express.json())
 
 app.use("/", require("./routes/login"))
 app.use("/usuarios", require("./routes/usuarios"))
+app.use("/perfil", require("./routes/perfil"))
+app.use("/loja", require("./routes/loja"))
 app.use("/produtos", require("./routes/produtos"))
 app.use("/estoque", require("./routes/estoque"))
 app.use("/categorias", require("./routes/categorias"))

@@ -1,111 +1,77 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
-const verificarPermissaoMiddleware = require("../middleware/permissao")
-const { registarLog, alterarNivelAcesso } = require("../servicos/permissaoService")
-const {
-    criarUsuario,
-    listarUsuarios,
-    alterarUsuario,
-    eliminarUsuario
-} = require("../servicos/usuarioService")
+const { responderErro } = require("../servicos/erros")
+const { registarLog } = require("../servicos/permissaoService")
+const { texto, emailValido, senhaValida } = require("../servicos/validar")
+const { criarConta, listarUsuarios, alterarConta, eliminarUsuario } = require("../servicos/usuarioService")
 
 const router = express.Router()
 
-router.get("/", verificarToken, verificarAdmin, async (req, res) => {
+router.use(verificarToken, verificarAdmin)
+
+router.param("id", (req, res, next, id) => {
+    req.contaId = Number(id)
+    if (!Number.isInteger(req.contaId) || req.contaId <= 0) return res.status(400).json({ mensagem: "id inválido" })
+    next()
+})
+
+// na edicao a senha e opcional
+const validar = (nova) => (req, res, next) => {
+    let c = req.body || {}
+    let erro = (mensagem) => res.status(400).json({ mensagem })
+    let nome = texto(c.nome)
+    let email = texto(c.email)
+    if (!nome || nome.length > 100) return erro("escreve um nome até 100 caracteres")
+    if (!emailValido(email)) return erro("email inválido")
+    if ((nova || c.senha) && !senhaValida(c.senha)) return erro("a senha deve ter entre 6 e 72 caracteres")
+    if (!Number.isInteger(c.nivel_acesso_id)) return erro("escolhe o nível")
+    if (!nova && typeof c.bloqueado !== "boolean") return erro("dados inválidos")
+    req.dados = { nome, email, senha: c.senha || null, nivelId: c.nivel_acesso_id, bloqueado: c.bloqueado }
+    next()
+}
+
+const anotar = (req, acao, detalhes) =>
+    registarLog(req.usuario.id, acao, "usuarios", detalhes, req.ip, req.get("user-agent"))
+
+router.get("/", async (req, res) => {
     try {
-        let usuarios = await listarUsuarios()
-        res.status(200).json(usuarios)
+        res.status(200).json(await listarUsuarios())
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar utilizadores" })
+        responderErro(res, erro, "erro ao listar utilizadores")
     }
 })
 
-router.post("/", verificarToken, verificarAdmin, async (req, res) => {
-    let { nome, email, senha, tipo } = req.body
-    if (typeof nome !== "string" || nome.trim() === "" || typeof email !== "string" || email.trim() === "" || typeof senha !== "string" || senha.length < 6) {
-        return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
-    }
-
-    tipo = tipo || "funcionario"
-    if (tipo !== "admin" && tipo !== "funcionario") {
-        return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
-    }
-
+router.post("/", validar(true), async (req, res) => {
     try {
-        let usuario = await criarUsuario(nome.trim(), email.trim(), senha, tipo)
-        res.status(201).json(usuario)
+        let conta = await criarConta(req.dados)
+        await anotar(req, "criou utilizador", `utilizador ${conta.id}, nível ${req.dados.nivelId}`)
+        res.status(201).json(conta)
     } catch (erro) {
-        if (erro.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({ mensagem: "email ja cadastrado" })
-        }
-        res.status(500).json({ mensagem: "erro ao criar utilizador" })
+        responderErro(res, erro, "erro ao criar utilizador")
     }
 })
 
-router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-
-    let { nome, email, senha, tipo } = req.body
-    if (typeof nome !== "string" || nome.trim() === "" || typeof email !== "string" || email.trim() === "" || (tipo !== "admin" && tipo !== "funcionario")) {
-        return res.status(400).json({ mensagem: "dados do utilizador invalidos" })
-    }
-    if (senha && (typeof senha !== "string" || senha.length < 6)) {
-        return res.status(400).json({ mensagem: "a senha deve ter pelo menos 6 caracteres" })
-    }
-
+router.put("/:id", validar(false), async (req, res) => {
     try {
-        let usuario = await alterarUsuario(id, nome.trim(), email.trim(), senha, tipo)
-        if (usuario === null) return res.status(404).json({ mensagem: "utilizador nao encontrado" })
-        res.status(200).json(usuario)
+        await alterarConta(req.contaId, req.dados, req.usuario.id)
+        let { nivelId, bloqueado, senha } = req.dados
+        await anotar(req, "alterou utilizador", `utilizador ${req.contaId}, nível ${nivelId}${bloqueado ? ", bloqueado" : ""}${senha ? ", senha nova" : ""}`)
+        res.status(200).json({ mensagem: "utilizador alterado" })
     } catch (erro) {
-        if (erro.code === "ER_DUP_ENTRY") return res.status(409).json({ mensagem: "email ja cadastrado" })
-        res.status(500).json({ mensagem: "erro ao alterar utilizador" })
+        responderErro(res, erro, "erro ao alterar utilizador")
     }
 })
 
-router.delete("/:id", verificarToken, verificarAdmin, async (req, res) => {
-    let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
-    if (id === req.usuario.id) return res.status(400).json({ mensagem: "nao e possivel eliminar o proprio utilizador" })
-
+router.delete("/:id", async (req, res) => {
+    if (req.contaId === req.usuario.id) return res.status(400).json({ mensagem: "não podes eliminar a tua conta" })
     try {
-        let resultado = await eliminarUsuario(id)
-        if (resultado === null) return res.status(404).json({ mensagem: "utilizador nao encontrado" })
-        res.status(200).json({ mensagem: "utilizador eliminado com sucesso" })
+        let eliminado = await eliminarUsuario(req.contaId)
+        if (!eliminado) return res.status(404).json({ mensagem: "utilizador não encontrado" })
+        await anotar(req, "eliminou utilizador", `utilizador ${req.contaId}`)
+        res.status(200).json({ mensagem: "utilizador eliminado" })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao eliminar utilizador" })
-    }
-})
-
-router.put("/:id/nivel", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
-    let usuarioId = Number(req.params.id)
-    let { nivel_acesso_id } = req.body
-    
-    if (Number.isNaN(usuarioId) || !nivel_acesso_id) {
-        return res.status(400).json({ mensagem: "dados invalidos" })
-    }
-    
-    try {
-        let atualizado = await alterarNivelAcesso(usuarioId, nivel_acesso_id)
-        
-        if (!atualizado) {
-            return res.status(404).json({ mensagem: "utilizador nao encontrado" })
-        }
-        
-        await registarLog(
-            req.usuario.id,
-            `alterou nivel de acesso do utilizador ${usuarioId}`,
-            'usuarios',
-            `novo nivel: ${nivel_acesso_id}`,
-            req.ip,
-            req.get('user-agent')
-        )
-        
-        res.status(200).json({ mensagem: "nivel de acesso atualizado" })
-    } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao alterar nivel" })
+        responderErro(res, erro, "erro ao eliminar utilizador")
     }
 })
 

@@ -40,7 +40,7 @@ export default function ConversaWhatsApp({ conversa }: { conversa: Conversa }) {
       <div>
         <h2 className="font-bold text-gray-900 break-words">{conversa.cliente?.nome ?? conversa.nome ?? 'Número desconhecido'}</h2>
         <p className="text-sm text-gray-700">+{telefone}</p>
-        {conversa.cliente && <Link href={`/dashboard/clientes/${conversa.cliente.id}`} className="text-sm font-semibold text-[#74581a] hover:underline">Ver ficha do cliente</Link>}
+        {conversa.cliente && <Link href={`/dashboard/clientes/${conversa.cliente.id}`} className="text-sm font-semibold text-dourado hover:underline">Ver ficha do cliente</Link>}
       </div>
       <Alerta>{erro}</Alerta>
       {!mensagens && !erro && <Carregando />}

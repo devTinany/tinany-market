@@ -1,17 +1,54 @@
 @import "tailwindcss";
 
 
-@theme inline {
+@theme static {
   --color-cizento: #dae1dc;
+  --color-cizento-escuro: #cbd4ce;
   --color-branco:  #f6f4f0;
   --color-dour:    #b78d30;
+  --color-dourado: #74581a;
   --color-verde:   #1a3c3a;
   --color-azul:    #a8d3e6;
   --color-itext:    #c4ccc7;
   --color-inp:     #ebedec;
+  --color-linha:   #c5cec8;
+  --color-barra:   #1a3c3a;
   --font-poppins: "Merriweather", sans-serif;
-
 }
+
+/* o menu lateral e igual nos dois temas, por isso fica fora desta classe */
+.tema-escuro {
+  --color-cizento: #22302d;
+  --color-cizento-escuro: #2d3d39;
+  --color-branco: #141b1a;
+  --color-white: #1a2422;
+  --color-dourado: #d9b25a;
+  --color-linha: #3d4b47;
+  --color-barra: #6fa39d;
+  --color-red-50: #3b2020;
+  --color-gray-50: #1f2a27;
+  --color-gray-100: #27332f;
+  --color-gray-200: #32403c;
+  --color-gray-300: #3d4b47;
+  --color-gray-400: #87938e;
+  --color-gray-500: #9aa5a0;
+  --color-gray-600: #aab4af;
+  --color-gray-700: #c9d1cd;
+  --color-gray-800: #e3e8e5;
+  --color-gray-900: #f3f5f4;
+  color: var(--color-gray-900);
+  color-scheme: dark;
+}
+
+.tema-escuro .text-white { color: #fff; }
+.tema-escuro .text-red-600 { color: #f87171; }
+.tema-escuro .text-verde { color: var(--color-dourado); }
+.tema-escuro .text-red-700:not([class*="bg-"]) { color: #f87171; }
+.tema-escuro .text-green-800:not([class*="bg-"]) { color: #6ee7a0; }
+
+/* em cima do dourado o texto fica sempre escuro */
+.tema-escuro .bg-dour [class*="text-gray-"],
+.tema-escuro [class*="hover:bg-dour"]:hover [class*="text-gray-"] { color: #1a1a1a; }
 
 /* sino a tocar */
 @keyframes shake {

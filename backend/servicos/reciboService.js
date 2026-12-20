@@ -1,19 +1,15 @@
 const PDFDocument = require("pdfkit")
 
-// dados da loja
-const dadosLoja = {
-    nome: "Supermercado",
-    endereco: "rua principal, n 123, luanda",
-    telefone: "+244 939 365 621",
-    nif: "123456789",
-    slogan: "Qualidade e preço justo"
-}
-
 const metodos = { dinheiro: "dinheiro", cartao: "cartão", multicaixa: "multicaixa express", transferencia: "transferência" }
 const avisos = { pendente: "POR PAGAR", cancelada: "VENDA CANCELADA" }
 
 const valor = (v) => Number(v).toFixed(2)
 const somar = (lista, campo) => lista.reduce((acc, p) => acc + Number(p[campo]), 0)
+
+// o que estiver vazio nas configuracoes nao sai no recibo
+function contactosLoja({ endereco, telefone, nif, slogan }) {
+    return [endereco, telefone && "tel: " + telefone, nif && "nif: " + nif, slogan].filter(Boolean)
+}
 
 function cabecalhoVenda(venda) {
     let linhas = [
@@ -40,18 +36,14 @@ function totaisVenda(venda) {
     return linhas
 }
 
-function gerarReciboTexto(venda) {
+function gerarReciboTexto(venda, loja) {
     let largura = 40
     let centrar = (texto) => " ".repeat(Math.max(0, Math.floor((largura - texto.length) / 2))) + texto
     let separador = "-".repeat(largura)
 
     let linhas = [
-        centrar(dadosLoja.nome.toUpperCase()),
-        centrar(dadosLoja.endereco),
-        centrar("tel: " + dadosLoja.telefone),
-        centrar("nif: " + dadosLoja.nif),
-        separador,
-        centrar(dadosLoja.slogan),
+        centrar(loja.nome.toUpperCase()),
+        ...contactosLoja(loja).map(centrar),
         separador,
         ...cabecalhoVenda(venda),
         separador,
@@ -77,10 +69,10 @@ function gerarReciboTexto(venda) {
     return linhas.join("\n")
 }
 
-function gerarReciboPDF(venda) {
+function gerarReciboPDF(venda, loja) {
     return new Promise((resolve, reject) => {
         // a altura depende do numero de produtos
-        let altura = 250 + venda.itens.length * 12 + venda.pagamentos.length * 10
+        let altura = 280 + venda.itens.length * 12 + venda.pagamentos.length * 10
         let doc = new PDFDocument({ size: [226, altura], margin: 10 })
         let partes = []
 
@@ -105,11 +97,9 @@ function gerarReciboPDF(venda) {
             doc.y = y + 12
         }
 
-        doc.font("Helvetica-Bold").fontSize(12).text(dadosLoja.nome.toUpperCase(), { align: "center" })
+        doc.font("Helvetica-Bold").fontSize(12).text(loja.nome.toUpperCase(), { align: "center" })
         doc.font("Helvetica").fontSize(8)
-        doc.text(dadosLoja.endereco, { align: "center" })
-        doc.text("tel: " + dadosLoja.telefone, { align: "center" })
-        doc.text("nif: " + dadosLoja.nif, { align: "center" })
+        for (let linha of contactosLoja(loja)) doc.text(linha, { align: "center" })
         risco()
 
         for (let linha of cabecalhoVenda(venda)) doc.text(linha)
