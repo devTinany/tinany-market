@@ -228,6 +228,22 @@ export interface MovimentoStock {
   criado_em: string
 }
 
+export interface Copia {
+  nome: string
+  feita_em: string
+  tamanho: number
+}
+
+export interface EstadoCopias {
+  copias: Copia[]
+  pasta: string
+  // segunda pasta, se houver
+  extra: string | null
+  falhou: boolean
+  extra_falhou: boolean
+  atrasada: boolean
+}
+
 export interface DadosCliente {
   nome: string
   telefone: string | null

@@ -1,8 +1,8 @@
 const crypto = require("crypto")
 const bcrypt = require("bcrypt")
-const nodemailer = require("nodemailer")
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
+const { emailLigado, enviar } = require("./emailService")
 const { erroPedido } = require("./erros")
 const { lerPreferencias } = require("./preferenciaService")
 const { terminarSessoes } = require("./sessaoService")
@@ -26,19 +26,7 @@ const emails = {
     }
 }
 
-const emailLigado = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM && process.env.FRONTEND_URL)
 const resumo = (codigo) => crypto.createHash("sha256").update(codigo).digest("hex")
-
-function enviar(para, assunto, texto) {
-    let porta = Number(process.env.SMTP_PORT) || 587
-    let transporte = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: porta,
-        secure: porta === 465,
-        auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined
-    })
-    return transporte.sendMail({ from: process.env.SMTP_FROM, to: para, subject: assunto, text: texto })
-}
 
 async function pedirRecuperacao(email) {
     let [contas] = await conexao.query("select id, nome, email from usuarios where email = ? and bloqueado = 0", [email])

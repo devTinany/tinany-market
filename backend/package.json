@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node servidor.js",
     "criar-admin": "node scripts/criar-admin.js",
+    "ligar-email": "node scripts/ligar-email.js",
+    "restaurar": "node scripts/restaurar.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

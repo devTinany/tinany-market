@@ -15,6 +15,7 @@ import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { listarAlertas } from '@/services/notificacoes'
 import type { AlertaStock } from '@/types'
+import AvisoCopias from './AvisoCopias'
 
 export default function Alertas() {
   const { usuario } = useAuth()
@@ -35,6 +36,7 @@ export default function Alertas() {
 
   return (
     <div className="space-y-4">
+      {usuario?.tipo === 'admin' && <AvisoCopias />}
       <Alerta>{erro}</Alerta>
       {!alertas && !erro && <Carregando />}
       {alertas?.length === 0 && <p className="text-sm text-gray-600">{t('Nenhum produto com stock baixo.')}</p>}

@@ -2,6 +2,7 @@ require("dotenv").config()
 const express = require("express")
 const cors = require("cors")
 const { pasta } = require("./servicos/imagemService")
+const { ligarCopias } = require("./servicos/copiaService")
 
 if (!process.env.JWT_SECRET) {
     console.error("falta o JWT_SECRET no .env")
@@ -45,6 +46,7 @@ app.use("/encomendas", require("./routes/encomendas"))
 app.use("/notificacoes", require("./routes/notificacoes"))
 app.use("/mensagens", require("./routes/mensagens"))
 app.use("/chat", require("./routes/chat"))
+app.use("/copias", require("./routes/copias"))
 app.use("/api/dashboard", require("./routes/dashboard"))
 app.use("/uploads", express.static(pasta))
 
@@ -64,4 +66,5 @@ app.listen({ port: porta, backlog: 4096 }, (erro) => {
         process.exit(1)
     }
     console.log("Servidor ligado na porta " + porta)
+    ligarCopias()
 })
