@@ -17,6 +17,7 @@ import Tabela from '@/components/ui/Tabela'
 import Estado from '@/components/vendas/Estado'
 import { formatarData, formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
+import { saudacao } from '@/lib/whatsapp'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { buscarCliente } from '@/services/clientes'
@@ -70,7 +71,7 @@ export default function ClientePage() {
       <CabecalhoPagina titulo={cliente?.nome ?? t('Cliente')} caminho={[t('Clientes'), cliente?.nome ?? t('Ficha')]} voltar="/dashboard/clientes">
         {cliente && (
           <div className="flex flex-wrap gap-3">
-            <LigacaoWhatsApp telefone={cliente.telefone}>{t('WhatsApp')}</LigacaoWhatsApp>
+            <LigacaoWhatsApp telefone={cliente.telefone} texto={saudacao(cliente.nome)}>{t('WhatsApp')}</LigacaoWhatsApp>
             {podeEditar && <Botao onClick={() => setEditar(true)} className="flex items-center gap-2"><Pencil size={16} /> {t('Editar')}</Botao>}
           </div>
         )}

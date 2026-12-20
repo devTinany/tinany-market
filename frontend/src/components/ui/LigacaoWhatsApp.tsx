@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { MessageCircle } from 'lucide-react'
-import { linkAplicacao, linkWhatsApp, usaAplicacao } from '@/lib/whatsapp'
+import { t } from '@/lib/idioma'
+import { abrirWhatsApp, linkWhatsApp } from '@/lib/whatsapp'
 
 interface LigacaoWhatsAppProps {
   telefone: string | null
@@ -11,18 +12,29 @@ interface LigacaoWhatsAppProps {
 
 // abre a conversa; sem numero valido nao aparece
 export default function LigacaoWhatsApp({ telefone, texto, className = '', children }: LigacaoWhatsAppProps) {
+  const [web, setWeb] = useState<string | null>(null)
   const link = linkWhatsApp(telefone, texto)
-  if (!link) return null
+  if (!link || !telefone) return null
 
   function abrir(e: MouseEvent) {
-    if (!link || !usaAplicacao()) return
     e.preventDefault()
-    window.location.href = linkAplicacao(link)
+    setWeb(abrirWhatsApp(telefone ?? '', texto))
   }
 
   return (
-    <a href={link} onClick={abrir} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg bg-verde hover:bg-[#15302e] transition-colors ${className}`}>
-      <MessageCircle size={16} /> {children}
+    <div className={className}>
+      <a href={link} onClick={abrir} className="flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg bg-verde hover:bg-[#15302e] transition-colors">
+        <MessageCircle size={16} /> {children}
+      </a>
+      {web && <WhatsAppWeb link={web} />}
+    </div>
+  )
+}
+
+export function WhatsAppWeb({ link }: { link: string }) {
+  return (
+    <a href={link} target="_blank" rel="noopener noreferrer" className="block mt-2 text-xs text-center text-gray-700 underline">
+      {t('Não abriu? Usa o WhatsApp Web')}
     </a>
   )
 }

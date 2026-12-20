@@ -22,6 +22,13 @@ async function pesquisarClientes(termo, pagina, limite) {
     if (termo) {
         filtro = " where c.nome like ? or c.telefone like ? or c.email like ? or c.nif like ?"
         params = Array(4).fill(`%${termo}%`)
+
+        // o mesmo numero pode estar guardado com espacos ou com o 244
+        let digitos = termo.replace(/\D/g, "")
+        if (/^[\d\s+()-]+$/.test(termo) && digitos.length >= 6) {
+            filtro += " or regexp_replace(c.telefone, '[^0-9]', '') like ?"
+            params.push(`%${digitos.slice(-9)}`)
+        }
     }
     let [clientes] = await conexao.query(
         `${base} ${filtro} order by c.nome, c.id limit ? offset ?`,

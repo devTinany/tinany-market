@@ -1,5 +1,6 @@
-// poe o nome do cliente na mensagem; sem nome tira tambem o espaco antes
-export const comNome = (texto: string, nome = '') => texto.trim().replace(/ ?\{nome\}/g, (m) => (nome ? m.replace('{nome}', nome) : ''))
+import { t } from './idioma'
+
+export const saudacao = (nome: string) => (nome.trim() ? t('Olá {nome},', { nome: nome.trim() }) : t('Olá,')) + ' '
 
 // numeros de Angola sem indicativo ficam com 244
 export function linkWhatsApp(telefone: string | null, texto = '') {
@@ -16,9 +17,18 @@ export const noTelemovel = () => /Android|iPhone|iPad|Mobile/i.test(navigator.us
 export const usaAplicacao = () => !noTelemovel() && localStorage.getItem('whatsapp') !== 'web'
 export const guardarAplicacao = (usa: boolean) => localStorage.setItem('whatsapp', usa ? 'aplicacao' : 'web')
 
-// do endereco do site para o da aplicacao do computador
-export function linkAplicacao(link: string) {
-  const { pathname, searchParams } = new URL(link)
-  const texto = searchParams.get('text')
-  return `whatsapp://send?phone=${pathname.slice(1)}${texto ? `&text=${encodeURIComponent(texto)}` : ''}`
+// abre a conversa no whatsapp; devolve o link do whatsapp web, para quando a aplicacao nao responde
+export function abrirWhatsApp(telefone: string, texto = '') {
+  const site = linkWhatsApp(telefone, texto)
+  if (!site) return null
+  if (noTelemovel()) {
+    window.location.href = site
+    return null
+  }
+  const { pathname, searchParams } = new URL(site)
+  const pedido = `send?phone=${pathname.slice(1)}${texto ? `&text=${encodeURIComponent(searchParams.get('text') ?? '')}` : ''}`
+  const web = `https://web.whatsapp.com/${pedido}`
+  if (usaAplicacao()) window.location.href = `whatsapp://${pedido}`
+  else window.open(web, '_blank', 'noopener')
+  return web
 }
