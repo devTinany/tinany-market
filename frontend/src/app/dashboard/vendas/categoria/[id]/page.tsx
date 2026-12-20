@@ -6,6 +6,7 @@ import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import AcoesVenda from '@/components/vendas/AcoesVenda'
 import GrelhaProdutos from '@/components/vendas/GrelhaProdutos'
 import PesquisaVenda from '@/components/vendas/PesquisaVenda'
+import { t } from '@/lib/idioma'
 import { listarCategorias } from '@/services/categorias'
 
 export default function CategoriaPage() {
@@ -27,9 +28,9 @@ export default function CategoriaPage() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo={nome} caminho={['Vendas', 'Categorias', nome]} voltar="/dashboard/vendas"><AcoesVenda /></CabecalhoPagina>
+      <CabecalhoPagina titulo={nome} caminho={[t('Vendas'), t('Categorias'), nome]} voltar="/dashboard/vendas"><AcoesVenda /></CabecalhoPagina>
       <div className="space-y-6">
-        <PesquisaVenda rotulo="Pesquisar nesta categoria" valor={pesquisa} onMudar={setPesquisa} />
+        <PesquisaVenda rotulo={t('Pesquisar nesta categoria')} valor={pesquisa} onMudar={setPesquisa} />
         <GrelhaProdutos key={`${id}-${termo}`} nome={termo} categoriaId={id} />
       </div>
     </div>

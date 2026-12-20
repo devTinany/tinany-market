@@ -1,4 +1,5 @@
 import type { EstadoEncomenda } from '@/types'
+import { t } from './idioma'
 
 export const estadosEncomenda: Record<EstadoEncomenda, { texto: string; cor: string }> = {
   pendente: { texto: 'Pendente', cor: 'bg-amber-100 text-amber-800' },
@@ -17,5 +18,5 @@ export function avisoEncomenda(nome: string, numero: string, estado: EstadoEncom
     entregue: 'foi entregue. Obrigado pela preferência',
     cancelada: 'foi cancelada',
   }
-  return `Olá ${nome}, a sua encomenda ${numero} ${textos[estado]}.`
+  return t(`Olá {nome}, a sua encomenda {numero} ${textos[estado]}.`, { nome, numero })
 }

@@ -12,13 +12,14 @@ import Paginacao from '@/components/ui/Paginacao'
 import Selecao from '@/components/ui/Selecao'
 import { estadosEncomenda } from '@/lib/encomendas'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { listarEncomendas } from '@/services/encomendas'
 import type { PaginaEncomendas } from '@/types'
 import DetalheEncomenda from './DetalheEncomenda'
 
-const opcoesEstado = [{ valor: '', texto: 'Todas' }, ...Object.entries(estadosEncomenda).map(([valor, { texto }]) => ({ valor, texto }))]
+const opcoesEstado = () => [{ valor: '', texto: t('Todas') }, ...Object.entries(estadosEncomenda).map(([valor, { texto }]) => ({ valor, texto: t(texto) }))]
 
 export default function Encomendas() {
   const router = useRouter()
@@ -57,14 +58,14 @@ export default function Encomendas() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <section className={`space-y-4 ${escolhida ? 'hidden lg:block' : ''}`}>
-        <p className="text-sm text-gray-600">Para criar uma encomenda, põe os produtos no carrinho da venda e escolhe &quot;Guardar como encomenda&quot;.</p>
+        <p className="text-sm text-gray-600">{t('Para criar uma encomenda, põe os produtos no carrinho da venda e escolhe "Guardar como encomenda".')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo rotulo="Pesquisar" type="search" placeholder="Número ou cliente" value={filtros.pesquisa} onChange={(e) => setFiltros({ ...filtros, pesquisa: e.target.value, pagina: 1 })} />
-          <Selecao rotulo="Estado" value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value, pagina: 1 })} opcoes={opcoesEstado} />
+          <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Número ou cliente')} value={filtros.pesquisa} onChange={(e) => setFiltros({ ...filtros, pesquisa: e.target.value, pagina: 1 })} />
+          <Selecao rotulo={t('Estado')} value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value, pagina: 1 })} opcoes={opcoesEstado()} />
         </div>
         <Alerta>{erro}</Alerta>
         {!dados && !erro && <Carregando />}
-        {dados?.encomendas.length === 0 && <p className="text-sm text-gray-600">Nenhuma encomenda encontrada.</p>}
+        {dados?.encomendas.length === 0 && <p className="text-sm text-gray-600">{t('Nenhuma encomenda encontrada.')}</p>}
         {dados?.encomendas.map((e) => (
           <Cartao key={e.id} selecionado={e.id === escolhida} onClick={() => escolher(e.id)} className="w-full">
             <span className="flex items-center justify-between gap-3 mb-1">
@@ -72,7 +73,7 @@ export default function Encomendas() {
               <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{formatarKz(e.total)}</span>
             </span>
             <span className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-900">
-              <span>{e.data_previsao ? `Entrega: ${formatarData(e.data_previsao)}` : 'Sem data de entrega'}</span>
+              <span>{e.data_previsao ? t('Entrega: {data}', { data: formatarData(e.data_previsao) }) : t('Sem data de entrega')}</span>
               <span className="flex gap-2">
                 {Boolean(e.atrasada) && <Etiqueta texto="Atrasada" cor="bg-red-100 text-red-700" />}
                 <Etiqueta {...estadosEncomenda[e.estado]} />
@@ -85,11 +86,11 @@ export default function Encomendas() {
 
       {escolhida ? (
         <section>
-          <Botao variante="secundario" onClick={() => escolher(null)} className="mb-4 lg:hidden">Voltar à lista</Botao>
+          <Botao variante="secundario" onClick={() => escolher(null)} className="mb-4 lg:hidden">{t('Voltar à lista')}</Botao>
           <DetalheEncomenda key={escolhida} id={escolhida} podeGerir={podeGerir} onMudou={() => setVersao((v) => v + 1)} />
         </section>
       ) : (
-        <p className="hidden text-sm text-gray-600 lg:block">Escolhe uma encomenda para ver os detalhes.</p>
+        <p className="hidden text-sm text-gray-600 lg:block">{t('Escolhe uma encomenda para ver os detalhes.')}</p>
       )}
     </div>
   )

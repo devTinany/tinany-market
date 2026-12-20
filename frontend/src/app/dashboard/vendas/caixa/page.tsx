@@ -14,6 +14,7 @@ import FormCaixa from '@/components/vendas/FormCaixa'
 import ResumoCaixa from '@/components/vendas/ResumoCaixa'
 import { useVendas } from '@/context/vendas'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { buscarCaixa, listarCaixas } from '@/services/caixa'
 import type { Caixa, DetalheCaixa } from '@/types'
@@ -57,7 +58,7 @@ export default function CaixaPage() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo="Caixa" caminho={['Vendas', 'Caixa']} voltar="/dashboard/vendas" />
+      <CabecalhoPagina titulo={t('Caixa')} caminho={[t('Vendas'), t('Caixa')]} voltar="/dashboard/vendas" />
       <div className="space-y-6">
         <Alerta>{erro || erroInicial}</Alerta>
         {caixa === undefined && !erroInicial && <Carregando />}
@@ -65,48 +66,48 @@ export default function CaixaPage() {
         <div className="grid items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           {caixa === null && (
             <Cartao className="[&_input]:bg-white">
-              <h2 className="mb-4 font-bold text-gray-900">O teu caixa está fechado</h2>
-              {pode('caixa.abrir') ? <FormCaixa acao="abrir" onFeito={atualizar} /> : <p className="text-sm text-gray-700">A tua conta não pode abrir caixas.</p>}
+              <h2 className="mb-4 font-bold text-gray-900">{t('O teu caixa está fechado')}</h2>
+              {pode('caixa.abrir') ? <FormCaixa acao="abrir" onFeito={atualizar} /> : <p className="text-sm text-gray-700">{t('A tua conta não pode abrir caixas.')}</p>}
             </Cartao>
           )}
 
           {caixa && (
             <Cartao>
-              <h2 className="font-bold text-gray-900">Caixa aberto</h2>
-              <p className="mb-5 text-sm text-gray-600">Desde {formatarData(caixa.data_abertura)}</p>
+              <h2 className="font-bold text-gray-900">{t('Caixa aberto')}</h2>
+              <p className="mb-5 text-sm text-gray-600">{t('Desde {data}', { data: formatarData(caixa.data_abertura) })}</p>
               <ResumoCaixa caixa={caixa} />
               <div className="grid gap-3 mt-5 sm:grid-cols-2">
-                {pode('caixa.abrir') && <Botao variante="claro" onClick={() => setJanela('movimento')}>Entrada ou saída</Botao>}
-                {pode('caixa.fechar') && <Botao onClick={() => setJanela('fechar')}>Fechar caixa</Botao>}
+                {pode('caixa.abrir') && <Botao variante="claro" onClick={() => setJanela('movimento')}>{t('Entrada ou saída')}</Botao>}
+                {pode('caixa.fechar') && <Botao onClick={() => setJanela('fechar')}>{t('Fechar caixa')}</Botao>}
               </div>
             </Cartao>
           )}
 
           <Cartao>
-            <h2 className="mb-4 font-bold text-gray-900">Histórico</h2>
+            <h2 className="mb-4 font-bold text-gray-900">{t('Histórico')}</h2>
             <Tabela
               linhas={caixas}
               chave={(c) => c.id}
-              vazio="Ainda não há caixas"
+              vazio={t('Ainda não há caixas')}
               colunas={[
-                { titulo: 'Abertura', mostrar: (c) => <><span className="whitespace-nowrap">{formatarData(c.data_abertura)}</span><span className="block text-xs text-gray-600">{c.usuario_nome}</span></> },
-                { titulo: 'Estado', mostrar: (c) => (c.status === 'aberto' ? 'Aberto' : 'Fechado') },
-                { titulo: 'Contado', direita: true, mostrar: (c) => <span className="whitespace-nowrap">{c.valor_final === null ? '-' : formatarKz(c.valor_final)}</span> },
-                { titulo: 'Ver', direita: true, mostrar: (c) => <button type="button" onClick={() => ver(c.id)} aria-label={`Ver caixa de ${formatarData(c.data_abertura)}`} className="p-2 rounded-lg hover:bg-white"><Eye size={16} /></button> },
+                { titulo: t('Abertura'), mostrar: (c) => <><span className="whitespace-nowrap">{formatarData(c.data_abertura)}</span><span className="block text-xs text-gray-600">{c.usuario_nome}</span></> },
+                { titulo: t('Estado'), mostrar: (c) => (c.status === 'aberto' ? t('Aberto') : t('Fechado')) },
+                { titulo: t('Contado'), direita: true, mostrar: (c) => <span className="whitespace-nowrap">{c.valor_final === null ? '-' : formatarKz(c.valor_final)}</span> },
+                { titulo: t('Ver'), direita: true, mostrar: (c) => <button type="button" onClick={() => ver(c.id)} aria-label={t('Ver caixa de {data}', { data: formatarData(c.data_abertura) })} className="p-2 rounded-lg hover:bg-white"><Eye size={16} /></button> },
               ]}
             />
           </Cartao>
         </div>
       </div>
 
-      <Modal aberto={janela !== null && Boolean(caixa)} titulo={janela === 'fechar' ? 'Fechar caixa' : 'Entrada ou saída'} onFechar={() => setJanela(null)}>
+      <Modal aberto={janela !== null && Boolean(caixa)} titulo={janela === 'fechar' ? t('Fechar caixa') : t('Entrada ou saída')} onFechar={() => setJanela(null)}>
         {janela && caixa && <FormCaixa acao={janela} caixaId={caixa.id} saldo={caixa.resumo.saldo_esperado} onFeito={atualizar} />}
       </Modal>
 
-      <PainelLateral aberto={aVer !== null} titulo="Caixa" onFechar={() => setAVer(null)}>
+      <PainelLateral aberto={aVer !== null} titulo={t('Caixa')} onFechar={() => setAVer(null)}>
         {aVer && (
           <div className="space-y-6">
-            <p className="text-sm text-gray-700">{aVer.usuario_nome}, {formatarData(aVer.data_abertura)}{aVer.data_fechamento && ` até ${formatarData(aVer.data_fechamento)}`}</p>
+            <p className="text-sm text-gray-700">{aVer.usuario_nome}, {formatarData(aVer.data_abertura)}{aVer.data_fechamento && ` ${t('até {data}', { data: formatarData(aVer.data_fechamento) })}`}</p>
             <ResumoCaixa caixa={aVer} />
             {aVer.status === 'aberto' && pode('caixa.fechar') && <FormCaixa acao="fechar" caixaId={aVer.id} saldo={aVer.resumo.saldo_esperado} onFeito={atualizar} />}
           </div>

@@ -11,6 +11,7 @@ import Confirmar from '@/components/ui/Confirmar'
 import EscolherImagem from '@/components/ui/EscolherImagem'
 import Foto from '@/components/ui/Foto'
 import Modal from '@/components/ui/Modal'
+import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { eliminarCategoria, guardarCategoria } from '@/services/categorias'
 import { enviarImagem, removerImagem } from '@/services/imagens'
@@ -44,10 +45,10 @@ function FormCategoria({ categoria, onGuardado }: { categoria: Categoria | null;
   return (
     <form onSubmit={guardar} className="space-y-4">
       <EscolherImagem atual={imagem} ficheiro={ficheiro} onEscolher={setFicheiro} onRemover={() => setImagem(null)} onErro={setErro} />
-      <Campo rotulo="Nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={100} required />
-      <Campo rotulo="Descrição (opcional)" value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <Campo rotulo={t('Nome')} value={nome} onChange={(e) => setNome(e.target.value)} maxLength={100} required />
+      <Campo rotulo={t('Descrição (opcional)')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
     </form>
   )
 }
@@ -65,7 +66,7 @@ export default function ListaCategorias({ categorias, podeEditar, onMudou }: Lis
   return (
     <section className="space-y-4">
       {podeEditar && (
-        <Botao onClick={() => setForm({ aberto: true, categoria: null })} className="flex items-center gap-2"><Plus size={16} /> Nova categoria</Botao>
+        <Botao onClick={() => setForm({ aberto: true, categoria: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Nova categoria')}</Botao>
       )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -73,7 +74,7 @@ export default function ListaCategorias({ categorias, podeEditar, onMudou }: Lis
           <Cartao key={c.id} className="flex flex-col items-center text-center">
             <Foto imagem={c.imagem} tamanho={96} />
             <h3 className="mt-3 font-semibold text-gray-900">{c.nome}</h3>
-            <p className="text-sm text-gray-600">{c.total_produtos} {c.total_produtos === 1 ? 'produto' : 'produtos'}</p>
+            <p className="text-sm text-gray-600">{contar(c.total_produtos, '{n} produto', '{n} produtos')}</p>
             {podeEditar && (
               <div className="flex gap-1 mt-2">
                 <AcoesLinha nome={c.nome} onEditar={() => setForm({ aberto: true, categoria: c })} onEliminar={() => setAEliminar(c)} />
@@ -83,13 +84,13 @@ export default function ListaCategorias({ categorias, podeEditar, onMudou }: Lis
         ))}
       </div>
 
-      <Modal aberto={form.aberto} titulo={form.categoria ? 'Editar categoria' : 'Nova categoria'} onFechar={() => setForm({ aberto: false, categoria: null })}>
+      <Modal aberto={form.aberto} titulo={form.categoria ? t('Editar categoria') : t('Nova categoria')} onFechar={() => setForm({ aberto: false, categoria: null })}>
         <FormCategoria categoria={form.categoria} onGuardado={() => { setForm({ aberto: false, categoria: null }); onMudou() }} />
       </Modal>
       <Confirmar
         aberto={aEliminar !== null}
-        titulo="Eliminar categoria"
-        texto={`Eliminar "${aEliminar?.nome ?? ''}"? As promoções desta categoria também são apagadas.`}
+        titulo={t('Eliminar categoria')}
+        texto={t('Eliminar "{nome}"? As promoções desta categoria também são apagadas.', { nome: aEliminar?.nome ?? '' })}
         onConfirmar={async () => { if (aEliminar) { await eliminarCategoria(aEliminar.id); onMudou() } }}
         onFechar={() => setAEliminar(null)}
       />

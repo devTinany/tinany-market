@@ -1,5 +1,6 @@
 import Tabela from '@/components/ui/Tabela'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t, traduzirServidor } from '@/lib/idioma'
 import type { DetalheCaixa } from '@/types'
 
 // numeros e movimentos de um caixa
@@ -20,7 +21,7 @@ export default function ResumoCaixa({ caixa }: { caixa: DetalheCaixa }) {
       <dl className="grid grid-cols-2 gap-4">
         {numeros.map(([nome, valor]) => (
           <div key={nome}>
-            <dt className="text-xs text-gray-600">{nome}</dt>
+            <dt className="text-xs text-gray-600">{t(nome)}</dt>
             <dd className={`font-bold ${nome === 'Diferença' && valor < 0 ? 'text-red-600' : 'text-gray-900'}`}>{formatarKz(valor)}</dd>
           </div>
         ))}
@@ -29,10 +30,10 @@ export default function ResumoCaixa({ caixa }: { caixa: DetalheCaixa }) {
       <Tabela
         linhas={caixa.movimentos}
         chave={(m) => m.id}
-        vazio="Ainda não há movimentos"
+        vazio={t('Ainda não há movimentos')}
         colunas={[
-          { titulo: 'Movimento', mostrar: (m) => <><span className="font-semibold">{m.descricao || (m.tipo === 'entrada' ? 'Entrada' : 'Saída')}</span><span className="block text-xs text-gray-600">{formatarData(m.criado_em)}</span></> },
-          { titulo: 'Valor', direita: true, mostrar: (m) => <span className={`whitespace-nowrap ${m.tipo === 'saida' ? 'text-red-600' : ''}`}>{m.tipo === 'saida' && '- '}{formatarKz(m.valor)}</span> },
+          { titulo: t('Movimento'), mostrar: (m) => <><span className="font-semibold">{(m.descricao && (traduzirServidor(m.descricao) ?? m.descricao)) || (m.tipo === 'entrada' ? t('Entrada') : t('Saída'))}</span><span className="block text-xs text-gray-600">{formatarData(m.criado_em)}</span></> },
+          { titulo: t('Valor'), direita: true, mostrar: (m) => <span className={`whitespace-nowrap ${m.tipo === 'saida' ? 'text-red-600' : ''}`}>{m.tipo === 'saida' && '- '}{formatarKz(m.valor)}</span> },
         ]}
       />
     </div>

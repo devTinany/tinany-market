@@ -6,6 +6,7 @@ import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { cancelarVenda } from '@/services/vendas'
 import type { DetalheVenda } from '@/types'
@@ -43,12 +44,12 @@ export default function FormCancelar({ venda, onCancelada }: FormCancelarProps) 
 
   return (
     <form onSubmit={cancelar} className="space-y-4">
-      <p className="text-sm text-gray-700">Os produtos voltam ao stock. Uma venda cancelada não pode ser recuperada.</p>
-      {emDinheiro > 0 && <p className="text-sm text-gray-700"><strong>{formatarKz(emDinheiro)}</strong> em dinheiro saem do teu caixa para devolver ao cliente.</p>}
-      {outros > 0 && <p className="text-sm text-gray-700"><strong>{formatarKz(outros)}</strong> foram pagos sem dinheiro e têm de ser devolvidos por esse meio.</p>}
-      <Campo rotulo="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} required />
+      <p className="text-sm text-gray-700">{t('Os produtos voltam ao stock. Uma venda cancelada não pode ser recuperada.')}</p>
+      {emDinheiro > 0 && <p className="text-sm text-gray-700">{t('{valor} em dinheiro saem do teu caixa para devolver ao cliente.', { valor: formatarKz(emDinheiro) })}</p>}
+      {outros > 0 && <p className="text-sm text-gray-700">{t('{valor} foram pagos sem dinheiro e têm de ser devolvidos por esse meio.', { valor: formatarKz(outros) })}</p>}
+      <Campo rotulo={t('Motivo')} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} required />
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" variante="perigo" disabled={ocupado} className="w-full">Cancelar venda</Botao>
+      <Botao type="submit" variante="perigo" disabled={ocupado} className="w-full">{t('Cancelar venda')}</Botao>
     </form>
   )
 }

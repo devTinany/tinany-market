@@ -5,6 +5,7 @@ import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import Selecao from '@/components/ui/Selecao'
+import { t } from '@/lib/idioma'
 import { tiposPromocao } from '@/lib/promocoes'
 import { mensagemErro } from '@/services/api'
 import { listarCategorias } from '@/services/categorias'
@@ -58,7 +59,7 @@ export default function FormPromocao({ promocao, onGuardada }: FormPromocaoProps
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
-    if (porProduto && !produto) return setErro('Escolhe o produto da promoção.')
+    if (porProduto && !produto) return setErro(t('Escolhe o produto da promoção.'))
     setErro('')
     setOcupado(true)
     try {
@@ -83,32 +84,32 @@ export default function FormPromocao({ promocao, onGuardada }: FormPromocaoProps
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <Campo rotulo="Nome" {...campo('nome')} maxLength={100} required />
-      <Selecao rotulo="Tipo" {...campo('tipo')} opcoes={Object.entries(tiposPromocao).map(([valor, nome]) => ({ valor, texto: nome }))} />
+      <Campo rotulo={t('Nome')} {...campo('nome')} maxLength={100} required />
+      <Selecao rotulo={t('Tipo')} {...campo('tipo')} opcoes={Object.entries(tiposPromocao).map(([valor, nome]) => ({ valor, texto: t(nome) }))} />
       {tipo === 'quantidade' ? (
         <div>
-          <Campo rotulo="Quantas paga" type="number" min={1} max={1000} step="1" {...campo('paga')} required />
-          {paga > 0 && <p className="mt-1 text-xs text-gray-700">Leva {paga + 1}, paga {paga}</p>}
+          <Campo rotulo={t('Quantas paga')} type="number" min={1} max={1000} step="1" {...campo('paga')} required />
+          {paga > 0 && <p className="mt-1 text-xs text-gray-700">{t('Leva {leva}, paga {paga}', { leva: paga + 1, paga })}</p>}
         </div>
       ) : (
         <Campo
-          rotulo={tipo === 'percentual' ? 'Desconto (%)' : tipo === 'fixo' ? 'Desconto por unidade (Kz)' : 'Desconto na compra (Kz)'}
+          rotulo={tipo === 'percentual' ? t('Desconto (%)') : tipo === 'fixo' ? t('Desconto por unidade (Kz)') : t('Desconto na compra (Kz)')}
           type="number" min="0.01" max={tipo === 'percentual' ? 100 : undefined} step="0.01" {...campo('desconto')} required
         />
       )}
-      {tipo === 'valor_minimo' && <Campo rotulo="Em compras a partir de (Kz)" type="number" min="0.01" step="0.01" {...campo('minimo')} required />}
-      {temAlvo && <Selecao rotulo="Aplica-se a" {...campo('alvo')} opcoes={[{ valor: 'produto', texto: 'Um produto' }, { valor: 'categoria', texto: 'Uma categoria' }]} />}
+      {tipo === 'valor_minimo' && <Campo rotulo={t('Em compras a partir de (Kz)')} type="number" min="0.01" step="0.01" {...campo('minimo')} required />}
+      {temAlvo && <Selecao rotulo={t('Aplica-se a')} {...campo('alvo')} opcoes={[{ valor: 'produto', texto: t('Um produto') }, { valor: 'categoria', texto: t('Uma categoria') }]} />}
       {porProduto && <EscolherProduto produto={produto} onEscolher={setProduto} />}
       {temAlvo && !porProduto && (
-        <Selecao rotulo="Categoria" {...campo('categoria')} required opcoes={[{ valor: '', texto: 'Escolher' }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
+        <Selecao rotulo={t('Categoria')} {...campo('categoria')} required opcoes={[{ valor: '', texto: t('Escolher') }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Campo rotulo="Início" type="date" {...campo('inicio')} required />
-        <Campo rotulo="Fim" type="date" min={form.inicio} {...campo('fim')} required />
+        <Campo rotulo={t('Início')} type="date" {...campo('inicio')} required />
+        <Campo rotulo={t('Fim')} type="date" min={form.inicio} {...campo('fim')} required />
       </div>
-      <Campo rotulo="Descrição (opcional)" {...campo('descricao')} maxLength={500} />
+      <Campo rotulo={t('Descrição (opcional)')} {...campo('descricao')} maxLength={500} />
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
     </form>
   )
 }

@@ -7,6 +7,7 @@ import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import { useNotificacoes } from '@/context/notificacao'
 import { formatarData } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { listarConversas } from '@/services/notificacoes'
 import type { Conversa } from '@/types'
@@ -37,10 +38,10 @@ export default function MensagensWhatsApp() {
         {!dados && !erro && <Carregando />}
         {dados && !dados.ligado && (
           <p className="px-4 py-3 text-sm rounded-lg bg-amber-100 text-amber-900">
-            O WhatsApp da loja ainda não está ligado ao sistema, por isso as mensagens dos clientes não aparecem aqui. Podes escrever-lhes na mesma.
+            {t('O WhatsApp da loja ainda não está ligado ao sistema, por isso as mensagens dos clientes não aparecem aqui. Podes escrever-lhes na mesma.')}
           </p>
         )}
-        {dados?.ligado && dados.conversas.length === 0 && <p className="text-sm text-gray-600">Ainda não chegaram mensagens.</p>}
+        {dados?.ligado && dados.conversas.length === 0 && <p className="text-sm text-gray-600">{t('Ainda não chegaram mensagens.')}</p>}
         {dados?.conversas.map((c) => (
           <Cartao key={c.telefone} selecionado={c.telefone === telefone} onClick={() => setTelefone(c.telefone)} className="w-full">
             <span className="flex items-center justify-between gap-3 mb-1">
@@ -49,7 +50,7 @@ export default function MensagensWhatsApp() {
             </span>
             <span className="flex items-center justify-between gap-3">
               <span className={`min-w-0 text-sm text-gray-900 truncate ${c.por_ler > 0 ? 'font-semibold' : ''}`}>{c.texto}</span>
-              {c.por_ler > 0 && <span aria-label={`${c.por_ler} por ler`} className="flex items-center justify-center h-5 px-1.5 text-xs text-white bg-red-500 rounded-full min-w-5">{c.por_ler}</span>}
+              {c.por_ler > 0 && <span aria-label={t('{n} por ler', { n: c.por_ler })} className="flex items-center justify-center h-5 px-1.5 text-xs text-white bg-red-500 rounded-full min-w-5">{c.por_ler}</span>}
             </span>
           </Cartao>
         ))}
@@ -58,11 +59,11 @@ export default function MensagensWhatsApp() {
 
       {escolhida ? (
         <div>
-          <Botao variante="secundario" onClick={() => setTelefone(null)} className="mb-4 lg:hidden">Voltar à lista</Botao>
+          <Botao variante="secundario" onClick={() => setTelefone(null)} className="mb-4 lg:hidden">{t('Voltar à lista')}</Botao>
           <ConversaWhatsApp key={escolhida.telefone} conversa={escolhida} />
         </div>
       ) : (
-        dados && dados.conversas.length > 0 && <p className="hidden text-sm text-gray-600 lg:block">Escolhe uma conversa para ler as mensagens.</p>
+        dados && dados.conversas.length > 0 && <p className="hidden text-sm text-gray-600 lg:block">{t('Escolhe uma conversa para ler as mensagens.')}</p>
       )}
     </div>
   )

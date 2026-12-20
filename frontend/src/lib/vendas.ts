@@ -1,4 +1,5 @@
 import type { EstadoVenda, Metodo } from '@/types'
+import { t } from './idioma'
 
 export const nomesMetodo: Record<Metodo, string> = {
   dinheiro: 'Dinheiro',
@@ -22,5 +23,5 @@ export const coresMetodo: Record<string, string> = {
 }
 
 export function nomeMetodo(metodo: string) {
-  return nomesMetodo[metodo as Metodo] ?? (metodo || 'Outro')
+  return t(nomesMetodo[metodo as Metodo] ?? (metodo || 'Outro'))
 }

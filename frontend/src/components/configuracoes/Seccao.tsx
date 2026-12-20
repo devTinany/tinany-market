@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
+import { t } from '@/lib/idioma'
 
 export function Seccao({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return (
@@ -21,12 +22,12 @@ interface BotaoGuardarProps {
   texto?: string
 }
 
-export function BotaoGuardar({ erro, ocupado, guardado, texto = 'Guardar Alterações' }: BotaoGuardarProps) {
+export function BotaoGuardar({ erro, ocupado, guardado, texto = t('Guardar Alterações') }: BotaoGuardarProps) {
   return (
     <div className="space-y-3">
       <Alerta>{erro}</Alerta>
-      {guardado && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">Alterações guardadas.</p>}
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : texto}</Botao>
+      {guardado && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">{t('Alterações guardadas.')}</p>}
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : texto}</Botao>
     </div>
   )
 }

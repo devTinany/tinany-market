@@ -9,6 +9,7 @@ import Foto from '@/components/ui/Foto'
 import Modal from '@/components/ui/Modal'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import EscolherCliente from './EscolherCliente'
 import FormEncomenda from './FormEncomenda'
 
@@ -29,7 +30,7 @@ export default function PainelCarrinho() {
     return (
       <div className="space-y-4">
         <Alerta>{erro}</Alerta>
-        <p className="text-sm text-gray-600">O carrinho está vazio. Escolhe uma categoria e toca nos produtos.</p>
+        <p className="text-sm text-gray-600">{t('O carrinho está vazio. Escolhe uma categoria e toca nos produtos.')}</p>
       </div>
     )
   }
@@ -48,10 +49,10 @@ export default function PainelCarrinho() {
               </p>
               {item.promocao && <p className="text-xs font-semibold text-dourado truncate">{item.promocao}</p>}
             </div>
-            <button type="button" onClick={() => retirar(item.produto_id)} aria-label={`Menos um ${item.nome}`} className="p-2 rounded-lg bg-white hover:bg-gray-100"><Minus size={14} /></button>
+            <button type="button" onClick={() => retirar(item.produto_id)} aria-label={t('Menos um {nome}', { nome: item.nome })} className="p-2 rounded-lg bg-white hover:bg-gray-100"><Minus size={14} /></button>
             <span className="w-8 text-center text-sm font-semibold">{item.quantidade}</span>
-            <button type="button" onClick={() => adicionar(item.produto_id)} disabled={item.quantidade >= item.estoque} aria-label={`Mais um ${item.nome}`} className="p-2 rounded-lg bg-dour text-white hover:bg-[#9a7420] disabled:opacity-50"><Plus size={14} /></button>
-            <button type="button" onClick={() => retirar(item.produto_id, true)} aria-label={`Tirar ${item.nome}`} className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={14} /></button>
+            <button type="button" onClick={() => adicionar(item.produto_id)} disabled={item.quantidade >= item.estoque} aria-label={t('Mais um {nome}', { nome: item.nome })} className="p-2 rounded-lg bg-dour text-white hover:bg-[#9a7420] disabled:opacity-50"><Plus size={14} /></button>
+            <button type="button" onClick={() => retirar(item.produto_id, true)} aria-label={t('Tirar {nome}', { nome: item.nome })} className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={14} /></button>
           </li>
         ))}
       </ul>
@@ -59,17 +60,17 @@ export default function PainelCarrinho() {
       <EscolherCliente />
 
       {carrinho.desconto > 0 && (
-        <p className="flex justify-between text-sm text-gray-700"><span>Desconto{carrinho.promocao && ` (${carrinho.promocao})`}</span><span>{formatarKz(carrinho.desconto)}</span></p>
+        <p className="flex justify-between text-sm text-gray-700"><span>{t('Desconto')}{carrinho.promocao && ` (${carrinho.promocao})`}</span><span>{formatarKz(carrinho.desconto)}</span></p>
       )}
-      <p className="flex justify-between text-lg font-bold text-gray-900"><span>Total</span><span>{formatarKz(carrinho.total)}</span></p>
+      <p className="flex justify-between text-lg font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(carrinho.total)}</span></p>
       <Alerta>{erro}</Alerta>
       <div className="space-y-3">
-        <Botao onClick={concluir} disabled={ocupado} className="w-full">Finalizar venda</Botao>
-        <Botao variante="claro" onClick={() => setEncomenda(true)} disabled={ocupado} className="w-full">Guardar como encomenda</Botao>
-        <Botao variante="claro" onClick={limpar} disabled={ocupado} className="w-full">Limpar carrinho</Botao>
+        <Botao onClick={concluir} disabled={ocupado} className="w-full">{t('Finalizar venda')}</Botao>
+        <Botao variante="claro" onClick={() => setEncomenda(true)} disabled={ocupado} className="w-full">{t('Guardar como encomenda')}</Botao>
+        <Botao variante="claro" onClick={limpar} disabled={ocupado} className="w-full">{t('Limpar carrinho')}</Botao>
       </div>
 
-      <Modal aberto={encomenda} titulo="Nova encomenda" onFechar={() => setEncomenda(false)}>
+      <Modal aberto={encomenda} titulo={t('Nova encomenda')} onFechar={() => setEncomenda(false)}>
         <FormEncomenda onCriada={(id) => router.push(`/dashboard/notificacoes?ver=Encomendas&encomenda=${id}`)} />
       </Modal>
     </div>

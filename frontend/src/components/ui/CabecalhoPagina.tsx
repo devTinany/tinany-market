@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { t } from '@/lib/idioma'
 
 interface CabecalhoPaginaProps {
   titulo: string
@@ -14,7 +15,7 @@ export default function CabecalhoPagina({ titulo, caminho, voltar, children }: C
     <header className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <div className="flex items-center gap-4 mb-2">
-          <Link href={voltar} aria-label="Voltar" className="px-3 py-1.5 bg-cizento hover:bg-cizento-escuro rounded-lg transition-colors">
+          <Link href={voltar} aria-label={t('Voltar')} className="px-3 py-1.5 bg-cizento hover:bg-cizento-escuro rounded-lg transition-colors">
             <ArrowLeft size={18} />
           </Link>
           <p className="text-sm text-gray-600">

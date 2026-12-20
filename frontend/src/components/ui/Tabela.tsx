@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '@/lib/idioma'
 
 export interface Coluna<T> {
   titulo: string
@@ -13,7 +14,7 @@ interface TabelaProps<T> {
   vazio?: string
 }
 
-export default function Tabela<T>({ colunas, linhas, chave, vazio = 'Sem dados' }: TabelaProps<T>) {
+export default function Tabela<T>({ colunas, linhas, chave, vazio = t('Sem dados') }: TabelaProps<T>) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">

@@ -3,6 +3,7 @@
 import { FiMenu, FiBell } from 'react-icons/fi'
 import { useNotificacoes } from '@/context/notificacao'
 import { usePathname, useRouter } from 'next/navigation'
+import { contar, t } from '@/lib/idioma'
 import { estaAtivo, menuItems, otherItems } from './sidebar'
 import Pesquisa from '@/components/dashboard/pesquisa'
 
@@ -14,12 +15,12 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
   const { stock, mensagens, chat, total, aTocar } = useNotificacoes()
   const router = useRouter()
   const pathname = usePathname()
-  const pagina = [...menuItems, ...otherItems].find((item) => estaAtivo(item.href, pathname))?.name ?? 'Dashboard'
+  const pagina = t([...menuItems, ...otherItems].find((item) => estaAtivo(item.href, pathname))?.name ?? 'Dashboard')
   const novas = mensagens + chat
   const aviso = [
-    stock > 0 && `${stock} ${stock === 1 ? 'produto' : 'produtos'} com stock baixo`,
-    novas > 0 && `${novas} ${novas === 1 ? 'mensagem nova' : 'mensagens novas'}`,
-  ].filter(Boolean).join(', ') || 'Sem notificações'
+    stock > 0 && contar(stock, '{n} produto com stock baixo', '{n} produtos com stock baixo'),
+    novas > 0 && contar(novas, '{n} mensagem nova', '{n} mensagens novas'),
+  ].filter(Boolean).join(', ') || t('Sem notificações')
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 shadow-sm relative">

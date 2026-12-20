@@ -1,5 +1,6 @@
 import type { EstadoPromocao, Promocao, TipoPromocao } from '@/types'
 import { formatarKz } from './formatos'
+import { t } from './idioma'
 
 export const tiposPromocao: Record<TipoPromocao, string> = {
   percentual: 'Percentagem',
@@ -16,8 +17,8 @@ export const estadosPromocao: Record<EstadoPromocao, { texto: string; cor: strin
 }
 
 export function regraPromocao(p: Promocao) {
-  if (p.tipo === 'percentual') return `${Number(p.valor_desconto).toLocaleString('pt-PT')}% de desconto`
-  if (p.tipo === 'fixo') return `Menos ${formatarKz(p.valor_desconto)} por unidade`
-  if (p.tipo === 'quantidade') return `Leva ${p.quantidade_minima + 1}, paga ${p.quantidade_minima}`
-  return `Menos ${formatarKz(p.valor_desconto)} em compras a partir de ${formatarKz(p.valor_minimo_compra)}`
+  if (p.tipo === 'percentual') return t('{n}% de desconto', { n: Number(p.valor_desconto).toLocaleString('pt-PT') })
+  if (p.tipo === 'fixo') return t('Menos {valor} por unidade', { valor: formatarKz(p.valor_desconto) })
+  if (p.tipo === 'quantidade') return t('Leva {leva}, paga {paga}', { leva: p.quantidade_minima + 1, paga: p.quantidade_minima })
+  return t('Menos {valor} em compras a partir de {minimo}', { valor: formatarKz(p.valor_desconto), minimo: formatarKz(p.valor_minimo_compra) })
 }

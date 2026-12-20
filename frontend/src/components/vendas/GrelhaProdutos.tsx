@@ -8,6 +8,7 @@ import Foto from '@/components/ui/Foto'
 import Paginacao from '@/components/ui/Paginacao'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { pesquisarProdutos } from '@/services/produtos'
 import type { PaginaProdutos } from '@/types'
@@ -43,7 +44,7 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
   return (
     <div className="space-y-5">
       <Alerta>{erroCarrinho}</Alerta>
-      {dados.produtos.length === 0 && <p className="text-sm text-gray-500">Nenhum produto encontrado.</p>}
+      {dados.produtos.length === 0 && <p className="text-sm text-gray-500">{t('Nenhum produto encontrado.')}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
         {dados.produtos.map((p) => {
           const noCarrinho = carrinho.itens.find((i) => i.produto_id === p.id)?.quantidade ?? 0
@@ -58,7 +59,7 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
               <Foto imagem={p.imagem} tamanho={88} />
               <span className="text-sm font-bold text-center text-gray-900">{p.nome}</span>
               <span className={`text-xs ${noCarrinho > 0 ? 'text-gray-900' : 'text-gray-600'}`}>
-                {p.estoque === 0 ? 'Esgotado' : noCarrinho > 0 ? `${noCarrinho} no carrinho` : `${p.estoque} em stock`}
+                {p.estoque === 0 ? t('Esgotado') : noCarrinho > 0 ? t('{n} no carrinho', { n: noCarrinho }) : t('{n} em stock', { n: p.estoque })}
               </span>
               <span className={`font-bold ${noCarrinho > 0 ? 'text-gray-900' : 'text-dourado'}`}>{formatarKz(p.preco)}</span>
             </Cartao>

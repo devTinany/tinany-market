@@ -6,6 +6,7 @@ import Alerta from '@/components/ui/Alerta'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Cartao from '@/components/ui/Cartao'
 import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
+import { t } from '@/lib/idioma'
 import { linkWhatsApp } from '@/lib/whatsapp'
 import { mensagemErro } from '@/services/api'
 import { buscarLoja } from '@/services/loja'
@@ -37,30 +38,30 @@ export default function SuportePage() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo="Suporte" caminho={['Suporte']} voltar="/dashboard" />
+      <CabecalhoPagina titulo={t('Suporte')} caminho={[t('Suporte')]} voltar="/dashboard" />
       <div className="grid items-start gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         <section className="space-y-3 lg:col-span-2">
-          <h2 className="font-bold text-gray-900">Perguntas frequentes</h2>
+          <h2 className="font-bold text-gray-900">{t('Perguntas frequentes')}</h2>
           {perguntas.map(([pergunta, resposta]) => (
             <details key={pergunta} className="group bg-cizento rounded-2xl">
               <summary className="flex items-center justify-between gap-4 p-5 text-sm font-semibold text-gray-900 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                {pergunta}
+                {t(pergunta)}
                 <ChevronDown size={18} className="transition-transform shrink-0 group-open:rotate-180" />
               </summary>
-              <p className="px-5 pb-5 text-sm text-gray-700">{resposta}</p>
+              <p className="px-5 pb-5 text-sm text-gray-700">{t(resposta)}</p>
             </details>
           ))}
         </section>
         <Cartao className="space-y-4">
-          <h2 className="font-bold text-gray-900">Falar com alguém</h2>
+          <h2 className="font-bold text-gray-900">{t('Falar com alguém')}</h2>
           <Alerta>{erro}</Alerta>
           {telefone !== null && (linkWhatsApp(telefone) ? (
             <>
-              <p className="text-sm text-gray-700">Não encontraste a resposta? Escreve para {telefone}.</p>
-              <LigacaoWhatsApp telefone={telefone} texto="Olá, preciso de ajuda com o SmartPOS." className="w-full">Pedir ajuda</LigacaoWhatsApp>
+              <p className="text-sm text-gray-700">{t('Não encontraste a resposta? Escreve para {telefone}.', { telefone })}</p>
+              <LigacaoWhatsApp telefone={telefone} texto={t('Olá, preciso de ajuda com o SmartPOS.')} className="w-full">{t('Pedir ajuda')}</LigacaoWhatsApp>
             </>
           ) : (
-            <p className="text-sm text-gray-700">O administrador ainda não indicou um contacto. Pode fazê-lo em Configurações de Checkout.</p>
+            <p className="text-sm text-gray-700">{t('O administrador ainda não indicou um contacto. Pode fazê-lo em Configurações de Checkout.')}</p>
           ))}
         </Cartao>
       </div>

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { mensagemErro } from '@/services/api'
+import { t } from './idioma'
 
 // estado comum dos botoes "Guardar"
-export function useGuardar(padrao = 'Não foi possível guardar.') {
+export function useGuardar(padrao = t('Não foi possível guardar.')) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [guardado, setGuardado] = useState(false)

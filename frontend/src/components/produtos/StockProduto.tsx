@@ -7,6 +7,7 @@ import Campo from '@/components/ui/Campo'
 import Foto from '@/components/ui/Foto'
 import Selecao from '@/components/ui/Selecao'
 import { formatarData } from '@/lib/formatos'
+import { t, traduzirServidor } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { historicoProduto, moverStock } from '@/services/produtos'
 import type { MovimentoStock, Produto } from '@/types'
@@ -42,7 +43,7 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
   async function registar(e: React.FormEvent) {
     e.preventDefault()
     setErro('')
-    if (tipo === 'saida' && Number(quantidade) > estoque) return setErro(`Só há ${estoque} em stock.`)
+    if (tipo === 'saida' && Number(quantidade) > estoque) return setErro(t('Só há {n} em stock.', { n: estoque }))
 
     setOcupado(true)
     try {
@@ -64,7 +65,7 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
         <Foto imagem={produto.imagem} tamanho={72} />
         <div>
           <p className="font-semibold text-gray-900">{produto.nome}</p>
-          <p className="text-sm text-gray-600">Em stock: <strong className="text-gray-900">{estoque}</strong> (mínimo {produto.estoque_minimo})</p>
+          <p className="text-sm text-gray-600">{t('Em stock: {n} (mínimo {minimo})', { n: estoque, minimo: produto.estoque_minimo })}</p>
         </div>
       </div>
 
@@ -72,13 +73,13 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
         <form onSubmit={registar} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <Selecao
-              rotulo="Movimento"
+              rotulo={t('Movimento')}
               value={tipo}
               onChange={(e) => setTipo(e.target.value as Tipo)}
-              opcoes={[{ valor: 'entrada', texto: 'Entrada' }, { valor: 'saida', texto: 'Saída' }, { valor: 'ajuste', texto: 'Ajuste' }]}
+              opcoes={[{ valor: 'entrada', texto: t('Entrada') }, { valor: 'saida', texto: t('Saída') }, { valor: 'ajuste', texto: t('Ajuste') }]}
             />
             <Campo
-              rotulo={tipo === 'ajuste' ? 'Quantidade contada' : 'Quantidade'}
+              rotulo={tipo === 'ajuste' ? t('Quantidade contada') : t('Quantidade')}
               type="number"
               min={tipo === 'ajuste' ? 0 : 1}
               step="1"
@@ -87,24 +88,24 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
               required
             />
           </div>
-          <Campo rotulo="Motivo (opcional)" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} />
-          <Botao type="submit" disabled={ocupado} className="w-full">Registar movimento</Botao>
+          <Campo rotulo={t('Motivo (opcional)')} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} />
+          <Botao type="submit" disabled={ocupado} className="w-full">{t('Registar movimento')}</Botao>
         </form>
       )}
       <Alerta>{erro}</Alerta>
 
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-2">Histórico</h3>
-        {historico?.length === 0 && <p className="text-sm text-gray-500">Ainda não há movimentos.</p>}
+        <h3 className="text-sm font-semibold text-gray-900 mb-2">{t('Histórico')}</h3>
+        {historico?.length === 0 && <p className="text-sm text-gray-500">{t('Ainda não há movimentos.')}</p>}
         <ul className="divide-y divide-gray-300">
           {historico?.map((m) => (
             <li key={m.id} className="py-3 flex justify-between gap-4 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-gray-900">{nomes[m.tipo]}</p>
-                <p className="text-xs text-gray-600 break-words">{m.motivo}</p>
-                <p className="text-xs text-gray-500">{formatarData(m.criado_em)}{m.usuario_nome && ` por ${m.usuario_nome}`}</p>
+                <p className="font-medium text-gray-900">{t(nomes[m.tipo])}</p>
+                <p className="text-xs text-gray-600 break-words">{m.motivo && (traduzirServidor(m.motivo) ?? m.motivo)}</p>
+                <p className="text-xs text-gray-500">{formatarData(m.criado_em)}{m.usuario_nome && ` ${t('por {nome}', { nome: m.usuario_nome })}`}</p>
               </div>
-              <p className="shrink-0 text-gray-900">{m.estoque_anterior ?? '-'} para <strong>{m.estoque_novo ?? '-'}</strong></p>
+              <p className="shrink-0 text-gray-900">{m.estoque_anterior ?? '-'} {t('para')} <strong>{m.estoque_novo ?? '-'}</strong></p>
             </li>
           ))}
         </ul>

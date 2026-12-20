@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Bell, Globe, LogOut, Palette, Shield, ShoppingCart, User, Users } from 'lucide-react'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import { useAuth } from '@/context/AuthContext'
+import { t } from '@/lib/idioma'
 import Aparencia from './Aparencia'
 import Checkout from './Checkout'
 import Contas from './Contas'
@@ -32,7 +33,7 @@ export default function Configuracoes() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo="Configurações" caminho={['Configurações', atual.nome]} voltar="/dashboard" />
+      <CabecalhoPagina titulo={t('Configurações')} caminho={[t('Configurações'), t(atual.nome)]} voltar="/dashboard" />
 
       <div className="flex flex-col gap-6 md:flex-row">
         <aside className="w-full p-2 md:w-64 bg-cizento rounded-xl h-fit">
@@ -48,12 +49,12 @@ export default function Configuracoes() {
                 }`}
               >
                 <Icone size={18} className="shrink-0" />
-                {nome}
+                {t(nome)}
               </button>
             ))}
             <div className="pt-4 mt-4 border-t border-gray-300">
               <button type="button" onClick={logout} className="flex items-center w-full gap-3 px-4 py-3 text-sm font-medium text-left text-red-600 rounded-lg hover:bg-red-50">
-                <LogOut size={18} /> Terminar sessão
+                <LogOut size={18} /> {t('Terminar sessão')}
               </button>
             </div>
           </nav>

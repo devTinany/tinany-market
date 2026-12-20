@@ -10,6 +10,7 @@ import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Carregando from '@/components/ui/Carregando'
 import Separadores from '@/components/ui/Separadores'
 import { useAuth } from '@/context/AuthContext'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { listarCategorias } from '@/services/categorias'
 import { listarFornecedores } from '@/services/fornecedores'
@@ -44,7 +45,7 @@ function Produtos() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo={separador} caminho={separador === 'Produtos' ? ['Produtos'] : ['Produtos', separador]} voltar="/dashboard" />
+      <CabecalhoPagina titulo={t(separador)} caminho={separador === 'Produtos' ? [t('Produtos')] : [t('Produtos'), t(separador)]} voltar="/dashboard" />
       <div className="space-y-6">
         <Separadores itens={separadores} ativo={separador} onMudar={setSeparador} />
         <Alerta>{erro}</Alerta>

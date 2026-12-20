@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Aviso, CaixaEntrada, classeBotao, classeCampo } from '@/components/layout/CaixaEntrada'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { pedirRecuperacao } from '@/services/auth'
 
@@ -25,12 +26,12 @@ export default function RecuperarSenhaPage() {
   }
 
   return (
-    <CaixaEntrada titulo="Recuperar Senha" texto="Insere o teu email para receberes um link de recuperação">
+    <CaixaEntrada titulo={t('Recuperar Senha')} texto={t('Insere o teu email para receberes um link de recuperação')}>
       <Aviso>{erro}</Aviso>
       {resposta ? <Aviso bom>{resposta}</Aviso> : (
         <form onSubmit={enviar} className="flex flex-col gap-3">
-          <input type="email" aria-label="Email" placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={classeCampo} />
-          <button type="submit" disabled={ocupado} className={classeBotao}>{ocupado ? 'A enviar...' : 'Enviar Link de Recuperação'}</button>
+          <input type="email" aria-label={t('Email')} placeholder={t('Email')} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={classeCampo} />
+          <button type="submit" disabled={ocupado} className={classeBotao}>{ocupado ? t('A enviar...') : t('Enviar Link de Recuperação')}</button>
         </form>
       )}
     </CaixaEntrada>

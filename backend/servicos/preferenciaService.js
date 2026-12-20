@@ -2,12 +2,13 @@ const conexao = require("../database/conexao")
 
 const padrao = {
     tema: "claro", letra: "media", avisar_stock: true, avisar_mensagens: true,
-    sino_toca: true, formato_data: "dma", hora_12: false
+    sino_toca: true, formato_data: "dma", hora_12: false, idioma: "pt"
 }
 const opcoes = {
     tema: ["claro", "escuro", "sistema"],
     letra: ["pequena", "media", "grande"],
-    formato_data: ["dma", "amd"]
+    formato_data: ["dma", "amd"],
+    idioma: ["pt", "en", "fr"]
 }
 
 async function lerPreferencias(usuarioId) {

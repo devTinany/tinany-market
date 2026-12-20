@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { FiPackage, FiSearch, FiShoppingCart, FiUsers, FiX } from 'react-icons/fi'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { pesquisarClientes } from '@/services/clientes'
 import { pesquisarProdutos } from '@/services/produtos'
 import { listarVendas } from '@/services/vendas'
@@ -33,24 +34,24 @@ async function pesquisar(termo: string) {
 
   const grupos: Grupo[] = [
     {
-      nome: 'Produtos',
+      nome: t('Produtos'),
       icone: <FiPackage size={16} />,
       linhas: produtos.status !== 'fulfilled' ? [] : produtos.value.produtos.map((p) => ({
-        id: p.id, link: `/dashboard/produtos?pesquisa=${encodeURIComponent(p.nome)}`, titulo: p.nome, nota: `${p.categoria_nome ?? 'Sem categoria'}, ${p.estoque} em stock`, valor: formatarKz(p.preco),
+        id: p.id, link: `/dashboard/produtos?pesquisa=${encodeURIComponent(p.nome)}`, titulo: p.nome, nota: `${p.categoria_nome ?? t('Sem categoria')}, ${t('{n} em stock', { n: p.estoque })}`, valor: formatarKz(p.preco),
       })),
     },
     {
-      nome: 'Clientes',
+      nome: t('Clientes'),
       icone: <FiUsers size={16} />,
       linhas: clientes.status !== 'fulfilled' ? [] : clientes.value.clientes.map((c) => ({
-        id: c.id, link: `/dashboard/clientes/${c.id}`, titulo: c.nome, nota: c.telefone || c.email || 'Sem contacto',
+        id: c.id, link: `/dashboard/clientes/${c.id}`, titulo: c.nome, nota: c.telefone || c.email || t('Sem contacto'),
       })),
     },
     {
-      nome: 'Vendas',
+      nome: t('Vendas'),
       icone: <FiShoppingCart size={16} />,
       linhas: vendas.status !== 'fulfilled' ? [] : vendas.value.vendas.map((v) => ({
-        id: v.id, link: `/dashboard/vendas/faturas?venda=${v.id}`, titulo: v.numero_venda, nota: `${v.cliente ?? 'Sem cliente'}, ${formatarData(v.data_venda)}`, valor: formatarKz(v.total),
+        id: v.id, link: `/dashboard/vendas/faturas?venda=${v.id}`, titulo: v.numero_venda, nota: `${v.cliente ?? t('Sem cliente')}, ${formatarData(v.data_venda)}`, valor: formatarKz(v.total),
       })),
     },
   ]
@@ -95,15 +96,15 @@ export default function Pesquisa() {
       <FiSearch className="text-gray-500 shrink-0" size={18} />
       <input
         type="text"
-        placeholder="Pesquisar..."
-        aria-label="Pesquisar produtos, clientes e vendas"
+        placeholder={t('Pesquisar...')}
+        aria-label={t('Pesquisar produtos, clientes e vendas')}
         value={texto}
         autoFocus={foco}
         onChange={(e) => { setTexto(e.target.value); setAberta(true) }}
         onFocus={() => setAberta(true)}
         className={`ml-2 text-sm bg-transparent border-none outline-none placeholder-gray-500 ${classe}`}
       />
-      {texto && <button type="button" onClick={() => setTexto('')} aria-label="Limpar pesquisa" className="ml-1 text-gray-500 hover:text-gray-700"><FiX size={16} /></button>}
+      {texto && <button type="button" onClick={() => setTexto('')} aria-label={t('Limpar pesquisa')} className="ml-1 text-gray-500 hover:text-gray-700"><FiX size={16} /></button>}
     </div>
   )
 
@@ -111,7 +112,7 @@ export default function Pesquisa() {
 
   return (
     <div ref={caixa} className="relative" onKeyDown={(e) => { if (e.key === 'Escape') fechar() }}>
-      <button type="button" onClick={() => setCampoTelemovel(!campoTelemovel)} title="Pesquisar" aria-label="Pesquisar" className="p-2 text-gray-600 rounded-lg md:hidden hover:bg-gray-100">
+      <button type="button" onClick={() => setCampoTelemovel(!campoTelemovel)} title={t('Pesquisar')} aria-label={t('Pesquisar')} className="p-2 text-gray-600 rounded-lg md:hidden hover:bg-gray-100">
         <FiSearch size={20} />
       </button>
       <div className="hidden md:block">{campo('w-48 lg:w-64')}</div>
@@ -122,7 +123,7 @@ export default function Pesquisa() {
           {mostrar && (
             <div className="overflow-y-auto max-h-[70vh]">
               {resultado.grupos.length === 0 && (
-                <p className="p-6 text-sm text-center text-gray-600">{resultado.erro ? 'Não foi possível pesquisar.' : `Nada encontrado para "${termo}".`}</p>
+                <p className="p-6 text-sm text-center text-gray-600">{resultado.erro ? t('Não foi possível pesquisar.') : t('Nada encontrado para "{termo}".', { termo })}</p>
               )}
               {resultado.grupos.map((g) => (
                 <section key={g.nome}>

@@ -6,6 +6,7 @@ import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import EscolherCliente from './EscolherCliente'
 
@@ -32,14 +33,14 @@ export default function FormEncomenda({ onCriada }: { onCriada: (id: number) => 
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700">Os preços de hoje ficam combinados. O stock só baixa na entrega.</p>
+      <p className="text-sm text-gray-700">{t('Os preços de hoje ficam combinados. O stock só baixa na entrega.')}</p>
       <EscolherCliente opcional={false} />
       <form onSubmit={guardar} className="space-y-4">
-        <Campo rotulo="Entrega prevista (opcional)" type="datetime-local" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />
-        <Campo rotulo="Observações (opcional)" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={500} />
-        <p className="flex justify-between font-bold text-gray-900"><span>Total</span><span>{formatarKz(carrinho.total)}</span></p>
-        <Alerta>{erro || (faltaCliente && !cliente && 'Escolhe o cliente da encomenda.')}</Alerta>
-        <Botao type="submit" disabled={ocupado} className="w-full">Criar encomenda</Botao>
+        <Campo rotulo={t('Entrega prevista (opcional)')} type="datetime-local" value={previsao} onChange={(e) => setPrevisao(e.target.value)} />
+        <Campo rotulo={t('Observações (opcional)')} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} maxLength={500} />
+        <p className="flex justify-between font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(carrinho.total)}</span></p>
+        <Alerta>{erro || (faltaCliente && !cliente && t('Escolhe o cliente da encomenda.'))}</Alerta>
+        <Botao type="submit" disabled={ocupado} className="w-full">{t('Criar encomenda')}</Botao>
       </form>
     </div>
   )

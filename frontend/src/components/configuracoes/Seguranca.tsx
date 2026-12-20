@@ -8,6 +8,7 @@ import Carregando from '@/components/ui/Carregando'
 import Etiqueta from '@/components/ui/Etiqueta'
 import { formatarData } from '@/lib/formatos'
 import { useGuardar } from '@/lib/guardar'
+import { t } from '@/lib/idioma'
 import { nomeNavegador } from '@/lib/navegador'
 import { mensagemErro } from '@/services/api'
 import { listarSessoes, mudarSenha, terminarOutrasSessoes } from '@/services/perfil'
@@ -38,7 +39,7 @@ export default function Seguranca() {
 
   function submeter(e: React.FormEvent) {
     e.preventDefault()
-    if (form.nova !== form.repetir) return setErro('As senhas novas não são iguais.')
+    if (form.nova !== form.repetir) return setErro(t('As senhas novas não são iguais.'))
     guardar(async () => {
       await mudarSenha(form.atual, form.nova)
       setForm(vazio)
@@ -57,18 +58,18 @@ export default function Seguranca() {
   }
 
   return (
-    <Seccao titulo="Segurança" texto="Muda a tua senha e vê onde tens a sessão aberta.">
+    <Seccao titulo={t('Segurança')} texto={t('Muda a tua senha e vê onde tens a sessão aberta.')}>
       <form onSubmit={submeter} className="p-6 space-y-4 bg-white rounded-xl">
-        <h3 className="font-semibold text-gray-900">Mudar a senha</h3>
-        <CampoSenha rotulo="Senha atual" autoComplete="current-password" {...campo('atual')} required />
-        <CampoSenha rotulo="Senha nova (mínimo 6 caracteres)" autoComplete="new-password" minLength={6} maxLength={72} {...campo('nova')} required />
-        <CampoSenha rotulo="Repetir a senha nova" autoComplete="new-password" {...campo('repetir')} required />
-        <p className="text-xs text-gray-600">Ao mudar a senha, as outras sessões são terminadas.</p>
-        <BotaoGuardar {...estado} texto="Mudar senha" />
+        <h3 className="font-semibold text-gray-900">{t('Mudar a senha')}</h3>
+        <CampoSenha rotulo={t('Senha atual')} autoComplete="current-password" {...campo('atual')} required />
+        <CampoSenha rotulo={t('Senha nova (mínimo 6 caracteres)')} autoComplete="new-password" minLength={6} maxLength={72} {...campo('nova')} required />
+        <CampoSenha rotulo={t('Repetir a senha nova')} autoComplete="new-password" {...campo('repetir')} required />
+        <p className="text-xs text-gray-600">{t('Ao mudar a senha, as outras sessões são terminadas.')}</p>
+        <BotaoGuardar {...estado} texto={t('Mudar senha')} />
       </form>
 
       <div className="p-6 space-y-4 bg-white rounded-xl">
-        <h3 className="font-semibold text-gray-900">Onde tens a sessão aberta</h3>
+        <h3 className="font-semibold text-gray-900">{t('Onde tens a sessão aberta')}</h3>
         <Alerta>{erroSessoes}</Alerta>
         {!sessoes && !erroSessoes && <Carregando />}
         <ul className="divide-y divide-gray-200">
@@ -76,13 +77,13 @@ export default function Seguranca() {
             <li key={s.id} className="flex items-center justify-between gap-4 py-3">
               <div>
                 <p className="text-sm font-medium text-gray-900">{nomeNavegador(s.navegador)}</p>
-                <p className="text-xs text-gray-600">Entrou em {formatarData(s.criada_em)}, visto em {formatarData(s.vista_em)}</p>
+                <p className="text-xs text-gray-600">{t('Entrou em {entrada}, visto em {visto}', { entrada: formatarData(s.criada_em), visto: formatarData(s.vista_em) })}</p>
               </div>
               {s.atual && <Etiqueta texto="Esta sessão" cor="bg-green-100 text-green-800" />}
             </li>
           ))}
         </ul>
-        {sessoes && sessoes.length > 1 && <Botao variante="secundario" onClick={terminar} className="w-full">Terminar as outras sessões</Botao>}
+        {sessoes && sessoes.length > 1 && <Botao variante="secundario" onClick={terminar} className="w-full">{t('Terminar as outras sessões')}</Botao>}
       </div>
     </Seccao>
   )

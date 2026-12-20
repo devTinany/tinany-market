@@ -6,6 +6,7 @@ import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { relatorioVendas } from '@/services/relatorios'
 import type { RelatorioVendas } from '@/types'
@@ -55,9 +56,9 @@ export default function VistaVendas() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end gap-3">
-        <Campo rotulo="De" type="date" value={inicio} max={fim || undefined} onChange={(e) => setDatas({ ...datas, inicio: e.target.value })} />
-        <Campo rotulo="Até" type="date" value={fim} min={inicio || undefined} onChange={(e) => setDatas({ ...datas, fim: e.target.value })} />
-        {atalhos.map((nome) => <Botao key={nome} variante="secundario" onClick={() => setDatas(intervalo(nome))}>{nome}</Botao>)}
+        <Campo rotulo={t('De')} type="date" value={inicio} max={fim || undefined} onChange={(e) => setDatas({ ...datas, inicio: e.target.value })} />
+        <Campo rotulo={t('Até')} type="date" value={fim} min={inicio || undefined} onChange={(e) => setDatas({ ...datas, fim: e.target.value })} />
+        {atalhos.map((nome) => <Botao key={nome} variante="secundario" onClick={() => setDatas(intervalo(nome))}>{t(nome)}</Botao>)}
       </div>
 
       <Alerta>{erro}</Alerta>
@@ -65,10 +66,10 @@ export default function VistaVendas() {
       {dados && totais && (
         <>
           <div className={`grid gap-4 sm:grid-cols-2 ${totais.lucro === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-            <Indicador titulo="Receita" valor={formatarKz(totais.receita)} />
-            <Indicador titulo="Vendas pagas" valor={totais.vendas} />
-            <Indicador titulo="Valor médio por venda" valor={formatarKz(totais.ticket_medio)} />
-            {totais.lucro !== undefined && <Indicador titulo="Lucro" valor={totais.lucro === null ? '-' : formatarKz(totais.lucro)} nota={notaLucro(totais)} />}
+            <Indicador titulo={t('Receita')} valor={formatarKz(totais.receita)} />
+            <Indicador titulo={t('Vendas pagas')} valor={totais.vendas} />
+            <Indicador titulo={t('Valor médio por venda')} valor={formatarKz(totais.ticket_medio)} />
+            {totais.lucro !== undefined && <Indicador titulo={t('Lucro')} valor={totais.lucro === null ? '-' : formatarKz(totais.lucro)} nota={notaLucro(totais)} />}
           </div>
           <ResumoVendas grafico={dados.grafico} pagamentos={dados.pagamentos} />
           <TabelasVendas dados={dados} />

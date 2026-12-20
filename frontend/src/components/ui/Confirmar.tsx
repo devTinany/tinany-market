@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import Alerta from './Alerta'
 import Botao from './Botao'
@@ -42,8 +43,8 @@ export default function Confirmar({ aberto, titulo, texto, onConfirmar, onFechar
         <p className="text-sm text-gray-700">{texto}</p>
         <Alerta>{erro}</Alerta>
         <div className="flex justify-end gap-3">
-          <Botao variante="secundario" onClick={fechar}>Cancelar</Botao>
-          <Botao variante="perigo" onClick={confirmar} disabled={ocupado}>Eliminar</Botao>
+          <Botao variante="secundario" onClick={fechar}>{t('Cancelar')}</Botao>
+          <Botao variante="perigo" onClick={confirmar} disabled={ocupado}>{t('Eliminar')}</Botao>
         </div>
       </div>
     </Modal>

@@ -6,6 +6,7 @@ import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import EscolherImagem from '@/components/ui/EscolherImagem'
 import Selecao from '@/components/ui/Selecao'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { enviarImagem, removerImagem } from '@/services/imagens'
 import { guardarProduto } from '@/services/produtos'
@@ -70,11 +71,11 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
   return (
     <form onSubmit={guardar} className="space-y-4">
       <EscolherImagem atual={imagem} ficheiro={ficheiro} onEscolher={setFicheiro} onRemover={() => setImagem(null)} onErro={setErro} />
-      <Campo rotulo="Nome" value={form.nome} onChange={mudar('nome')} maxLength={150} required />
+      <Campo rotulo={t('Nome')} value={form.nome} onChange={mudar('nome')} maxLength={150} required />
       {/* o Enter do leitor nao deve guardar o produto a meio */}
       <Campo
-        rotulo="Código de barras (opcional)"
-        placeholder="Lê com o leitor ou escreve"
+        rotulo={t('Código de barras (opcional)')}
+        placeholder={t('Lê com o leitor ou escreve')}
         value={form.codigo_barras}
         onChange={mudar('codigo_barras')}
         onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
@@ -82,25 +83,25 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
         autoComplete="off"
       />
       <div className="grid grid-cols-2 gap-4">
-        <Campo rotulo="Preço de venda (Kz)" type="number" min="0.01" max="99999999" step="0.01" value={form.preco} onChange={mudar('preco')} required />
-        <Campo rotulo="Preço de custo (Kz)" type="number" min="0" max="99999999" step="0.01" value={form.preco_custo} onChange={mudar('preco_custo')} />
-        {!produto && <Campo rotulo="Stock inicial" type="number" min="0" step="1" value={form.estoque} onChange={mudar('estoque')} disabled={Boolean(id)} required />}
-        <Campo rotulo="Stock mínimo" type="number" min="0" step="1" value={form.estoque_minimo} onChange={mudar('estoque_minimo')} required />
+        <Campo rotulo={t('Preço de venda (Kz)')} type="number" min="0.01" max="99999999" step="0.01" value={form.preco} onChange={mudar('preco')} required />
+        <Campo rotulo={t('Preço de custo (Kz)')} type="number" min="0" max="99999999" step="0.01" value={form.preco_custo} onChange={mudar('preco_custo')} />
+        {!produto && <Campo rotulo={t('Stock inicial')} type="number" min="0" step="1" value={form.estoque} onChange={mudar('estoque')} disabled={Boolean(id)} required />}
+        <Campo rotulo={t('Stock mínimo')} type="number" min="0" step="1" value={form.estoque_minimo} onChange={mudar('estoque_minimo')} required />
         <Selecao
-          rotulo="Categoria"
+          rotulo={t('Categoria')}
           value={form.categoria_id}
           onChange={mudar('categoria_id')}
-          opcoes={[{ valor: '', texto: 'Sem categoria' }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]}
+          opcoes={[{ valor: '', texto: t('Sem categoria') }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]}
         />
         <Selecao
-          rotulo="Fornecedor"
+          rotulo={t('Fornecedor')}
           value={form.fornecedor_id}
           onChange={mudar('fornecedor_id')}
-          opcoes={[{ valor: '', texto: 'Sem fornecedor' }, ...fornecedores.map((f) => ({ valor: f.id, texto: f.nome }))]}
+          opcoes={[{ valor: '', texto: t('Sem fornecedor') }, ...fornecedores.map((f) => ({ valor: f.id, texto: f.nome }))]}
         />
       </div>
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
     </form>
   )
 }

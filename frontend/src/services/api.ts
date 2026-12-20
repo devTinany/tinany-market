@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { t, traduzirServidor } from '@/lib/idioma'
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
@@ -26,10 +27,11 @@ api.interceptors.response.use(
 
 export function mensagemErro(erro: unknown, padrao: string) {
   if (axios.isAxiosError(erro)) {
-    if (!erro.response) return 'Sem ligação ao servidor.'
-    return erro.response.data?.mensagem || padrao
+    if (!erro.response) return t('Sem ligação ao servidor.')
+    const mensagem = traduzirServidor(erro.response.data?.mensagem)
+    if (mensagem) return mensagem
   }
-  return padrao
+  return t(padrao)
 }
 
 export default api

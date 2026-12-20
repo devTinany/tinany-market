@@ -15,6 +15,7 @@ import Modal from '@/components/ui/Modal'
 import Paginacao from '@/components/ui/Paginacao'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
 import { formatarKz } from '@/lib/formatos'
+import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { eliminarCliente, pesquisarClientes } from '@/services/clientes'
@@ -64,20 +65,20 @@ export default function ClientesPage() {
   const podeEliminar = permissoes.includes('clientes.eliminar')
 
   const colunas: Coluna<Cliente>[] = [
-    { titulo: 'Nome', mostrar: (c) => <Link href={`/dashboard/clientes/${c.id}`} className="font-semibold hover:underline">{c.nome}</Link> },
-    { titulo: 'Telefone', mostrar: (c) => c.telefone || '-' },
-    { titulo: 'Compras', direita: true, mostrar: (c) => c.num_compras },
-    { titulo: 'Total', direita: true, mostrar: (c) => <span className="whitespace-nowrap">{formatarKz(c.total_gasto)}</span> },
-    { titulo: 'Pontos', direita: true, mostrar: (c) => c.pontos },
+    { titulo: t('Nome'), mostrar: (c) => <Link href={`/dashboard/clientes/${c.id}`} className="font-semibold hover:underline">{c.nome}</Link> },
+    { titulo: t('Telefone'), mostrar: (c) => c.telefone || '-' },
+    { titulo: t('Compras'), direita: true, mostrar: (c) => c.num_compras },
+    { titulo: t('Total'), direita: true, mostrar: (c) => <span className="whitespace-nowrap">{formatarKz(c.total_gasto)}</span> },
+    { titulo: t('Pontos'), direita: true, mostrar: (c) => c.pontos },
   ]
   if (podeEditar || podeEliminar) {
     colunas.push({
-      titulo: 'Ações',
+      titulo: t('Ações'),
       direita: true,
       mostrar: (c) => (
         <div className="flex justify-end gap-1">
-          {podeEditar && <button type="button" onClick={() => setForm({ aberto: true, cliente: c })} aria-label={`Editar ${c.nome}`} title="Editar" className="p-2 rounded-lg hover:bg-white"><Pencil size={16} /></button>}
-          {podeEliminar && <button type="button" onClick={() => setAEliminar(c)} aria-label={`Eliminar ${c.nome}`} title="Eliminar" className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={16} /></button>}
+          {podeEditar && <button type="button" onClick={() => setForm({ aberto: true, cliente: c })} aria-label={t('Editar {nome}', { nome: c.nome })} title={t('Editar')} className="p-2 rounded-lg hover:bg-white"><Pencil size={16} /></button>}
+          {podeEliminar && <button type="button" onClick={() => setAEliminar(c)} aria-label={t('Eliminar {nome}', { nome: c.nome })} title={t('Eliminar')} className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={16} /></button>}
         </div>
       ),
     })
@@ -85,35 +86,35 @@ export default function ClientesPage() {
 
   return (
     <div className="p-6">
-      <CabecalhoPagina titulo="Clientes" caminho={['Clientes']} voltar="/dashboard">
+      <CabecalhoPagina titulo={t('Clientes')} caminho={[t('Clientes')]} voltar="/dashboard">
         {permissoes.includes('clientes.criar') && (
-          <Botao onClick={() => setForm({ aberto: true, cliente: null })} className="flex items-center gap-2"><Plus size={16} /> Novo cliente</Botao>
+          <Botao onClick={() => setForm({ aberto: true, cliente: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Novo cliente')}</Botao>
         )}
       </CabecalhoPagina>
       <div className="space-y-5">
         <div className="max-w-md">
-          <Campo rotulo="Pesquisar" type="search" placeholder="Nome, telefone, email ou NIF" value={filtros.termo} onChange={(e) => setFiltros({ termo: e.target.value, pagina: 1 })} />
+          <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome, telefone, email ou NIF')} value={filtros.termo} onChange={(e) => setFiltros({ termo: e.target.value, pagina: 1 })} />
         </div>
         <Alerta>{erro}</Alerta>
         {!dados && !erro && <Carregando />}
         {dados && (
           <Cartao>
-            <Tabela colunas={colunas} linhas={dados.clientes} chave={(c) => c.id} vazio="Nenhum cliente encontrado" />
+            <Tabela colunas={colunas} linhas={dados.clientes} chave={(c) => c.id} vazio={t('Nenhum cliente encontrado')} />
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
-              <span>{dados.total} {dados.total === 1 ? 'cliente' : 'clientes'}</span>
+              <span>{contar(dados.total, '{n} cliente', '{n} clientes')}</span>
               <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />
             </div>
           </Cartao>
         )}
       </div>
 
-      <Modal aberto={form.aberto} titulo={form.cliente ? 'Editar cliente' : 'Novo cliente'} onFechar={() => setForm({ aberto: false, cliente: null })}>
+      <Modal aberto={form.aberto} titulo={form.cliente ? t('Editar cliente') : t('Novo cliente')} onFechar={() => setForm({ aberto: false, cliente: null })}>
         <FormCliente cliente={form.cliente} onGuardado={() => { setForm({ aberto: false, cliente: null }); atualizar() }} />
       </Modal>
       <Confirmar
         aberto={aEliminar !== null}
-        titulo="Eliminar cliente"
-        texto={`Eliminar "${aEliminar?.nome ?? ''}"?`}
+        titulo={t('Eliminar cliente')}
+        texto={t('Eliminar "{nome}"?', { nome: aEliminar?.nome ?? '' })}
         onConfirmar={async () => { if (aEliminar) { await eliminarCliente(aEliminar.id); atualizar() } }}
         onFechar={() => setAEliminar(null)}
       />

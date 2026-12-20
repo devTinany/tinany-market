@@ -13,6 +13,7 @@ import Cartao from '@/components/ui/Cartao'
 import Paginacao from '@/components/ui/Paginacao'
 import Selecao from '@/components/ui/Selecao'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { estadosVenda } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
 import { listarVendas } from '@/services/vendas'
@@ -20,7 +21,7 @@ import type { FiltrosVenda, PaginaVendas } from '@/types'
 import DetalheFatura from './DetalheFatura'
 import Estado from './Estado'
 
-const opcoesEstado = [{ valor: '', texto: 'Todas' }, ...Object.entries(estadosVenda).map(([valor, { texto }]) => ({ valor, texto }))]
+const opcoesEstado = () => [{ valor: '', texto: t('Todas') }, ...Object.entries(estadosVenda).map(([valor, { texto }]) => ({ valor, texto: t(texto) }))]
 
 export default function Faturas() {
   const router = useRouter()
@@ -50,22 +51,22 @@ export default function Faturas() {
   return (
     <div className="h-full lg:flex">
       <section className={`p-6 lg:w-1/2 lg:overflow-y-auto ${escolhida ? 'hidden lg:block' : ''}`}>
-        <CabecalhoPagina titulo="Faturas" caminho={['Vendas', 'Faturas']} voltar="/dashboard/vendas">
-          <Link href="/dashboard/vendas" className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white rounded-lg bg-dour hover:bg-[#9a7420]"><Plus size={16} /> Nova venda</Link>
+        <CabecalhoPagina titulo={t('Faturas')} caminho={[t('Vendas'), t('Faturas')]} voltar="/dashboard/vendas">
+          <Link href="/dashboard/vendas" className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white rounded-lg bg-dour hover:bg-[#9a7420]"><Plus size={16} /> {t('Nova venda')}</Link>
         </CabecalhoPagina>
 
         <div className="grid sm:grid-cols-2 gap-3 mb-5">
-          <Campo rotulo="Pesquisar" type="search" placeholder="Número ou cliente" value={filtros.pesquisa} onChange={(e) => filtrar({ pesquisa: e.target.value })} />
-          <Selecao rotulo="Estado" value={filtros.status} onChange={(e) => filtrar({ status: e.target.value })} opcoes={opcoesEstado} />
-          <Campo rotulo="De" type="date" value={filtros.inicio} max={filtros.fim || undefined} onChange={(e) => filtrar({ inicio: e.target.value })} />
-          <Campo rotulo="Até" type="date" value={filtros.fim} min={filtros.inicio || undefined} onChange={(e) => filtrar({ fim: e.target.value })} />
+          <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Número ou cliente')} value={filtros.pesquisa} onChange={(e) => filtrar({ pesquisa: e.target.value })} />
+          <Selecao rotulo={t('Estado')} value={filtros.status} onChange={(e) => filtrar({ status: e.target.value })} opcoes={opcoesEstado()} />
+          <Campo rotulo={t('De')} type="date" value={filtros.inicio} max={filtros.fim || undefined} onChange={(e) => filtrar({ inicio: e.target.value })} />
+          <Campo rotulo={t('Até')} type="date" value={filtros.fim} min={filtros.inicio || undefined} onChange={(e) => filtrar({ fim: e.target.value })} />
         </div>
 
         <Alerta>{erro}</Alerta>
         {!dados && !erro && <Carregando />}
         {dados && (
           <div className="space-y-3">
-            {dados.vendas.length === 0 && <p className="text-sm text-gray-500">Nenhuma venda encontrada.</p>}
+            {dados.vendas.length === 0 && <p className="text-sm text-gray-500">{t('Nenhuma venda encontrada.')}</p>}
             {dados.vendas.map((v) => (
               <Cartao key={v.id} selecionado={v.id === escolhida} onClick={() => escolher(v.id)} className="w-full">
                 <span className="flex items-center justify-between gap-3 mb-1">
@@ -73,7 +74,7 @@ export default function Faturas() {
                   <span className="text-sm font-bold text-gray-900 whitespace-nowrap">{formatarKz(v.total)}</span>
                 </span>
                 <span className={`flex items-center justify-between gap-3 text-xs ${v.id === escolhida ? 'text-gray-900' : 'text-gray-700'}`}>
-                  <span>{v.cliente ?? 'Sem cliente'}, {formatarData(v.data_venda)}</span>
+                  <span>{v.cliente ?? t('Sem cliente')}, {formatarData(v.data_venda)}</span>
                   <Estado estado={v.status} />
                 </span>
               </Cartao>
@@ -86,11 +87,11 @@ export default function Faturas() {
       <section className={`p-6 bg-cizento min-h-full lg:w-1/2 lg:overflow-y-auto ${escolhida ? '' : 'hidden lg:block'}`}>
         {escolhida ? (
           <>
-            <Botao variante="claro" onClick={() => escolher(null)} className="mb-5 lg:hidden">Voltar à lista</Botao>
+            <Botao variante="claro" onClick={() => escolher(null)} className="mb-5 lg:hidden">{t('Voltar à lista')}</Botao>
             <DetalheFatura key={escolhida} id={escolhida} onMudou={() => setVersao((v) => v + 1)} />
           </>
         ) : (
-          <p className="text-sm text-gray-600">Escolhe uma venda para ver os detalhes.</p>
+          <p className="text-sm text-gray-600">{t('Escolhe uma venda para ver os detalhes.')}</p>
         )}
       </section>
     </div>

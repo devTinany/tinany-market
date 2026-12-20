@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { FaArrowLeft } from 'react-icons/fa'
+import { t } from '@/lib/idioma'
 
 // moldura das paginas fora da sessao
 export function CaixaEntrada({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return (
     <main className="bg-cizento min-h-screen w-full flex flex-col justify-center items-center">
       <section className="w-full max-w-[460px] p-[10px] flex flex-col gap-3">
-        <Link href="/" className="flex items-center gap-2 mb-2 text-sm text-gray-700 transition hover:text-dourado"><FaArrowLeft /> Voltar ao login</Link>
+        <Link href="/" className="flex items-center gap-2 mb-2 text-sm text-gray-700 transition hover:text-dourado"><FaArrowLeft /> {t('Voltar ao login')}</Link>
         <h1 className="text-center text-3xl">{titulo}</h1>
         <p className="text-center text-xs text-gray-700">{texto}</p>
         {children}

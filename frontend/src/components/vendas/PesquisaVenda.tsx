@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Campo from '@/components/ui/Campo'
 import { useVendas } from '@/context/vendas'
+import { t } from '@/lib/idioma'
 import { useLeitor } from '@/lib/leitor'
 import { mensagemErro } from '@/services/api'
 
@@ -55,12 +56,12 @@ export default function PesquisaVenda({ rotulo, valor, onMudar }: PesquisaVendaP
       <Campo
         rotulo={rotulo}
         type="search"
-        placeholder="Nome ou código de barras"
+        placeholder={t('Nome ou código de barras')}
         value={valor}
         onChange={(e) => { onMudar(e.target.value); setErro('') }}
         onKeyDown={aoCarregar}
       />
-      {adicionado && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">{adicionado} no carrinho.</p>}
+      {adicionado && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">{adicionado} {t('no carrinho.')}</p>}
       <Alerta>{erro}</Alerta>
     </div>
   )

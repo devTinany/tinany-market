@@ -7,6 +7,7 @@ import Botao from '@/components/ui/Botao'
 import PainelLateral from '@/components/ui/PainelLateral'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import PainelCarrinho from './PainelCarrinho'
 
 const estilo = 'flex items-center gap-2 px-4 py-3 text-sm font-semibold rounded-lg bg-cizento hover:bg-cizento-escuro transition-colors'
@@ -19,19 +20,19 @@ export default function AcoesVenda() {
 
   return (
     <div className="flex flex-wrap gap-3">
-      <Link href="/dashboard/vendas/faturas" className={estilo}><ReceiptText size={16} /> Faturas</Link>
+      <Link href="/dashboard/vendas/faturas" className={estilo}><ReceiptText size={16} /> {t('Faturas')}</Link>
       <Link href="/dashboard/vendas/caixa" className={estilo}>
-        <Wallet size={16} /> Caixa
+        <Wallet size={16} /> {t('Caixa')}
         {caixa !== undefined && (
-          <span className={`px-2 py-0.5 text-xs rounded-full ${caixa ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>{caixa ? 'Aberto' : 'Fechado'}</span>
+          <span className={`px-2 py-0.5 text-xs rounded-full ${caixa ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>{caixa ? t('Aberto') : t('Fechado')}</span>
         )}
       </Link>
       {pode('vendas.criar') && (
         <Botao onClick={() => setAberto(true)} className="flex items-center gap-2">
-          <ShoppingCart size={16} /> Carrinho ({unidades}) {unidades > 0 && formatarKz(carrinho.total)}
+          <ShoppingCart size={16} /> {t('Carrinho')} ({unidades}) {unidades > 0 && formatarKz(carrinho.total)}
         </Botao>
       )}
-      <PainelLateral aberto={aberto} titulo="Carrinho" onFechar={() => setAberto(false)}>
+      <PainelLateral aberto={aberto} titulo={t('Carrinho')} onFechar={() => setAberto(false)}>
         <PainelCarrinho />
       </PainelLateral>
     </div>

@@ -5,6 +5,7 @@ import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import Confirmar from '@/components/ui/Confirmar'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { eliminarEquipa, guardarEquipa } from '@/services/chat'
 import type { ConversaChat } from '@/types'
@@ -25,7 +26,7 @@ export default function FormEquipa({ equipa, onGuardada, onEliminada }: FormEqui
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
-    if (membros.length === 0) return setErro('Escolhe pelo menos uma pessoa.')
+    if (membros.length === 0) return setErro(t('Escolhe pelo menos uma pessoa.'))
     setErro('')
     setOcupado(true)
     try {
@@ -39,18 +40,18 @@ export default function FormEquipa({ equipa, onGuardada, onEliminada }: FormEqui
   return (
     <div className="space-y-4">
       <form onSubmit={guardar} className="space-y-4">
-        <Campo rotulo="Nome da equipa" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Balcão, Armazém..." maxLength={60} required />
+        <Campo rotulo={t('Nome da equipa')} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={t('Balcão, Armazém...')} maxLength={60} required />
         <ListaPessoas escolhidas={membros} onEscolher={(id) => setMembros(membros.includes(id) ? membros.filter((m) => m !== id) : [...membros, id])} />
         <Alerta>{erro}</Alerta>
-        <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+        <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
       </form>
       {equipa && onEliminada && (
         <>
-          <Botao variante="claro" onClick={() => setEliminar(true)} className="w-full">Eliminar equipa</Botao>
+          <Botao variante="claro" onClick={() => setEliminar(true)} className="w-full">{t('Eliminar equipa')}</Botao>
           <Confirmar
             aberto={eliminar}
-            titulo="Eliminar equipa"
-            texto={`Eliminar "${equipa.nome}"? As mensagens e os ficheiros desaparecem para todos.`}
+            titulo={t('Eliminar equipa')}
+            texto={t('Eliminar "{nome}"? As mensagens e os ficheiros desaparecem para todos.', { nome: equipa.nome })}
             onConfirmar={async () => { await eliminarEquipa(equipa.id); onEliminada() }}
             onFechar={() => setEliminar(false)}
           />

@@ -8,6 +8,7 @@ import Cartao from '@/components/ui/Cartao'
 import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
 import { useNotificacoes } from '@/context/notificacao'
 import { formatarData } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { marcarLidas, verConversa } from '@/services/notificacoes'
 import type { Conversa, Mensagem } from '@/types'
@@ -38,9 +39,9 @@ export default function ConversaWhatsApp({ conversa }: { conversa: Conversa }) {
   return (
     <Cartao className="space-y-5">
       <div>
-        <h2 className="font-bold text-gray-900 break-words">{conversa.cliente?.nome ?? conversa.nome ?? 'Número desconhecido'}</h2>
+        <h2 className="font-bold text-gray-900 break-words">{conversa.cliente?.nome ?? conversa.nome ?? t('Número desconhecido')}</h2>
         <p className="text-sm text-gray-700">+{telefone}</p>
-        {conversa.cliente && <Link href={`/dashboard/clientes/${conversa.cliente.id}`} className="text-sm font-semibold text-dourado hover:underline">Ver ficha do cliente</Link>}
+        {conversa.cliente && <Link href={`/dashboard/clientes/${conversa.cliente.id}`} className="text-sm font-semibold text-dourado hover:underline">{t('Ver ficha do cliente')}</Link>}
       </div>
       <Alerta>{erro}</Alerta>
       {!mensagens && !erro && <Carregando />}
@@ -52,7 +53,7 @@ export default function ConversaWhatsApp({ conversa }: { conversa: Conversa }) {
           </li>
         ))}
       </ul>
-      <LigacaoWhatsApp telefone={telefone} className="w-full">Responder no WhatsApp</LigacaoWhatsApp>
+      <LigacaoWhatsApp telefone={telefone} className="w-full">{t('Responder no WhatsApp')}</LigacaoWhatsApp>
     </Cartao>
   )
 }

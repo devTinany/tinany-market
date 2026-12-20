@@ -1,9 +1,11 @@
+import { t } from '@/lib/idioma'
 import api from './api'
 import type { ConversaChat, MensagemChat, PessoaChat, ResultadoChat } from '@/types'
 
 export async function listarChats() {
   const { data } = await api.get<ConversaChat[]>('/chat')
-  return data
+  // estes nomes sao do sistema, os outros foram escritos por alguem
+  return data.map((c) => ({ ...c, nome: c.todos || c.nome === 'Conta eliminada' ? t(c.nome) : c.nome }))
 }
 
 export async function listarPessoas() {

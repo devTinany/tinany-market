@@ -8,6 +8,7 @@ export const preferenciasPadrao: Preferencias = {
   sino_toca: true,
   formato_data: 'dma',
   hora_12: false,
+  idioma: 'pt',
 }
 
 export function lerUsuario(texto: string | null | undefined): Usuario | null {

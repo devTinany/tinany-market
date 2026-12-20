@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
+import { t } from '@/lib/idioma'
 import Foto from './Foto'
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp']
@@ -23,8 +24,8 @@ export default function EscolherImagem({ atual, ficheiro, onEscolher, onRemover,
     const novo = e.target.files?.[0]
     e.target.value = ''
     if (!novo) return
-    if (!TIPOS.includes(novo.type)) return onErro('A imagem tem de ser JPG, PNG ou WEBP.')
-    if (novo.size > MAXIMO) return onErro('A imagem não pode passar de 2 MB.')
+    if (!TIPOS.includes(novo.type)) return onErro(t('A imagem tem de ser JPG, PNG ou WEBP.'))
+    if (novo.size > MAXIMO) return onErro(t('A imagem não pode passar de 2 MB.'))
     onErro('')
     onEscolher(novo)
   }
@@ -38,11 +39,11 @@ export default function EscolherImagem({ atual, ficheiro, onEscolher, onRemover,
         <Foto imagem={atual} tamanho={80} />
       )}
       <label className="flex items-center gap-2 px-4 py-2 text-sm bg-cizento rounded-lg cursor-pointer hover:bg-cizento-escuro focus-within:ring-2 focus-within:ring-dour">
-        <ImagePlus size={16} /> Escolher imagem
+        <ImagePlus size={16} /> {t('Escolher imagem')}
         <input type="file" accept={TIPOS.join(',')} onChange={escolher} className="sr-only" />
       </label>
       {(previa || atual) && (
-        <button type="button" onClick={() => (ficheiro ? onEscolher(null) : onRemover())} aria-label="Remover imagem" className="p-2 text-red-600 rounded-lg hover:bg-red-50">
+        <button type="button" onClick={() => (ficheiro ? onEscolher(null) : onRemover())} aria-label={t('Remover imagem')} className="p-2 text-red-600 rounded-lg hover:bg-red-50">
           <Trash2 size={16} />
         </button>
       )}

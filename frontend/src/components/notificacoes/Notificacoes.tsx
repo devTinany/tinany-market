@@ -5,6 +5,7 @@ import Chat from '@/components/chat/Chat'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Separadores from '@/components/ui/Separadores'
 import { useNotificacoes } from '@/context/notificacao'
+import { t } from '@/lib/idioma'
 import Alertas from './Alertas'
 import Encomendas from './Encomendas'
 import MensagensWhatsApp from './MensagensWhatsApp'
@@ -23,7 +24,7 @@ export default function Notificacoes() {
     <div className={noChat ? 'flex flex-col h-full min-h-[30rem] p-4 lg:p-6' : 'p-6'}>
       {/* no telemovel a conversa aberta fica com o ecra todo */}
       <div className={`mb-6 ${noChat && parametros.get('conversa') ? 'hidden lg:block' : ''}`}>
-        <CabecalhoPagina titulo={separador} caminho={['Notificações', separador]} voltar="/dashboard" />
+        <CabecalhoPagina titulo={t(separador)} caminho={[t('Notificações'), t(separador)]} voltar="/dashboard" />
         <Separadores
           itens={separadores}
           ativo={separador}

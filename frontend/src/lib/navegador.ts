@@ -1,9 +1,11 @@
+import { t } from './idioma'
+
 // "Chrome no Windows" a partir do que o navegador envia
 export function nomeNavegador(texto: string | null) {
-  const t = texto ?? ''
-  const procurar = (lista: [RegExp, string][]) => lista.find(([regra]) => regra.test(t))?.[1]
-  const navegador = procurar([[/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/Firefox/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']])
-  const sistema = procurar([[/Android/, 'Android'], [/iPhone|iPad/, 'iPhone ou iPad'], [/Windows/, 'Windows'], [/Mac OS/, 'Mac'], [/Linux/, 'Linux']])
-  if (!navegador) return 'Navegador desconhecido'
-  return sistema ? `${navegador} no ${sistema}` : navegador
+  const agente = texto ?? ''
+  const procurar = (lista: [RegExp, string][]) => lista.find(([regra]) => regra.test(agente))?.[1]
+  const navegador = procurar([[/Edg/, t('Edge')], [/OPR|Opera/, t('Opera')], [/Firefox/, t('Firefox')], [/Chrome|CriOS/, t('Chrome')], [/Safari/, t('Safari')]])
+  const sistema = procurar([[/Android/, t('Android')], [/iPhone|iPad/, t('iPhone ou iPad')], [/Windows/, t('Windows')], [/Mac OS/, t('Mac')], [/Linux/, t('Linux')]])
+  if (!navegador) return t('Navegador desconhecido')
+  return sistema ? t('{navegador} no {sistema}', { navegador, sistema: t(sistema) }) : navegador
 }

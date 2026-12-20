@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { listarPessoas } from '@/services/chat'
 import type { PessoaChat } from '@/types'
@@ -34,9 +35,9 @@ export default function ListaPessoas({ onEscolher, escolhidas }: ListaPessoasPro
 
   return (
     <div>
-      <Campo rotulo="Procurar pessoa" type="search" placeholder="Nome" value={termo} onChange={(e) => setTermo(e.target.value)} />
+      <Campo rotulo={t('Procurar pessoa')} type="search" placeholder={t('Nome')} value={termo} onChange={(e) => setTermo(e.target.value)} />
       <ul className="mt-3 space-y-1">
-        {visiveis.length === 0 && <li className="py-3 text-sm text-gray-600">Nenhuma pessoa encontrada.</li>}
+        {visiveis.length === 0 && <li className="py-3 text-sm text-gray-600">{t('Nenhuma pessoa encontrada.')}</li>}
         {visiveis.map((p) => (
           <li key={p.id}>
             <button type="button" aria-pressed={escolhidas?.includes(p.id)} onClick={() => onEscolher(p.id)} className="flex items-center w-full gap-3 p-2 text-left rounded-xl hover:bg-cizento-escuro transition-colors">

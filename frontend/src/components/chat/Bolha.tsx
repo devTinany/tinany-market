@@ -1,6 +1,7 @@
 import { Check, CheckCheck } from 'lucide-react'
 import { primeiroNome } from '@/lib/chat'
 import { formatarHora } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import type { MensagemChat } from '@/types'
 import Anexo from './Anexo'
 import Bola from './Bola'
@@ -25,8 +26,8 @@ export default function Bolha({ mensagem: m, minha, equipa, lida, destacada }: B
         <p className="flex items-center justify-end gap-1 mt-1 text-xs opacity-80">
           {formatarHora(m.criada_em)}
           {minha && (lida
-            ? <CheckCheck size={15} role="img" aria-label="Lida" className="text-[#e0b85a]" />
-            : <Check size={15} role="img" aria-label="Enviada" />)}
+            ? <CheckCheck size={15} role="img" aria-label={t('Lida')} className="text-[#e0b85a]" />
+            : <Check size={15} role="img" aria-label={t('Enviada')} />)}
         </p>
       </div>
     </li>

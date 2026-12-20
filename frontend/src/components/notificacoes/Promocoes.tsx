@@ -12,6 +12,7 @@ import Etiqueta from '@/components/ui/Etiqueta'
 import Interruptor from '@/components/ui/Interruptor'
 import PainelLateral from '@/components/ui/PainelLateral'
 import { useAuth } from '@/context/AuthContext'
+import { t } from '@/lib/idioma'
 import { estadosPromocao, regraPromocao } from '@/lib/promocoes'
 import { formatarDia } from '@/lib/formatos'
 import { mensagemErro } from '@/services/api'
@@ -52,12 +53,12 @@ export default function Promocoes() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-gray-600">As promoções ativas são descontadas sozinhas no carrinho. Cada produto fica com a melhor.</p>
-        {podeEditar && <Botao onClick={() => setForm({ aberto: true, promocao: null })} className="flex items-center gap-2"><Plus size={16} /> Nova promoção</Botao>}
+        <p className="text-sm text-gray-600">{t('As promoções ativas são descontadas sozinhas no carrinho. Cada produto fica com a melhor.')}</p>
+        {podeEditar && <Botao onClick={() => setForm({ aberto: true, promocao: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Nova promoção')}</Botao>}
       </div>
       <Alerta>{erro}</Alerta>
       {!promocoes && !erro && <Carregando />}
-      {promocoes?.length === 0 && <p className="text-sm text-gray-600">Ainda não há promoções.</p>}
+      {promocoes?.length === 0 && <p className="text-sm text-gray-600">{t('Ainda não há promoções.')}</p>}
       <ul className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         {promocoes?.map((p) => (
           <li key={p.id}>
@@ -68,16 +69,16 @@ export default function Promocoes() {
               </div>
               <div className="text-sm text-gray-800">
                 <p className="font-semibold">{regraPromocao(p)}</p>
-                {p.produto_nome && <p>Produto: {p.produto_nome}</p>}
-                {p.categoria_nome && <p>Categoria: {p.categoria_nome}</p>}
-                <p>De {formatarDia(p.data_inicio)} até {formatarDia(p.data_fim)}</p>
+                {p.produto_nome && <p>{t('Produto: {nome}', { nome: p.produto_nome })}</p>}
+                {p.categoria_nome && <p>{t('Categoria: {nome}', { nome: p.categoria_nome })}</p>}
+                <p>{t('De {inicio} até {fim}', { inicio: formatarDia(p.data_inicio), fim: formatarDia(p.data_fim) })}</p>
                 {p.descricao && <p className="mt-1 text-gray-600 break-words">{p.descricao}</p>}
               </div>
               {podeEditar && (
                 <div className="flex items-center justify-between gap-3">
                   {p.estado === 'terminada'
-                    ? <span className="text-xs text-gray-600">Muda a data de fim para voltar a usar</span>
-                    : <Interruptor ligado={Boolean(p.ativa)} onMudar={(ativa) => ligar(p, ativa)} rotulo={`Ligar ${p.nome}`} />}
+                    ? <span className="text-xs text-gray-600">{t('Muda a data de fim para voltar a usar')}</span>
+                    : <Interruptor ligado={Boolean(p.ativa)} onMudar={(ativa) => ligar(p, ativa)} rotulo={t('Ligar {nome}', { nome: p.nome })} />}
                   <div className="flex gap-1">
                     <AcoesLinha nome={p.nome} onEditar={() => setForm({ aberto: true, promocao: p })} onEliminar={() => setAEliminar(p)} />
                   </div>
@@ -88,13 +89,13 @@ export default function Promocoes() {
         ))}
       </ul>
 
-      <PainelLateral aberto={form.aberto} titulo={form.promocao ? 'Editar promoção' : 'Nova promoção'} onFechar={fechar}>
+      <PainelLateral aberto={form.aberto} titulo={form.promocao ? t('Editar promoção') : t('Nova promoção')} onFechar={fechar}>
         {form.aberto && <FormPromocao promocao={form.promocao} onGuardada={() => { fechar(); atualizar() }} />}
       </PainelLateral>
       <Confirmar
         aberto={aEliminar !== null}
-        titulo="Eliminar promoção"
-        texto={`Eliminar "${aEliminar?.nome ?? ''}"? As vendas já feitas não mudam.`}
+        titulo={t('Eliminar promoção')}
+        texto={t('Eliminar "{nome}"? As vendas já feitas não mudam.', { nome: aEliminar?.nome ?? '' })}
         onConfirmar={async () => { if (aEliminar) { await eliminarPromocao(aEliminar.id); atualizar() } }}
         onFechar={() => setAEliminar(null)}
       />

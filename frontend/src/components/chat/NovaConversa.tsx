@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import { useAuth } from '@/context/AuthContext'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { abrirPessoal } from '@/services/chat'
 import FormEquipa from './FormEquipa'
@@ -26,7 +27,7 @@ export default function NovaConversa({ onCriada }: { onCriada: (id: number) => P
   if (equipa) return <FormEquipa onGuardada={onCriada} />
   return (
     <div className="space-y-4">
-      {usuario?.tipo === 'admin' && <Botao onClick={() => setEquipa(true)} className="w-full">Criar equipa</Botao>}
+      {usuario?.tipo === 'admin' && <Botao onClick={() => setEquipa(true)} className="w-full">{t('Criar equipa')}</Botao>}
       <Alerta>{erro}</Alerta>
       <ListaPessoas onEscolher={falarCom} />
     </div>

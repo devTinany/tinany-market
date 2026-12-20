@@ -1,3 +1,4 @@
+import { traduzirServidor } from '@/lib/idioma'
 import api from './api'
 import type { RespostaLogin } from '@/types'
 
@@ -22,7 +23,7 @@ export function sair() {
 // devolve a mensagem para mostrar
 export async function pedirRecuperacao(email: string) {
   const { data } = await api.post<{ mensagem: string }>('/recuperar-senha', { email })
-  return data.mensagem
+  return traduzirServidor(data.mensagem) ?? data.mensagem
 }
 
 export async function escolherNovaSenha(codigo: string, senha: string) {

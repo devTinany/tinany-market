@@ -4,7 +4,26 @@ const nodemailer = require("nodemailer")
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
 const { erroPedido } = require("./erros")
+const { lerPreferencias } = require("./preferenciaService")
 const { terminarSessoes } = require("./sessaoService")
+
+const emails = {
+    pt: {
+        assunto: "Recuperar a senha do SmartPOS",
+        texto: (nome, link) => `Olá ${nome},\n\nPara escolher uma senha nova abre este link. Só funciona durante 30 minutos e uma vez.\n\n${link}\n\n` +
+            "Se não pediste isto, ignora esta mensagem. A tua senha continua a mesma."
+    },
+    en: {
+        assunto: "Recover your SmartPOS password",
+        texto: (nome, link) => `Hello ${nome},\n\nTo choose a new password, open this link. It only works for 30 minutes and once.\n\n${link}\n\n` +
+            "If you did not ask for this, ignore this message. Your password stays the same."
+    },
+    fr: {
+        assunto: "Récupérer votre mot de passe SmartPOS",
+        texto: (nome, link) => `Bonjour ${nome},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien. Il ne fonctionne que pendant 30 minutes et une seule fois.\n\n${link}\n\n` +
+            "Si vous n'avez pas demandé cela, ignorez ce message. Votre mot de passe reste le même."
+    }
+}
 
 const emailLigado = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM && process.env.FRONTEND_URL)
 const resumo = (codigo) => crypto.createHash("sha256").update(codigo).digest("hex")
@@ -34,10 +53,8 @@ async function pedirRecuperacao(email) {
     let codigo = crypto.randomBytes(32).toString("hex")
     await conexao.query("replace into recuperacoes_senha (usuario_id, codigo) values (?, ?)", [conta.id, resumo(codigo)])
     let link = `${process.env.FRONTEND_URL.replace(/\/$/, "")}/recuperacao/nova?codigo=${codigo}`
-    await enviar(conta.email, "Recuperar a senha do SmartPOS",
-        `Olá ${conta.nome},\n\nPara escolher uma senha nova abre este link. Só funciona durante 30 minutos e uma vez.\n\n${link}\n\n` +
-        "Se não pediste isto, ignora esta mensagem. A tua senha continua a mesma."
-    )
+    let modelo = emails[(await lerPreferencias(conta.id)).idioma]
+    await enviar(conta.email, modelo.assunto, modelo.texto(conta.nome, link))
 }
 
 async function usarRecuperacao(codigo, senha) {

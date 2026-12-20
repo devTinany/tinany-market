@@ -16,6 +16,7 @@ import PainelLateral from '@/components/ui/PainelLateral'
 import Selecao from '@/components/ui/Selecao'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
 import { formatarKz } from '@/lib/formatos'
+import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { eliminarProduto, pesquisarProdutos } from '@/services/produtos'
 import type { Categoria, FiltrosProduto, Fornecedor, PaginaProdutos, Produto } from '@/types'
@@ -23,9 +24,9 @@ import FormProduto from './FormProduto'
 import StockProduto from './StockProduto'
 
 function estadoStock(p: Produto) {
-  if (p.estoque === 0) return { texto: 'Esgotado', cor: 'bg-red-100 text-red-700' }
-  if (p.estoque <= p.estoque_minimo) return { texto: 'Baixo', cor: 'bg-amber-100 text-amber-800' }
-  return { texto: 'Normal', cor: 'bg-green-100 text-green-800' }
+  if (p.estoque === 0) return { texto: t('Esgotado'), cor: 'bg-red-100 text-red-700' }
+  if (p.estoque <= p.estoque_minimo) return { texto: t('Baixo'), cor: 'bg-amber-100 text-amber-800' }
+  return { texto: t('Normal'), cor: 'bg-green-100 text-green-800' }
 }
 
 interface ListaProdutosProps {
@@ -79,7 +80,7 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
 
   const colunas: Coluna<Produto>[] = [
     {
-      titulo: 'Produto',
+      titulo: t('Produto'),
       mostrar: (p) => (
         <div className="flex items-center gap-3 min-w-44">
           <Foto imagem={p.imagem} tamanho={40} />
@@ -90,10 +91,10 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
         </div>
       ),
     },
-    { titulo: 'Categoria', mostrar: (p) => p.categoria_nome ?? 'Sem categoria' },
-    { titulo: 'Preço', direita: true, mostrar: (p) => <span className="whitespace-nowrap">{formatarKz(p.preco)}</span> },
+    { titulo: t('Categoria'), mostrar: (p) => p.categoria_nome ?? t('Sem categoria') },
+    { titulo: t('Preço'), direita: true, mostrar: (p) => <span className="whitespace-nowrap">{formatarKz(p.preco)}</span> },
     {
-      titulo: 'Stock',
+      titulo: t('Stock'),
       direita: true,
       mostrar: (p) => (
         <span className="inline-flex items-center gap-2">
@@ -103,11 +104,11 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
       ),
     },
     {
-      titulo: 'Ações',
+      titulo: t('Ações'),
       direita: true,
       mostrar: (p) => (
         <div className="flex justify-end gap-1">
-          <button type="button" onClick={() => setStock(p)} aria-label={`Stock de ${p.nome}`} title="Stock" className="p-2 rounded-lg hover:bg-white"><Boxes size={16} /></button>
+          <button type="button" onClick={() => setStock(p)} aria-label={t('Stock de {nome}', { nome: p.nome })} title={t('Stock')} className="p-2 rounded-lg hover:bg-white"><Boxes size={16} /></button>
           {podeEditar && <AcoesLinha nome={p.nome} onEditar={() => setForm({ aberto: true, produto: p })} onEliminar={() => setAEliminar(p)} />}
         </div>
       ),
@@ -117,21 +118,21 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
   return (
     <section className="space-y-4">
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <Campo rotulo="Pesquisar" type="search" placeholder="Nome ou código de barras" value={filtros.nome} onChange={filtrar('nome')} />
-        <Selecao rotulo="Categoria" value={filtros.categoria_id} onChange={filtrar('categoria_id')} opcoes={[{ valor: '', texto: 'Todas' }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
-        <Selecao rotulo="Stock" value={filtros.situacao} onChange={filtrar('situacao')} opcoes={[{ valor: '', texto: 'Todos' }, { valor: 'baixo', texto: 'Baixo' }, { valor: 'esgotado', texto: 'Esgotado' }]} />
+        <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome ou código de barras')} value={filtros.nome} onChange={filtrar('nome')} />
+        <Selecao rotulo={t('Categoria')} value={filtros.categoria_id} onChange={filtrar('categoria_id')} opcoes={[{ valor: '', texto: t('Todas') }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
+        <Selecao rotulo={t('Stock')} value={filtros.situacao} onChange={filtrar('situacao')} opcoes={[{ valor: '', texto: t('Todos') }, { valor: 'baixo', texto: t('Baixo') }, { valor: 'esgotado', texto: t('Esgotado') }]} />
         <Selecao
-          rotulo="Ordenar"
+          rotulo={t('Ordenar')}
           value={filtros.ordenar}
           onChange={filtrar('ordenar')}
           opcoes={[
-            { valor: 'nome_asc', texto: 'Nome (A-Z)' }, { valor: 'nome_desc', texto: 'Nome (Z-A)' },
-            { valor: 'preco_asc', texto: 'Preço mais baixo' }, { valor: 'preco_desc', texto: 'Preço mais alto' },
-            { valor: 'estoque_asc', texto: 'Menos stock' }, { valor: 'estoque_desc', texto: 'Mais stock' },
+            { valor: 'nome_asc', texto: t('Nome (A-Z)') }, { valor: 'nome_desc', texto: t('Nome (Z-A)') },
+            { valor: 'preco_asc', texto: t('Preço mais baixo') }, { valor: 'preco_desc', texto: t('Preço mais alto') },
+            { valor: 'estoque_asc', texto: t('Menos stock') }, { valor: 'estoque_desc', texto: t('Mais stock') },
           ]}
         />
         {podeEditar && (
-          <Botao onClick={() => setForm({ aberto: true, produto: null })} className="flex items-center justify-center gap-2"><Plus size={16} /> Novo produto</Botao>
+          <Botao onClick={() => setForm({ aberto: true, produto: null })} className="flex items-center justify-center gap-2"><Plus size={16} /> {t('Novo produto')}</Botao>
         )}
       </div>
 
@@ -139,15 +140,15 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
       {!dados && !erro && <Carregando />}
       {dados && (
         <Cartao>
-          <Tabela colunas={colunas} linhas={dados.produtos} chave={(p) => p.id} vazio="Nenhum produto encontrado" />
+          <Tabela colunas={colunas} linhas={dados.produtos} chave={(p) => p.id} vazio={t('Nenhum produto encontrado')} />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
-            <span>{dados.total} {dados.total === 1 ? 'produto' : 'produtos'}</span>
+            <span>{contar(dados.total, '{n} produto', '{n} produtos')}</span>
             <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />
           </div>
         </Cartao>
       )}
 
-      <Modal aberto={form.aberto} titulo={form.produto ? 'Editar produto' : 'Novo produto'} onFechar={() => setForm({ aberto: false, produto: null })}>
+      <Modal aberto={form.aberto} titulo={form.produto ? t('Editar produto') : t('Novo produto')} onFechar={() => setForm({ aberto: false, produto: null })}>
         <FormProduto
           produto={form.produto}
           categorias={categorias}
@@ -156,14 +157,14 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
         />
       </Modal>
 
-      <PainelLateral aberto={stock !== null} titulo="Stock" onFechar={() => setStock(null)}>
+      <PainelLateral aberto={stock !== null} titulo={t('Stock')} onFechar={() => setStock(null)}>
         {stock && <StockProduto produto={stock} podeEditar={podeEditar} onMudou={atualizar} />}
       </PainelLateral>
 
       <Confirmar
         aberto={aEliminar !== null}
-        titulo="Eliminar produto"
-        texto={`Eliminar "${aEliminar?.nome ?? ''}"? O histórico de stock dele também é apagado.`}
+        titulo={t('Eliminar produto')}
+        texto={t('Eliminar "{nome}"? O histórico de stock dele também é apagado.', { nome: aEliminar?.nome ?? '' })}
         onConfirmar={async () => { if (aEliminar) { await eliminarProduto(aEliminar.id); atualizar() } }}
         onFechar={() => setAEliminar(null)}
       />

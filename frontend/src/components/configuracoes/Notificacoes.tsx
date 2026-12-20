@@ -2,6 +2,7 @@
 
 import Interruptor from '@/components/ui/Interruptor'
 import { useNotificacoes } from '@/context/notificacao'
+import { t } from '@/lib/idioma'
 import { BotaoGuardar, Seccao } from './Seccao'
 import { usePreferencias } from './usePreferencias'
 
@@ -18,16 +19,16 @@ export default function Notificacoes() {
   const { atualizar } = useNotificacoes()
 
   return (
-    <Seccao titulo="Notificações" texto="Escolhe os avisos que queres receber. Só muda na tua conta.">
+    <Seccao titulo={t('Notificações')} texto={t('Escolhe os avisos que queres receber. Só muda na tua conta.')}>
       <form onSubmit={async (e) => { await guardar(e); await atualizar() }} className="p-6 space-y-6 bg-white rounded-xl">
         <ul className="divide-y divide-gray-200">
           {avisos.map(({ campo, nome, texto }) => (
             <li key={campo} className="flex items-center justify-between gap-4 py-4">
               <div>
-                <p className="text-sm font-medium text-gray-900">{nome}</p>
-                <p className="text-xs text-gray-600">{texto}</p>
+                <p className="text-sm font-medium text-gray-900">{t(nome)}</p>
+                <p className="text-xs text-gray-600">{t(texto)}</p>
               </div>
-              <span className="shrink-0"><Interruptor ligado={form[campo]} onMudar={(v) => mudar({ [campo]: v })} rotulo={nome} /></span>
+              <span className="shrink-0"><Interruptor ligado={form[campo]} onMudar={(v) => mudar({ [campo]: v })} rotulo={t(nome)} /></span>
             </li>
           ))}
         </ul>

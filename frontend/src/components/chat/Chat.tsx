@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Alerta from '@/components/ui/Alerta'
 import Carregando from '@/components/ui/Carregando'
 import { useNotificacoes } from '@/context/notificacao'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { listarChats } from '@/services/chat'
 import type { ConversaChat } from '@/types'
@@ -46,7 +47,7 @@ export default function Chat() {
   const aoLer = useCallback(() => Promise.all([carregar(), atualizarSino()]), [carregar, atualizarSino])
 
   function abrir(id: number | null, irPara?: number) {
-    const destino = new URLSearchParams({ ver: 'Mensagens' })
+    const destino = new URLSearchParams({ ver: t('Mensagens') })
     if (id) destino.set('conversa', String(id))
     if (irPara) destino.set('mensagem', String(irPara))
     router.push(`/dashboard/notificacoes?${destino}`, { scroll: false })
@@ -75,7 +76,7 @@ export default function Chat() {
             onLida={aoLer}
           />
         ) : (
-          <p className="items-center justify-center flex-1 hidden p-6 text-sm text-gray-600 bg-white lg:flex">Escolhe uma conversa para ler e escrever.</p>
+          <p className="items-center justify-center flex-1 hidden p-6 text-sm text-gray-600 bg-white lg:flex">{t('Escolhe uma conversa para ler e escrever.')}</p>
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { t } from "@/lib/idioma";
 import { mensagemErro } from "@/services/api";
 
 export default function LoginPage() {
@@ -47,8 +48,8 @@ export default function LoginPage() {
   return (
     <main className="bg-cizento min-h-screen w-full flex flex-col justify-center items-center">
       <section className="w-full max-w-[460px] p-[10px] flex flex-col gap-1.5">
-        <h1 className="text-center text-3xl">Seja bem-vindo!</h1>
-        <p className="text-center mb-[10px] text-xs text-itext">Por favor, faça login para continuar</p>
+        <h1 className="text-center text-3xl">{t('Seja bem-vindo!')}</h1>
+        <p className="text-center mb-[10px] text-xs text-itext">{t('Por favor, faça login para continuar')}</p>
 
         {erro && (
           <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm text-center">
@@ -63,7 +64,7 @@ export default function LoginPage() {
               type="email" 
               name="email" 
               id="email" 
-              placeholder="Email"
+              placeholder={t('Email')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -76,7 +77,7 @@ export default function LoginPage() {
               type="password"
               name="senha"
               id="senha"
-              placeholder="Senha"
+              placeholder={t('Senha')}
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               required
@@ -88,14 +89,14 @@ export default function LoginPage() {
             type="submit"
             disabled={carregandoLogin}
           >
-            {carregandoLogin ? "Entrando..." : "Entrar"}
+            {carregandoLogin ? t('Entrando...') : t('Entrar')}
           </button>
         </form>
 
-        <Link href="/recuperacao" className="my-2 text-[#1877F2] relative w-fit self-center after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-[#1877F2] hover:after:w-full after:transition-all after:duration-300">Esqueceste a tua palavra-passe?</Link>
+        <Link href="/recuperacao" className="my-2 text-[#1877F2] relative w-fit self-center after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-0 after:bg-[#1877F2] hover:after:w-full after:transition-all after:duration-300">{t('Esqueceste a tua palavra-passe?')}</Link>
 
         <p className="text-center text-itext">
-          Não tens uma conta? Pede ao administrador.
+          {t('Não tens uma conta? Pede ao administrador.')}
         </p>
       </section>
     </main>

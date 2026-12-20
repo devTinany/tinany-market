@@ -9,6 +9,7 @@ import {
 import Avatar from '@/components/ui/Avatar'
 import { useAuth } from '@/context/AuthContext'
 import { useNotificacoes } from '@/context/notificacao'
+import { t } from '@/lib/idioma'
 
 export const menuItems = [
   { name: 'Dashboard', href: '/dashboard', icon: FiHome },
@@ -94,14 +95,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 }`}
               >
                 <Icon size={20} />
-                {item.name}
+                {t(item.name)}
               </Link>
             )
           })}
 
           {/* outros */}
           <div className="pt-4 mt-4 border-t border-white/10">
-            <p className="px-4 text-xs text-gray-400 uppercase mb-2">Outros</p>
+            <p className="px-4 text-xs text-gray-400 uppercase mb-2">{t('Outros')}</p>
             {otherItems.map((item) => {
               const Icon = item.icon
               return (
@@ -112,7 +113,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/10 hover:text-white transition-all"
                 >
                   <Icon size={20} />
-                  <span className="flex-1">{item.name}</span>
+                  <span className="flex-1">{t(item.name)}</span>
                   {item.href === '/dashboard/notificacoes' && total > 0 && (
                     <span className="bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
                       {total > 9 ? '9+' : total}
@@ -135,11 +136,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             
             <p className="text-xs font-bold text-white truncate w-full">
-              {usuario?.nome || 'Utilizador'}
+              {usuario?.nome || t('Utilizador')}
             </p>
             
             <p className="text-[10px] text-gray-300 mt-0.5">
-              {usuario?.tipo === 'admin' ? 'Supervisor' : 'Funcionário'}, 08:00 - 18:00
+              {usuario?.tipo === 'admin' ? t('Supervisor') : t('Funcionário')}, 08:00 - 18:00
             </p>
             
             <Link
@@ -148,7 +149,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               className="mt-2 w-full bg-verde hover:bg-[#15302e] text-white text-[10px] font-medium py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5"
             >
               <FiUser size={12} />
-              Abrir perfil
+              {t('Abrir perfil')}
             </Link>
           </div>
         </div>
@@ -159,7 +160,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             className="w-full flex items-center justify-center gap-2 text-gray-500 hover:text-red-400 text-[10px] font-medium py-1.5 transition-all"
           >
             <FiLogOut size={11} />
-            Sair do sistema
+            {t('Sair do sistema')}
           </button>
         </div>
 

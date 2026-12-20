@@ -5,6 +5,7 @@ import Alerta from '@/components/ui/Alerta'
 import Campo from '@/components/ui/Campo'
 import Cartao from '@/components/ui/Cartao'
 import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
+import { t } from '@/lib/idioma'
 import { linkWhatsApp } from '@/lib/whatsapp'
 import { mensagemErro } from '@/services/api'
 import { pesquisarClientes } from '@/services/clientes'
@@ -30,20 +31,20 @@ export default function EscreverCliente() {
 
   return (
     <Cartao>
-      <h2 className="mb-4 font-bold text-gray-900">Escrever a um cliente</h2>
+      <h2 className="mb-4 font-bold text-gray-900">{t('Escrever a um cliente')}</h2>
       <div className="[&_input]:bg-white">
-        <Campo rotulo="Pesquisar" type="search" placeholder="Nome, telefone ou NIF" value={termo} onChange={(e) => setTermo(e.target.value)} />
+        <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome, telefone ou NIF')} value={termo} onChange={(e) => setTermo(e.target.value)} />
       </div>
       <Alerta>{erro}</Alerta>
       <ul className="mt-3 divide-y divide-gray-300">
-        {clientes?.length === 0 && <li className="py-3 text-sm text-gray-600">Nenhum cliente encontrado.</li>}
+        {clientes?.length === 0 && <li className="py-3 text-sm text-gray-600">{t('Nenhum cliente encontrado.')}</li>}
         {clientes?.map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{c.nome}</p>
-              <p className="text-xs text-gray-600">{c.telefone || 'Sem telefone'}{c.telefone && !linkWhatsApp(c.telefone) && ' (número incompleto)'}</p>
+              <p className="text-xs text-gray-600">{c.telefone || t('Sem telefone')}{c.telefone && !linkWhatsApp(c.telefone) && t(' (número incompleto)')}</p>
             </div>
-            <LigacaoWhatsApp telefone={c.telefone}>Abrir</LigacaoWhatsApp>
+            <LigacaoWhatsApp telefone={c.telefone}>{t('Abrir')}</LigacaoWhatsApp>
           </li>
         ))}
       </ul>

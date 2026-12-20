@@ -1,3 +1,4 @@
+import { t } from './idioma'
 import { lerPreferencias } from './sessao'
 
 export function formatarKz(valor: number | string) {
@@ -28,6 +29,6 @@ export function formatarData(data: string | Date) {
 export function formatarCurto(valor: number) {
   const numero = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 1 })
   if (Math.abs(valor) >= 1000000) return `${numero(valor / 1000000)}\u00a0M`
-  if (Math.abs(valor) >= 1000) return `${numero(valor / 1000)}\u00a0mil`
+  if (Math.abs(valor) >= 1000) return `${numero(valor / 1000)}\u00a0${t('mil')}`
   return numero(valor)
 }

@@ -1,3 +1,5 @@
+export type Idioma = 'pt' | 'en' | 'fr'
+
 export interface Preferencias {
   tema: 'claro' | 'escuro' | 'sistema'
   letra: 'pequena' | 'media' | 'grande'
@@ -6,6 +8,7 @@ export interface Preferencias {
   sino_toca: boolean
   formato_data: 'dma' | 'amd'
   hora_12: boolean
+  idioma: Idioma
 }
 
 export interface Usuario {

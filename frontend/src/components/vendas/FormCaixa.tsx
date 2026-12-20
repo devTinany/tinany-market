@@ -6,6 +6,7 @@ import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import Selecao from '@/components/ui/Selecao'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { abrirCaixa, fecharCaixa, moverCaixa } from '@/services/caixa'
 
@@ -49,18 +50,18 @@ export default function FormCaixa({ acao, caixaId = 0, saldo = 0, onFeito }: For
   return (
     <form onSubmit={enviar} className="space-y-4">
       {acao === 'movimento' && (
-        <Selecao rotulo="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as 'entrada' | 'saida')} opcoes={[{ valor: 'saida', texto: 'Saída' }, { valor: 'entrada', texto: 'Entrada' }]} />
+        <Selecao rotulo={t('Tipo')} value={tipo} onChange={(e) => setTipo(e.target.value as 'entrada' | 'saida')} opcoes={[{ valor: 'saida', texto: t('Saída') }, { valor: 'entrada', texto: t('Entrada') }]} />
       )}
-      <Campo rotulo={textos[acao].valor} type="number" min={acao === 'movimento' ? '0.01' : '0'} step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} required />
+      <Campo rotulo={t(textos[acao].valor)} type="number" min={acao === 'movimento' ? '0.01' : '0'} step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} required />
       {acao === 'fechar' && (
         <p className="text-sm text-gray-700">
-          Saldo esperado: <strong>{formatarKz(saldo)}</strong>
-          {valor !== '' && diferenca !== 0 && <span className="block text-red-600">{diferenca > 0 ? 'Sobram' : 'Faltam'} {formatarKz(Math.abs(diferenca))}</span>}
+          {t('Saldo esperado:')} <strong>{formatarKz(saldo)}</strong>
+          {valor !== '' && diferenca !== 0 && <span className="block text-red-600">{diferenca > 0 ? t('Sobram') : t('Faltam')} {formatarKz(Math.abs(diferenca))}</span>}
         </p>
       )}
-      <Campo rotulo={textos[acao].texto} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={255} required={acao === 'movimento'} />
+      <Campo rotulo={t(textos[acao].texto)} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={255} required={acao === 'movimento'} />
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{textos[acao].botao}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{t(textos[acao].botao)}</Botao>
     </form>
   )
 }

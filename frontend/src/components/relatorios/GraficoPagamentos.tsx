@@ -2,12 +2,13 @@
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { coresMetodo, nomeMetodo } from '@/lib/vendas'
 import type { TotalPagamento } from '@/types'
 
 export default function GraficoPagamentos({ pagamentos }: { pagamentos: TotalPagamento[] }) {
   const total = pagamentos.reduce((acc, p) => acc + p.total, 0)
-  if (total === 0) return <p className="flex items-center justify-center text-sm text-gray-600 h-72">Sem vendas neste período</p>
+  if (total === 0) return <p className="flex items-center justify-center text-sm text-gray-600 h-72">{t('Sem vendas neste período')}</p>
 
   return (
     <div className="space-y-4">

@@ -1,7 +1,8 @@
 'use client'
 
-import { createContext, useContext, useMemo, useSyncExternalStore, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { idiomaAtual } from '@/lib/idioma'
 import { lerUsuario } from '@/lib/sessao'
 import { entrar, sair } from '@/services/auth'
 import type { Usuario } from '@/types'
@@ -36,6 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // no servidor ainda nao se sabe se ha sessao
   const sessao = useSyncExternalStore(subscrever, lerSessao, () => undefined)
   const usuario = useMemo(() => lerUsuario(sessao), [sessao])
+
+  const idioma = usuario?.preferencias.idioma
+  useEffect(() => {
+    if (idioma) localStorage.setItem('idioma', idioma)
+    document.documentElement.lang = idiomaAtual()
+  }, [idioma])
 
   async function login(email: string, senha: string) {
     const dados = await entrar(email, senha)

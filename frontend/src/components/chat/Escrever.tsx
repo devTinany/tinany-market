@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Paperclip, SendHorizontal, Smile, X } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { enviarAnexo, enviarMensagem } from '@/services/chat'
 
@@ -43,8 +44,8 @@ export default function Escrever({ conversa, onEnviada }: { conversa: number; on
   function anexar(novo?: File) {
     if (escolher.current) escolher.current.value = ''
     if (!novo) return
-    if (!tipos.includes(novo.type)) return setErro('Só dá para enviar imagens (JPG, PNG ou WEBP) e PDF.')
-    if (novo.size > 5 * 1024 * 1024) return setErro('O ficheiro é demasiado grande (máximo 5 MB).')
+    if (!tipos.includes(novo.type)) return setErro(t('Só dá para enviar imagens (JPG, PNG ou WEBP) e PDF.'))
+    if (novo.size > 5 * 1024 * 1024) return setErro(t('O ficheiro é demasiado grande (máximo 5 MB).'))
     setErro('')
     setFicheiro(novo)
   }
@@ -81,7 +82,7 @@ export default function Escrever({ conversa, onEnviada }: { conversa: number; on
         <p className="flex items-center max-w-full gap-2 px-3 py-2 text-sm text-gray-900 rounded-lg bg-cizento w-fit">
           <Paperclip size={14} className="shrink-0" />
           <span className="truncate">{ficheiro.name}</span>
-          <button type="button" onClick={() => setFicheiro(null)} aria-label="Tirar ficheiro"><X size={16} /></button>
+          <button type="button" onClick={() => setFicheiro(null)} aria-label={t('Tirar ficheiro')}><X size={16} /></button>
         </p>
       )}
       {verCaras && (
@@ -90,8 +91,8 @@ export default function Escrever({ conversa, onEnviada }: { conversa: number; on
         </div>
       )}
       <div className="flex items-end gap-1 p-1.5 rounded-2xl bg-cizento">
-        <button type="button" onClick={() => setVerCaras(!verCaras)} aria-label="Caras" aria-expanded={verCaras} className={botao}><Smile size={20} /></button>
-        <button type="button" onClick={() => escolher.current?.click()} aria-label="Anexar ficheiro" className={botao}><Paperclip size={20} /></button>
+        <button type="button" onClick={() => setVerCaras(!verCaras)} aria-label={t('Caras')} aria-expanded={verCaras} className={botao}><Smile size={20} /></button>
+        <button type="button" onClick={() => escolher.current?.click()} aria-label={t('Anexar ficheiro')} className={botao}><Paperclip size={20} /></button>
         <input ref={escolher} type="file" accept={tipos.join()} onChange={(e) => anexar(e.target.files?.[0])} className="hidden" />
         <textarea
           ref={campo}
@@ -104,11 +105,11 @@ export default function Escrever({ conversa, onEnviada }: { conversa: number; on
             enviar()
           }}
           maxLength={2000}
-          aria-label="Mensagem"
-          placeholder="Escreve uma mensagem..."
+          aria-label={t('Mensagem')}
+          placeholder={t('Escreve uma mensagem...')}
           className="flex-1 min-w-0 px-2 py-2.5 text-sm text-gray-900 bg-transparent resize-none placeholder:whitespace-nowrap focus:outline-none"
         />
-        <button type="submit" disabled={ocupado || (!texto.trim() && !ficheiro)} aria-label="Enviar" className="p-2.5 text-white rounded-xl bg-dour hover:bg-[#9a7420] disabled:opacity-50 transition-colors">
+        <button type="submit" disabled={ocupado || (!texto.trim() && !ficheiro)} aria-label={t('Enviar')} className="p-2.5 text-white rounded-xl bg-dour hover:bg-[#9a7420] disabled:opacity-50 transition-colors">
           <SendHorizontal size={20} />
         </button>
       </div>

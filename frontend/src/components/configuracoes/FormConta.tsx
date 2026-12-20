@@ -8,6 +8,7 @@ import CampoSenha from '@/components/ui/CampoSenha'
 import Interruptor from '@/components/ui/Interruptor'
 import Selecao from '@/components/ui/Selecao'
 import { useAuth } from '@/context/AuthContext'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { guardarConta } from '@/services/usuarios'
 import type { Conta, NivelAcesso } from '@/types'
@@ -52,26 +53,26 @@ export default function FormConta({ conta, niveis, onGuardada }: FormContaProps)
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <Campo rotulo="Nome" {...campo('nome')} maxLength={100} required />
-      <Campo rotulo="Email" type="email" {...campo('email')} maxLength={150} autoComplete="off" required />
-      <CampoSenha rotulo={conta ? 'Senha nova (vazio para manter)' : 'Senha (mínimo 6 caracteres)'} {...campo('senha')} minLength={6} maxLength={72} autoComplete="new-password" required={!conta} />
+      <Campo rotulo={t('Nome')} {...campo('nome')} maxLength={100} required />
+      <Campo rotulo={t('Email')} type="email" {...campo('email')} maxLength={150} autoComplete="off" required />
+      <CampoSenha rotulo={conta ? t('Senha nova (vazio para manter)') : t('Senha (mínimo 6 caracteres)')} {...campo('senha')} minLength={6} maxLength={72} autoComplete="new-password" required={!conta} />
       {!propria && (
         <div>
-          <Selecao rotulo="Nível" {...campo('nivel')} required opcoes={niveis.map((n) => ({ valor: n.id, texto: n.nome }))} />
-          <p className="mt-1 text-xs text-gray-700">{niveis.find((n) => String(n.id) === form.nivel)?.descricao}</p>
+          <Selecao rotulo={t('Nível')} {...campo('nivel')} required opcoes={niveis.map((n) => ({ valor: n.id, texto: t(n.nome) }))} />
+          <p className="mt-1 text-xs text-gray-700">{t(niveis.find((n) => String(n.id) === form.nivel)?.descricao ?? '')}</p>
         </div>
       )}
       {conta && !propria && (
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-gray-900">Conta bloqueada</p>
-            <p className="text-xs text-gray-700">Deixa de entrar, mas as vendas ficam guardadas.</p>
+            <p className="text-sm font-medium text-gray-900">{t('Conta bloqueada')}</p>
+            <p className="text-xs text-gray-700">{t('Deixa de entrar, mas as vendas ficam guardadas.')}</p>
           </div>
-          <Interruptor ligado={form.bloqueado} onMudar={(bloqueado) => setForm({ ...form, bloqueado })} rotulo="Conta bloqueada" />
+          <Interruptor ligado={form.bloqueado} onMudar={(bloqueado) => setForm({ ...form, bloqueado })} rotulo={t('Conta bloqueada')} />
         </div>
       )}
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
     </form>
   )
 }

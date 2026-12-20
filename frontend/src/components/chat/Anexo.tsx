@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { FileText } from 'lucide-react'
+import { t } from '@/lib/idioma'
 import { buscarAnexo } from '@/services/chat'
 import type { MensagemChat } from '@/types'
 
@@ -44,7 +45,7 @@ export default function Anexo({ mensagem }: { mensagem: MensagemChat }) {
 
   return (
     <div>
-      <button type="button" onClick={descarregar} title={`Descarregar ${nome}`} className="block max-w-full">
+      <button type="button" onClick={descarregar} title={t('Descarregar {nome}', { nome })} className="block max-w-full">
         {imagem ? (
           <span className="flex items-center justify-center w-56 h-40 max-w-full overflow-hidden rounded-lg bg-black/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -57,7 +58,7 @@ export default function Anexo({ mensagem }: { mensagem: MensagemChat }) {
           </span>
         )}
       </button>
-      {falhou && <p className="mt-1 text-xs">Não foi possível abrir o ficheiro.</p>}
+      {falhou && <p className="mt-1 text-xs">{t('Não foi possível abrir o ficheiro.')}</p>}
     </div>
   )
 }

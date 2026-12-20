@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import Campo from '@/components/ui/Campo'
 import { formatarKz } from '@/lib/formatos'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { pesquisarProdutos } from '@/services/produtos'
 import type { Produto } from '@/types'
@@ -37,10 +38,10 @@ export default function EscolherProduto({ produto, onEscolher }: EscolherProduto
   if (produto) {
     return (
       <div>
-        <p className="mb-1 text-xs font-medium text-gray-600">Produto</p>
+        <p className="mb-1 text-xs font-medium text-gray-600">{t('Produto')}</p>
         <div className="flex items-center justify-between gap-3 px-4 py-2 bg-white rounded-lg">
           <span className="min-w-0 text-sm font-semibold text-gray-900 truncate">{produto.nome}</span>
-          <button type="button" onClick={() => onEscolher(null)} aria-label="Trocar produto" className="p-1.5 rounded-lg hover:bg-gray-100"><X size={16} /></button>
+          <button type="button" onClick={() => onEscolher(null)} aria-label={t('Trocar produto')} className="p-1.5 rounded-lg hover:bg-gray-100"><X size={16} /></button>
         </div>
       </div>
     )
@@ -48,7 +49,7 @@ export default function EscolherProduto({ produto, onEscolher }: EscolherProduto
 
   return (
     <div className="space-y-2">
-      <Campo rotulo="Produto" type="search" placeholder="Nome do produto" value={termo} onChange={(e) => setTermo(e.target.value)} />
+      <Campo rotulo={t('Produto')} type="search" placeholder={t('Nome do produto')} value={termo} onChange={(e) => setTermo(e.target.value)} />
       {procura && resultado?.termo === procura && (
         <ul className="overflow-hidden bg-white divide-y divide-gray-200 rounded-lg">
           {resultado.produtos.map((p) => (
@@ -59,7 +60,7 @@ export default function EscolherProduto({ produto, onEscolher }: EscolherProduto
               </button>
             </li>
           ))}
-          {resultado.produtos.length === 0 && <li className="px-4 py-2.5 text-sm text-gray-600">{resultado.erro || 'Nenhum produto encontrado.'}</li>}
+          {resultado.produtos.length === 0 && <li className="px-4 py-2.5 text-sm text-gray-600">{resultado.erro || t('Nenhum produto encontrado.')}</li>}
         </ul>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
+import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { guardarCliente } from '@/services/clientes'
 import type { Cliente } from '@/types'
@@ -43,15 +44,15 @@ export default function FormCliente({ cliente, onGuardado }: FormClienteProps) {
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <Campo rotulo="Nome" {...campo('nome')} maxLength={150} required />
+      <Campo rotulo={t('Nome')} {...campo('nome')} maxLength={150} required />
       <div className="grid sm:grid-cols-2 gap-4">
-        <Campo rotulo="Telefone" type="tel" {...campo('telefone')} maxLength={20} />
-        <Campo rotulo="NIF" {...campo('nif')} maxLength={20} />
+        <Campo rotulo={t('Telefone')} type="tel" {...campo('telefone')} maxLength={20} />
+        <Campo rotulo={t('NIF')} {...campo('nif')} maxLength={20} />
       </div>
-      <Campo rotulo="Email" type="email" {...campo('email')} maxLength={100} />
-      <Campo rotulo="Morada" {...campo('endereco')} maxLength={255} />
+      <Campo rotulo={t('Email')} type="email" {...campo('email')} maxLength={100} />
+      <Campo rotulo={t('Morada')} {...campo('endereco')} maxLength={255} />
       <Alerta>{erro}</Alerta>
-      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? 'A guardar...' : 'Guardar'}</Botao>
+      <Botao type="submit" disabled={ocupado} className="w-full">{ocupado ? t('A guardar...') : t('Guardar')}</Botao>
     </form>
   )
 }

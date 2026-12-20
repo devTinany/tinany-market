@@ -14,6 +14,7 @@ import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
 import Modal from '@/components/ui/Modal'
 import { avisoEncomenda, estadosEncomenda } from '@/lib/encomendas'
 import { formatarData, formatarKz } from '@/lib/formatos'
+import { t, traduzirServidor } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { buscarEncomenda, entregarEncomenda, mudarEstado } from '@/services/encomendas'
 import type { DetalheEncomenda as Detalhe } from '@/types'
@@ -66,10 +67,10 @@ export default function DetalheEncomenda({ id, podeGerir, onMudou }: DetalheEnco
   const { estado } = encomenda
   const aberta = estado !== 'entregue' && estado !== 'cancelada'
   const dados = [
-    ['Cliente', encomenda.cliente_nome],
-    ['Telefone', encomenda.cliente_telefone || '-'],
-    ['Entrega prevista', encomenda.data_previsao ? formatarData(encomenda.data_previsao) : '-'],
-    ['Registada por', encomenda.usuario_nome ?? '-'],
+    [t('Cliente'), encomenda.cliente_nome],
+    [t('Telefone'), encomenda.cliente_telefone || '-'],
+    [t('Entrega prevista'), encomenda.data_previsao ? formatarData(encomenda.data_previsao) : '-'],
+    [t('Registada por'), encomenda.usuario_nome ?? '-'],
   ]
 
   return (
@@ -99,38 +100,38 @@ export default function DetalheEncomenda({ id, podeGerir, onMudou }: DetalheEnco
             </li>
           ))}
         </ul>
-        {encomenda.desconto > 0 && <p className="flex justify-between pt-3 text-sm text-gray-700"><span>Desconto</span><span>{formatarKz(encomenda.desconto)}</span></p>}
-        <p className="flex justify-between pt-3 font-bold text-gray-900"><span>Total</span><span>{formatarKz(encomenda.total)}</span></p>
+        {encomenda.desconto > 0 && <p className="flex justify-between pt-3 text-sm text-gray-700"><span>{t('Desconto')}</span><span>{formatarKz(encomenda.desconto)}</span></p>}
+        <p className="flex justify-between pt-3 font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(encomenda.total)}</span></p>
       </div>
 
       {!cancelar && <Alerta>{erro}</Alerta>}
       <div className="space-y-3">
-        {podeGerir && estado === 'pendente' && <Botao onClick={() => executar(() => mudarEstado(id, 'em_preparacao'))} disabled={ocupado} className="w-full">Começar a preparar</Botao>}
-        {podeGerir && estado === 'em_preparacao' && <Botao onClick={() => executar(() => mudarEstado(id, 'pronta'))} disabled={ocupado} className="w-full">Marcar como pronta</Botao>}
-        {podeGerir && estado === 'pronta' && <Botao onClick={entregar} disabled={ocupado} className="w-full">Entregar e cobrar</Botao>}
-        {encomenda.venda_id && <Link href={`/dashboard/vendas/faturas?venda=${encomenda.venda_id}`} className="block px-5 py-3 text-sm font-semibold text-center text-gray-900 bg-white rounded-lg hover:bg-gray-100">Ver venda {encomenda.numero_venda}</Link>}
-        <LigacaoWhatsApp telefone={encomenda.cliente_telefone} texto={avisoEncomenda(encomenda.cliente_nome, encomenda.numero_encomenda, estado)} className="w-full">Avisar no WhatsApp</LigacaoWhatsApp>
-        {podeGerir && aberta && <button type="button" onClick={() => { setErro(''); setCancelar(true) }} className="w-full px-5 py-3 text-sm font-semibold text-red-600 bg-white rounded-lg hover:bg-red-50">Cancelar encomenda</button>}
+        {podeGerir && estado === 'pendente' && <Botao onClick={() => executar(() => mudarEstado(id, 'em_preparacao'))} disabled={ocupado} className="w-full">{t('Começar a preparar')}</Botao>}
+        {podeGerir && estado === 'em_preparacao' && <Botao onClick={() => executar(() => mudarEstado(id, 'pronta'))} disabled={ocupado} className="w-full">{t('Marcar como pronta')}</Botao>}
+        {podeGerir && estado === 'pronta' && <Botao onClick={entregar} disabled={ocupado} className="w-full">{t('Entregar e cobrar')}</Botao>}
+        {encomenda.venda_id && <Link href={`/dashboard/vendas/faturas?venda=${encomenda.venda_id}`} className="block px-5 py-3 text-sm font-semibold text-center text-gray-900 bg-white rounded-lg hover:bg-gray-100">{t('Ver venda {numero}', { numero: encomenda.numero_venda ?? '' })}</Link>}
+        <LigacaoWhatsApp telefone={encomenda.cliente_telefone} texto={avisoEncomenda(encomenda.cliente_nome, encomenda.numero_encomenda, estado)} className="w-full">{t('Avisar no WhatsApp')}</LigacaoWhatsApp>
+        {podeGerir && aberta && <button type="button" onClick={() => { setErro(''); setCancelar(true) }} className="w-full px-5 py-3 text-sm font-semibold text-red-600 bg-white rounded-lg hover:bg-red-50">{t('Cancelar encomenda')}</button>}
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm font-bold text-gray-900">Histórico</h3>
+        <h3 className="mb-2 text-sm font-bold text-gray-900">{t('Histórico')}</h3>
         <ul className="space-y-2">
           {encomenda.historico.map((h) => (
             <li key={h.id} className="text-sm text-gray-800 break-words">
-              <strong>{estadosEncomenda[h.estado_novo]?.texto ?? h.estado_novo}</strong>, {formatarData(h.criado_em)}{h.usuario_nome && ` por ${h.usuario_nome}`}
-              {h.observacoes && <span className="block text-xs text-gray-600">{h.observacoes}</span>}
+              <strong>{t(estadosEncomenda[h.estado_novo]?.texto ?? h.estado_novo)}</strong>, {formatarData(h.criado_em)}{h.usuario_nome && ` ${t('por {nome}', { nome: h.usuario_nome })}`}
+              {h.observacoes && <span className="block text-xs text-gray-600">{traduzirServidor(h.observacoes) ?? h.observacoes}</span>}
             </li>
           ))}
         </ul>
       </div>
 
-      <Modal aberto={cancelar} titulo="Cancelar encomenda" onFechar={() => { setCancelar(false); setErro('') }}>
+      <Modal aberto={cancelar} titulo={t('Cancelar encomenda')} onFechar={() => { setCancelar(false); setErro('') }}>
         <form onSubmit={(e) => { e.preventDefault(); executar(() => mudarEstado(id, 'cancelada', motivo)) }} className="space-y-4">
-          <p className="text-sm text-gray-700">Uma encomenda cancelada não pode ser recuperada.</p>
-          <Campo rotulo="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} required />
+          <p className="text-sm text-gray-700">{t('Uma encomenda cancelada não pode ser recuperada.')}</p>
+          <Campo rotulo={t('Motivo')} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} required />
           <Alerta>{erro}</Alerta>
-          <Botao type="submit" variante="perigo" disabled={ocupado} className="w-full">Cancelar encomenda</Botao>
+          <Botao type="submit" variante="perigo" disabled={ocupado} className="w-full">{t('Cancelar encomenda')}</Botao>
         </form>
       </Modal>
     </Cartao>
