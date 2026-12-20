@@ -174,10 +174,25 @@ async function caminhoCopia(nome) {
     return fs.access(caminho).then(() => caminho, () => null)
 }
 
+// as vistas vem marcadas com o dono de quando foram criadas (root, por exemplo)
+// sem isso passam a ser de quem restaura, que no servidor e outro utilizador
+function tirarDono() {
+    let resto = ""
+    let limpar = (linha) => (linha.startsWith("/*!50013 DEFINER=") ? "" : linha)
+    return new Transform({
+        transform(parte, _, seguir) {
+            let linhas = (resto + parte.toString("latin1")).split("\n")
+            resto = linhas.pop()
+            seguir(null, Buffer.from(linhas.map(l => limpar(l) + "\n").join(""), "latin1"))
+        },
+        flush(seguir) { seguir(null, Buffer.from(limpar(resto), "latin1")) }
+    })
+}
+
 // troca tudo o que esta na base de dados pelo que esta na copia
 async function restaurarCopia(nome) {
     let { processo, fim } = abrirPrograma("mysql", [], ["pipe", "ignore", "pipe"])
-    await Promise.all([pipeline(createReadStream(path.join(pasta, nome)), zlib.createGunzip(), processo.stdin), fim])
+    await Promise.all([pipeline(createReadStream(path.join(pasta, nome)), zlib.createGunzip(), tirarDono(), processo.stdin), fim])
     for (let p of pastasFicheiros) {
         await fs.cp(path.join(pasta, "ficheiros", p), path.join(raiz, p), { recursive: true, force: false })
             .catch((erro) => { if (erro.code !== "ENOENT") throw erro })

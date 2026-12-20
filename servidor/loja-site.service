@@ -1,0 +1,14 @@
+[Unit]
+Description=Site da loja
+After=network.target
+
+[Service]
+User=loja
+WorkingDirectory=/srv/loja/frontend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 3001 -H 127.0.0.1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
