@@ -25,11 +25,24 @@ function guardarEnv(dados) {
 function explicar(erro, gmail) {
     if (erro.code === "EAUTH") {
         return gmail
-            ? "o Gmail nao aceitou. Usa uma senha de aplicacao (16 letras), nao a senha normal da conta"
+            ? "o Gmail nao aceitou. Ve se as 16 letras sao desta conta de Gmail, ou apaga essa senha de aplicacao e cria outra"
             : "o servidor nao aceitou o email ou a senha"
     }
     if (["ECONNECTION", "ETIMEDOUT", "EDNS", "ESOCKET", "ECONNREFUSED"].includes(erro.code)) return "nao consegui ligar ao servidor de email. Ve a internet e o endereco"
     return erro.message
+}
+
+// a senha de aplicacao tem sempre 16 letras, assim ve-se logo se ficou mal colada
+async function pedirSenhaGmail(perguntarSenha) {
+    for (let i = 0; i < 3; i++) {
+        let senha = (await perguntarSenha("Cola as 16 letras e carrega em Enter (nao aparecem no ecra): ")).replace(/[^\x21-\x7e]/g, "")
+        if (/^[a-z]{16}$/i.test(senha)) {
+            console.log("Recebi as 16 letras.")
+            return senha
+        }
+        console.log(`Recebi ${senha.length} caracteres e tinham de ser 16 letras, sem numeros nem sinais. Tenta outra vez.`)
+    }
+    throw new Error("a senha de aplicacao nao ficou bem colada")
 }
 
 async function ligarEmail() {
@@ -51,8 +64,7 @@ async function ligarEmail() {
             porta = (await perguntar("Porta [587]: ")) || "587"
             if (!servidor || !/^\d{2,5}$/.test(porta)) throw new Error("servidor ou porta invalidos")
         }
-        let senha = await perguntarSenha("Senha (nao aparece enquanto escreves): ")
-        if (gmail) senha = senha.replace(/\s/g, "")
+        let senha = gmail ? await pedirSenhaGmail(perguntarSenha) : await perguntarSenha("Senha (nao aparece enquanto escreves): ")
         if (!senha) throw new Error("falta a senha")
 
         let atual = process.env.FRONTEND_URL || "http://localhost:3001"
