@@ -6,6 +6,7 @@ const transacao = require("../database/transacao")
 const { erroPedido } = require("./erros")
 const { lerPreferencias } = require("./preferenciaService")
 const { terminarSessoes } = require("./sessaoService")
+const { esquecerAcessos } = require("./memoria")
 
 const emails = {
     pt: {
@@ -71,6 +72,7 @@ async function usarRecuperacao(codigo, senha) {
         await con.query("delete from recuperacoes_senha where usuario_id = ?", [id])
         await terminarSessoes(id, "", con)
     })
+    esquecerAcessos()
 }
 
 module.exports = { emailLigado, pedirRecuperacao, usarRecuperacao }

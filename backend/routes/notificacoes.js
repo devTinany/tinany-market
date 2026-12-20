@@ -2,7 +2,7 @@ const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
 const { responderErro } = require("../servicos/erros")
-const { contarStock, produtosPorRepor } = require("../servicos/relatorioService")
+const { contarPorRepor, produtosPorRepor } = require("../servicos/relatorioService")
 const { lerPreferencias } = require("../servicos/preferenciaService")
 const { contarPorLer } = require("../servicos/mensagemService")
 const { contarChatPorLer } = require("../servicos/chatService")
@@ -15,7 +15,7 @@ router.use(verificarToken)
 router.get("/resumo", async (req, res) => {
     try {
         let [{ baixo, esgotados }, mensagens, chat, avisos] = await Promise.all([
-            contarStock(), contarPorLer(), contarChatPorLer(req.usuario.id), lerPreferencias(req.usuario.id)
+            contarPorRepor(), contarPorLer(), contarChatPorLer(req.usuario.id), lerPreferencias(req.usuario.id)
         ])
         res.status(200).json({
             stock: avisos.avisar_stock ? baixo + esgotados : 0,

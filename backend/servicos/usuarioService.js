@@ -3,6 +3,7 @@ const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
 const { erroPedido } = require("./erros")
 const { terminarSessoes } = require("./sessaoService")
+const { esquecerAcessos } = require("./memoria")
 const { lerPreferencias } = require("./preferenciaService")
 const { apagarFicheiro } = require("./imagemService")
 const { entrarNaLoja } = require("./chatService")
@@ -60,7 +61,7 @@ async function alterarConta(id, { nome, email, senha, nivelId, bloqueado }, admi
     let nivel = await lerNivel(nivelId)
     let senhaHash = senha ? await bcrypt.hash(senha, 10) : null
 
-    return semRepetidos(() => transacao(async (con) => {
+    await semRepetidos(() => transacao(async (con) => {
         let [contas] = await con.query("select tipo, senha, bloqueado from usuarios where id = ? for update", [id])
         if (contas.length === 0) throw erroPedido("utilizador não encontrado", 404)
         if (id === adminId && (nivel.tipo !== "admin" || bloqueado)) {
@@ -77,6 +78,7 @@ async function alterarConta(id, { nome, email, senha, nivelId, bloqueado }, admi
         if (bloqueado || (senhaHash && id !== adminId)) await terminarSessoes(id, "", con)
         if (bloqueado || senhaHash) await con.query("delete from recuperacoes_senha where usuario_id = ?", [id])
     }))
+    esquecerAcessos()
 }
 
 async function eliminarUsuario(id) {
@@ -90,6 +92,7 @@ async function eliminarUsuario(id) {
         }
         throw erro
     }
+    esquecerAcessos()
     await apagarFicheiro(contas[0].imagem)
     return true
 }
@@ -138,6 +141,7 @@ async function guardarPerfil(id, dados, senhaAtual) {
     let { email, certa } = await confirmarSenha(id, senhaAtual)
     if (dados.email !== email && !certa) throw erroPedido("para mudar o email escreve a tua senha atual")
     await semRepetidos(() => conexao.query("update usuarios set ? where id = ?", [dados, id]))
+    esquecerAcessos()
     return dadosSessao(id)
 }
 
@@ -150,6 +154,7 @@ async function mudarSenha(id, atual, nova, sessaoId) {
         await con.query("delete from recuperacoes_senha where usuario_id = ?", [id])
         await terminarSessoes(id, sessaoId, con)
     })
+    esquecerAcessos()
 }
 
 module.exports = {

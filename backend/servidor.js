@@ -57,7 +57,8 @@ app.use((erro, req, res, next) => {
 })
 
 const porta = process.env.PORT || 3000
-app.listen(porta, (erro) => {
+// fila de espera grande, para quando chegam muitas ligacoes ao mesmo tempo
+app.listen({ port: porta, backlog: 4096 }, (erro) => {
     if (erro) {
         console.error(erro.code === "EADDRINUSE" ? "a porta " + porta + " já está a ser usada" : erro.message)
         process.exit(1)

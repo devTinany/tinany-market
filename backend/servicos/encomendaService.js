@@ -2,6 +2,7 @@ const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
 const { fecharCarrinho } = require("./carrinhoService")
 const { gravarVenda } = require("./vendaService")
+const { novoNumero } = require("./numeracao")
 const { erroPedido } = require("./erros")
 
 // para onde pode ir cada estado; a entrega tem funcao propria
@@ -24,7 +25,7 @@ function criarEncomenda(usuarioId, { clienteId, observacoes, dataPrevisao, total
         let [clientes] = await con.query("select id from clientes where id = ? for update", [clienteId])
         if (clientes.length === 0) throw erroPedido("cliente não encontrado")
 
-        let numero = "ENC-" + Date.now()
+        let numero = novoNumero("ENC")
         let [inserida] = await con.query(
             `insert into encomendas (numero_encomenda, cliente_id, usuario_id, total, observacoes, data_previsao)
              values (?, ?, ?, ?, ?, ?)`,

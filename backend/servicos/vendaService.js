@@ -4,7 +4,9 @@ const carrinhoService = require("./carrinhoService")
 const { bloquearCaixa, gravarMovimento } = require("./caixaService")
 const { obterPagamentosVenda } = require("./pagamentoService")
 const { repartirDesconto, resumoIva } = require("./ivaService")
+const { partilhar } = require("./memoria")
 const { lerLoja } = require("./lojaService")
+const { novoNumero } = require("./numeracao")
 const { erroPedido } = require("./erros")
 
 // 1 ponto a cada 1000 Kz
@@ -28,12 +30,13 @@ async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, de
         if (clientes.length === 0) throw erroPedido("cliente não encontrado")
     }
 
-    let numeroVenda = "VND-" + Date.now()
+    let numeroVenda = novoNumero("VND")
     let [venda] = await con.query(
         "insert into vendas (numero_venda, usuario_id, cliente_id, total, desconto) values (?, ?, ?, ?, ?)",
         [numeroVenda, usuarioId, clienteId, total, desconto]
     )
 
+    let vendidos = []
     for (let [i, item] of itens.entries()) {
         let [produtos] = await con.query("select estoque, preco_custo, iva from produtos where id = ? for update", [item.produto_id])
         if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
@@ -46,7 +49,13 @@ async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, de
              values (?, ?, ?, ?, ?, ?, ?, ?)`,
             [venda.insertId, item.produto_id, item.quantidade, item.preco_unitario, produtos[0].preco_custo, iva, item.subtotal, aPagar[i]]
         )
+        vendidos.push({ iva, a_pagar: aPagar[i], custo: produtos[0].preco_custo, quantidade: item.quantidade })
     }
+
+    // ficam na venda para os relatorios; sem o custo de um produto nao ha custo da venda
+    let custo = vendidos.some(v => v.custo === null) ? null : vendidos.reduce((acc, v) => acc + Number(v.custo) * v.quantidade, 0)
+    let totalIva = resumoIva(vendidos).reduce((acc, i) => acc + i.iva, 0)
+    await con.query("update vendas set custo = ?, total_iva = ? where id = ?", [custo, totalIva, venda.insertId])
 
     if (clienteId) {
         await con.query(
@@ -106,6 +115,9 @@ async function cancelarVenda(vendaId, usuarioId) {
     })
 }
 
+// sem o custo, que so o admin ve
+const colunas = "v.id, v.numero_venda, v.usuario_id, v.cliente_id, v.total, v.desconto, v.status, v.forma_pagamento, v.data_venda"
+
 const juncoes = `
     from vendas v
     left join usuarios u on v.usuario_id = u.id
@@ -137,17 +149,20 @@ async function listarVendas({ status, pesquisa, inicio, fim, clienteId }, pagina
     }
 
     let [vendas] = await conexao.query(
-        `select v.*, u.nome as vendedor, c.nome as cliente ${juncoes} ${sql}
+        `select ${colunas}, u.nome as vendedor, c.nome as cliente ${juncoes} ${sql}
          order by v.data_venda desc, v.id desc limit ? offset ?`,
         [...params, limite, (pagina - 1) * limite]
     )
-    let [[{ total }]] = await conexao.query(`select count(*) as total ${juncoes} ${sql}`, params)
+    // os nomes so fazem falta na contagem quando se procura por eles
+    let [[{ total }]] = await partilhar(`faturas|${sql}|${JSON.stringify(params)}`, () =>
+        conexao.query(`select count(*) as total ${pesquisa ? juncoes : "from vendas v"} ${sql}`, params)
+    )
     return { vendas, total, pagina, totalPaginas: Math.ceil(total / limite) }
 }
 
 async function verDetalhesVenda(vendaId) {
     let [vendas] = await conexao.query(
-        `select v.*, u.nome as vendedor, c.nome as cliente, c.telefone as cliente_telefone, c.nif as cliente_nif
+        `select ${colunas}, u.nome as vendedor, c.nome as cliente, c.telefone as cliente_telefone, c.nif as cliente_nif
          ${juncoes} where v.id = ?`,
         [vendaId]
     )
@@ -170,4 +185,4 @@ async function verDetalhesVenda(vendaId) {
     }
 }
 
-module.exports = { finalizarVenda, gravarVenda, cancelarVenda, listarVendas, verDetalhesVenda }
+module.exports = { finalizarVenda, gravarVenda, cancelarVenda, listarVendas, verDetalhesVenda, colunas }

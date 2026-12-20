@@ -256,13 +256,15 @@ const ordens = {
 
 async function pesquisarProdutos(filtros, pagina, limite) {
     let { sql, params } = condicoes(filtros)
+    let ordem = `${ordens[filtros.ordenar] || ordens.nome_asc}, p.id`
     let [produtos] = await conexao.query(
         `SELECT p.id, p.nome, p.codigo_barras, p.preco, p.preco_custo, p.iva, p.estoque, p.estoque_minimo, p.imagem,
                 p.categoria_id, p.fornecedor_id, c.nome AS categoria_nome, f.nome AS fornecedor_nome
-         FROM produtos p
+         FROM (SELECT p.id FROM produtos p ${sql} ORDER BY ${ordem} LIMIT ? OFFSET ?) pagina
+         JOIN produtos p ON p.id = pagina.id
          LEFT JOIN categorias c ON p.categoria_id = c.id
          LEFT JOIN fornecedores f ON p.fornecedor_id = f.id
-         ${sql} ORDER BY ${ordens[filtros.ordenar] || ordens.nome_asc}, p.id LIMIT ? OFFSET ?`,
+         ORDER BY ${ordem}`,
         [...params, limite, (pagina - 1) * limite]
     )
     return produtos

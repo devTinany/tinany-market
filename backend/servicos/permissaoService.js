@@ -1,22 +1,18 @@
 const conexao = require("../database/conexao")
+const { lembrar, esquecerAcessos } = require("./memoria")
+
+async function buscarPermissao(usuarioId, modulo, acao) {
+    let [permissoes] = await conexao.query(
+        `select p.permitido from usuarios u join permissoes p on p.nivel_acesso_id = u.nivel_acesso_id
+         where u.id = ? and p.modulo = ? and p.acao = ?`,
+        [usuarioId, modulo, acao]
+    )
+    return permissoes.length > 0 && permissoes[0].permitido === 1
+}
 
 async function verificarPermissao(usuarioId, modulo, acao) {
     try {
-        let [usuario] = await conexao.query(
-            "select nivel_acesso_id from usuarios where id = ?",
-            [usuarioId]
-        )
-        
-        if (usuario.length === 0) return false
-        
-        let nivelId = usuario[0].nivel_acesso_id
-        
-        let [permissoes] = await conexao.query(
-            "select permitido from permissoes where nivel_acesso_id = ? and modulo = ? and acao = ?",
-            [nivelId, modulo, acao]
-        )
-        
-        return permissoes.length > 0 && permissoes[0].permitido === 1
+        return await lembrar(`permissao|${usuarioId}|${modulo}|${acao}`, () => buscarPermissao(usuarioId, modulo, acao))
     } catch (erro) {
         console.error("erro ao verificar permissão:", erro)
         return false
@@ -54,6 +50,7 @@ async function atualizarPermissao(nivelId, modulo, acao, permitido) {
         "update permissoes set permitido = ? where nivel_acesso_id = ? and modulo = ? and acao = ?",
         [permitido ? 1 : 0, nivelId, modulo, acao]
     )
+    esquecerAcessos()
     return resultado.affectedRows > 0
 }
 

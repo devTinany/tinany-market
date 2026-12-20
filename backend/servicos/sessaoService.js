@@ -1,6 +1,7 @@
 const crypto = require("crypto")
 const jwt = require("jsonwebtoken")
 const conexao = require("../database/conexao")
+const { lembrar, esquecerAcessos } = require("./memoria")
 
 async function criarSessao(usuarioId, navegador) {
     // as que passaram de 1 hora ja nao servem
@@ -19,6 +20,11 @@ async function lerSessao(token) {
         return undefined
     }
     if (!dados.sessao) return undefined
+    let conta = await lembrar(`sessao|${dados.sessao}|${dados.id}`, () => buscarSessao(dados))
+    return conta && { ...conta }
+}
+
+async function buscarSessao(dados) {
     let [linhas] = await conexao.query(
         `select u.id, u.email, u.tipo, s.id as sessao, s.vista_em < now() - interval 1 minute as antiga
          from sessoes s join usuarios u on u.id = s.usuario_id
@@ -42,12 +48,14 @@ async function listarSessoes(usuarioId) {
 
 async function terminarSessao(usuarioId, sessaoId) {
     let [resultado] = await conexao.query("delete from sessoes where id = ? and usuario_id = ?", [sessaoId, usuarioId])
+    esquecerAcessos()
     return resultado.affectedRows > 0
 }
 
 // con e opcional, para quando faz parte de uma transacao
 async function terminarSessoes(usuarioId, menos = "", con = conexao) {
     await con.query("delete from sessoes where usuario_id = ? and id <> ?", [usuarioId, menos])
+    esquecerAcessos()
 }
 
 module.exports = { criarSessao, lerSessao, listarSessoes, terminarSessao, terminarSessoes }

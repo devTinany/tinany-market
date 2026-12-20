@@ -1,4 +1,6 @@
-const conexao = require("../database/conexao")
+const principal = require("../database/conexao")
+const conexao = require("../database/relatorios")
+const { partilhar } = require("./memoria")
 
 const numero = (v) => Math.round(Number(v || 0) * 100) / 100
 const doisDigitos = (n) => String(n).padStart(2, "0")
@@ -17,28 +19,15 @@ function filtroVendas(inicio, fim, usuarioId) {
     return { sql, params }
 }
 
-// custo de cada venda; fica null se faltar o custo de algum produto
-const custos = `
-    left join (
-        select venda_id, if(count(*) = count(preco_custo), sum(preco_custo * quantidade), null) as custo
-        from itens_venda group by venda_id
-    ) k on k.venda_id = v.id
-    left join (
-        select venda_id, sum(valor) as iva from (
-            select venda_id, round(sum(a_pagar) * iva / (100 + iva), 2) as valor
-            from itens_venda where iva is not null group by venda_id, iva
-        ) t group by venda_id
-    ) i on i.venda_id = v.id`
-
-// o iva e do estado, nao entra no lucro
-const lucro = "v.total - coalesce(i.iva, 0) - k.custo"
+// o iva e do estado, nao entra no lucro; sem custo nao ha lucro
+const lucro = "v.total - v.total_iva - v.custo"
 
 async function totais(inicio, fim, usuarioId) {
     let f = filtroVendas(inicio, fim, usuarioId)
     let [[t]] = await conexao.query(
-        `select count(*) as vendas, sum(v.total) as receita, count(k.custo) as com_custo,
-                sum(if(k.custo is null, 0, ${lucro})) as lucro
-         from vendas v ${custos} where ${f.sql}`,
+        `select count(*) as vendas, sum(v.total) as receita, count(v.custo) as com_custo,
+                sum(if(v.custo is null, 0, ${lucro})) as lucro
+         from vendas v where ${f.sql}`,
         f.params
     )
     return {
@@ -58,7 +47,7 @@ async function serie(inicio, fim, agrupar, usuarioId) {
     let [linhas] = await conexao.query(
         `select date_format(v.data_venda, '${agrupamentos[agrupar]}') as chave, count(*) as vendas,
                 sum(v.total) as receita, sum(${lucro}) as lucro
-         from vendas v ${custos} where ${f.sql} group by chave`,
+         from vendas v where ${f.sql} group by chave`,
         f.params
     )
     return new Map(linhas.map(l => [l.chave, l]))
@@ -157,12 +146,17 @@ async function clientesNovos(inicio, fim) {
     return total
 }
 
+// so os que precisam de atencao, e o que o sino pergunta a toda a hora
+async function contarPorRepor() {
+    let [[s]] = await partilhar("repor", () => principal.query(
+        "select count(*) as todos, coalesce(sum(estoque = 0), 0) as esgotados from produtos where por_repor = 1"
+    ))
+    return { baixo: s.todos - Number(s.esgotados), esgotados: Number(s.esgotados) }
+}
+
 async function contarStock() {
-    let [[s]] = await conexao.query(
-        `select count(*) as produtos, coalesce(sum(estoque > 0 and estoque <= estoque_minimo), 0) as baixo,
-                coalesce(sum(estoque = 0), 0) as esgotados from produtos`
-    )
-    return { produtos: s.produtos, baixo: Number(s.baixo), esgotados: Number(s.esgotados) }
+    let [[{ produtos }]] = await conexao.query("select count(*) as produtos from produtos")
+    return { produtos, ...(await contarPorRepor()) }
 }
 
 async function produtosPorRepor() {
@@ -171,7 +165,7 @@ async function produtosPorRepor() {
          from produtos p
          left join categorias c on p.categoria_id = c.id
          left join fornecedores f on p.fornecedor_id = f.id
-         where p.estoque <= p.estoque_minimo order by p.estoque, p.nome`
+         where p.por_repor = 1 order by p.estoque, p.nome`
     )
     return produtos
 }
@@ -253,7 +247,11 @@ const variacao = (atual, antes) => (antes > 0 ? Math.round(((atual - antes) / an
 const semLucro = ({ lucro, vendas_com_custo, ...resto }) => resto
 
 // com usuarioId mostra so as vendas dessa pessoa
-async function dashboard(periodo, { usuarioId = null, verLucro = false } = {}) {
+function dashboard(periodo, { usuarioId = null, verLucro = false } = {}) {
+    return partilhar(`dashboard|${periodo}|${usuarioId}|${verLucro}`, () => calcularDashboard(periodo, usuarioId, verLucro))
+}
+
+async function calcularDashboard(periodo, usuarioId, verLucro) {
     let p = lerPeriodo(periodo)
     if (!p) return null
 
@@ -287,7 +285,11 @@ async function dashboard(periodo, { usuarioId = null, verLucro = false } = {}) {
 }
 
 // inicio e fim sao datas, as duas incluidas; acima de 62 dias junta por mes
-async function relatorioVendas(inicio, fim, verLucro) {
+function relatorioVendas(inicio, fim, verLucro) {
+    return partilhar(`vendas|${textoData(inicio)}|${textoData(fim)}|${verLucro}`, () => calcularVendas(inicio, fim, verLucro))
+}
+
+async function calcularVendas(inicio, fim, verLucro) {
     let fimFora = somarDias(fim, 1)
     let dias = Math.round((fimFora - inicio) / 86400000)
     let agrupar = dias > 62 ? "mes" : "dia"
@@ -322,4 +324,4 @@ async function relatorioVendas(inicio, fim, verLucro) {
     }
 }
 
-module.exports = { dashboard, lerPeriodo, relatorioVendas, relatorioStock, contarStock, produtosPorRepor }
+module.exports = { dashboard, lerPeriodo, relatorioVendas, relatorioStock, contarStock, contarPorRepor, produtosPorRepor }

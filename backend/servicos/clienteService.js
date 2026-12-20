@@ -1,15 +1,7 @@
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
+const { colunas } = require("./vendaService")
 const { erroPedido } = require("./erros")
-
-// as vendas canceladas nao contam
-const base = `
-    select c.*, coalesce(v.compras, 0) as num_compras, coalesce(v.gasto, 0) as total_gasto, v.ultima as ultima_compra
-    from clientes c
-    left join (
-        select cliente_id, count(*) as compras, sum(total) as gasto, max(data_venda) as ultima
-        from vendas where status <> 'cancelada' group by cliente_id
-    ) v on v.cliente_id = c.id`
 
 async function listarClientes() {
     let [clientes] = await conexao.query("select * from clientes order by nome, id")
@@ -30,17 +22,34 @@ async function pesquisarClientes(termo, pagina, limite) {
             params.push(`%${digitos.slice(-9)}`)
         }
     }
-    let [clientes] = await conexao.query(
-        `${base} ${filtro} order by c.nome, c.id limit ? offset ?`,
+    // primeiro a pagina, depois as compras so desses clientes
+    let [ids] = await conexao.query(
+        `select c.id from clientes c ${filtro} order by c.nome, c.id limit ? offset ?`,
         [...params, limite, (pagina - 1) * limite]
     )
+    let clientes = await buscarComCompras(ids.map(c => c.id))
     let [[{ total }]] = await conexao.query(`select count(*) as total from clientes c ${filtro}`, params)
     return { clientes, total, pagina, totalPaginas: Math.ceil(total / limite) }
 }
 
+// as vendas canceladas nao contam
+async function buscarComCompras(ids) {
+    if (ids.length === 0) return []
+    let [clientes] = await conexao.query(
+        `select c.*, coalesce(v.compras, 0) as num_compras, coalesce(v.gasto, 0) as total_gasto, v.ultima as ultima_compra
+         from clientes c
+         left join (
+             select cliente_id, count(*) as compras, sum(total) as gasto, max(data_venda) as ultima
+             from vendas where cliente_id in (?) and status <> 'cancelada' group by cliente_id
+         ) v on v.cliente_id = c.id
+         where c.id in (?) order by c.nome, c.id`,
+        [ids, ids]
+    )
+    return clientes
+}
+
 async function buscarClientePorId(id) {
-    let [clientes] = await conexao.query(`${base} where c.id = ?`, [id])
-    return clientes[0] || null
+    return (await buscarComCompras([id]))[0] || null
 }
 
 async function verificarNif(nif, id = 0) {
@@ -91,7 +100,7 @@ async function eliminarCliente(id) {
 
 async function historicoCompras(clienteId) {
     let [compras] = await conexao.query(
-        `select v.*, u.nome as vendedor
+        `select ${colunas}, u.nome as vendedor
          from vendas v left join usuarios u on v.usuario_id = u.id
          where v.cliente_id = ? order by v.data_venda desc`,
         [clienteId]
