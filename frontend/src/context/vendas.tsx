@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { meuCaixa } from '@/services/caixa'
@@ -19,6 +19,8 @@ interface VendasContextType {
   pode: (permissao: string) => boolean
   escolherCliente: (cliente: Cliente | null) => void
   adicionar: (produtoId: number) => void
+  // devolve o nome do produto lido
+  lerCodigo: (codigo: string) => Promise<string>
   retirar: (produtoId: number, tudo?: boolean) => void
   limpar: () => void
   finalizar: () => Promise<number | null>
@@ -67,6 +69,18 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     return () => { ativo = false }
   }, [])
 
+  // entra na mesma fila dos cliques; o erro vai para quem leu o codigo
+  const lerCodigo = useCallback((codigo: string) => {
+    const pedido = fila.current.then(async () => {
+      const { nome, carrinho } = await vendas.adicionarPorCodigo(codigo)
+      guardar(carrinho)
+      setErro('')
+      return nome
+    })
+    fila.current = pedido.then(() => {}, () => {})
+    return pedido
+  }, [])
+
   async function atualizarCaixa() {
     setCaixa(await meuCaixa())
   }
@@ -113,6 +127,7 @@ export function VendasProvider({ children }: { children: ReactNode }) {
         pode: (permissao) => permissoes.includes(permissao),
         escolherCliente: setCliente,
         adicionar: (id) => executar(() => vendas.adicionarAoCarrinho(id)),
+        lerCodigo,
         retirar,
         limpar: () => { setCliente(null); executar(vendas.limparCarrinho) },
         finalizar,

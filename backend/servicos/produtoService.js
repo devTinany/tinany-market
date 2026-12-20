@@ -214,8 +214,8 @@ function condicoes(filtros) {
     let params = []
 
     if (filtros.nome) {
-        sql += " AND p.nome LIKE ?"
-        params.push(`%${filtros.nome}%`)
+        sql += " AND (p.nome LIKE ? OR p.codigo_barras LIKE ?)"
+        params.push(`%${filtros.nome}%`, `${filtros.nome}%`)
     }
     if (filtros.categoria_id === "nenhuma") {
         sql += " AND p.categoria_id IS NULL"
@@ -257,7 +257,7 @@ const ordens = {
 async function pesquisarProdutos(filtros, pagina, limite) {
     let { sql, params } = condicoes(filtros)
     let [produtos] = await conexao.query(
-        `SELECT p.id, p.nome, p.preco, p.preco_custo, p.estoque, p.estoque_minimo, p.imagem,
+        `SELECT p.id, p.nome, p.codigo_barras, p.preco, p.preco_custo, p.estoque, p.estoque_minimo, p.imagem,
                 p.categoria_id, p.fornecedor_id, c.nome AS categoria_nome, f.nome AS fornecedor_nome
          FROM produtos p
          LEFT JOIN categorias c ON p.categoria_id = c.id

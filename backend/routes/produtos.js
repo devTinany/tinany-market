@@ -31,11 +31,15 @@ const idOuNulo = (v) => v === null || (Number.isInteger(v) && v > 0)
 const inteiro = (v) => Number.isInteger(v) && v >= 0 && v <= 1000000000
 const valor = (v) => typeof v === "number" && v >= 0 && v < 100000000
 
+const codigoValido = (v) => typeof v === "string" && /^[A-Za-z0-9-]{4,30}$/.test(v)
+
 // devolve so os campos enviados, ou null se algum estiver errado
 function lerProduto(corpo) {
-    let { nome, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id } = corpo || {}
+    let { nome, codigo_barras, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id } = corpo || {}
 
     if (typeof nome !== "string" || nome.trim() === "" || nome.trim().length > 150) return null
+    if (codigo_barras && !codigoValido(codigo_barras)) return null
+    if (codigo_barras === "") codigo_barras = null
     if (!valor(preco) || preco === 0) return null
     if (preco_custo !== undefined && preco_custo !== null && !valor(preco_custo)) return null
     if (estoque !== undefined && !inteiro(estoque)) return null
@@ -43,12 +47,17 @@ function lerProduto(corpo) {
     if (categoria_id !== undefined && !idOuNulo(categoria_id)) return null
     if (fornecedor_id !== undefined && !idOuNulo(fornecedor_id)) return null
 
-    let dados = { nome: nome.trim(), preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id }
+    let dados = { nome: nome.trim(), codigo_barras, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id }
     return Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined))
 }
 
+const dadosMaus = (corpo) => corpo?.codigo_barras && !codigoValido(corpo.codigo_barras)
+    ? "o código de barras deve ter entre 4 e 30 letras ou números"
+    : "dados do produto inválidos"
+
 function erroProduto(res, erro, mensagem) {
     if (erro.code === "ER_NO_REFERENCED_ROW_2") return res.status(400).json({ mensagem: "categoria ou fornecedor não existe" })
+    if (erro.code === "ER_DUP_ENTRY") return res.status(409).json({ mensagem: "já existe um produto com esse código de barras" })
     if (erro.code === "PRODUTO_EM_USO") return res.status(409).json({ mensagem: erro.message })
     console.error(mensagem + ":", erro)
     res.status(500).json({ mensagem })
@@ -65,7 +74,7 @@ router.get("/", verificarToken, async (req, res) => {
 
 router.post("/", verificarToken, verificarAdmin, async (req, res) => {
     let dados = lerProduto(req.body)
-    if (!dados || dados.estoque === undefined) return res.status(400).json({ mensagem: "dados do produto inválidos" })
+    if (!dados || dados.estoque === undefined) return res.status(400).json({ mensagem: dadosMaus(req.body) })
 
     try {
         let produto = await criarProduto({ estoque_minimo: 5, ...dados }, req.usuario.id)
@@ -80,7 +89,7 @@ router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
     if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
 
     let dados = lerProduto(req.body)
-    if (!dados) return res.status(400).json({ mensagem: "dados do produto inválidos" })
+    if (!dados) return res.status(400).json({ mensagem: dadosMaus(req.body) })
 
     try {
         let produto = await alterarProduto(id, dados, req.usuario.id)

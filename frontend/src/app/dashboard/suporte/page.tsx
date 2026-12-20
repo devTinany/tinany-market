@@ -12,6 +12,7 @@ import { buscarLoja } from '@/services/loja'
 
 const perguntas = [
   ['Como faço uma venda?', 'Abre o caixa em Vendas, Caixa. Depois escolhe a categoria, toca nos produtos, abre o carrinho e carrega em "Finalizar venda". No fim, carrega em "Cobrar".'],
+  ['Como uso o leitor de código de barras?', 'Primeiro guarda o código em Produtos, Editar. Depois, em Vendas, basta ler o código: o produto entra logo no carrinho. Também podes escrever o código na pesquisa e carregar em Enter.'],
   ['Porque não consigo cobrar?', 'Só se cobra com o teu caixa aberto. Se estiver fechado, abre-o em Vendas, Caixa. Se faltar um método de pagamento, pode estar desligado nas configurações da loja.'],
   ['Como anulo uma venda?', 'Em Vendas, Faturas, escolhe a venda e carrega em "Cancelar venda". Os produtos voltam ao stock. Só o gerente e o admin podem cancelar.'],
   ['Como dou entrada de stock?', 'O admin pode fazê-lo em Produtos, ou em Notificações, Alertas, com o botão "Repor".'],

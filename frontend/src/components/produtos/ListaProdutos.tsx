@@ -83,7 +83,10 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
       mostrar: (p) => (
         <div className="flex items-center gap-3 min-w-44">
           <Foto imagem={p.imagem} tamanho={40} />
-          <span className="font-semibold">{p.nome}</span>
+          <span>
+            <span className="block font-semibold">{p.nome}</span>
+            {p.codigo_barras && <span className="block text-xs text-gray-600">{p.codigo_barras}</span>}
+          </span>
         </div>
       ),
     },
@@ -114,7 +117,7 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
   return (
     <section className="space-y-4">
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <Campo rotulo="Pesquisar" type="search" placeholder="Nome do produto" value={filtros.nome} onChange={filtrar('nome')} />
+        <Campo rotulo="Pesquisar" type="search" placeholder="Nome ou código de barras" value={filtros.nome} onChange={filtrar('nome')} />
         <Selecao rotulo="Categoria" value={filtros.categoria_id} onChange={filtrar('categoria_id')} opcoes={[{ valor: '', texto: 'Todas' }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
         <Selecao rotulo="Stock" value={filtros.situacao} onChange={filtrar('situacao')} opcoes={[{ valor: '', texto: 'Todos' }, { valor: 'baixo', texto: 'Baixo' }, { valor: 'esgotado', texto: 'Esgotado' }]} />
         <Selecao

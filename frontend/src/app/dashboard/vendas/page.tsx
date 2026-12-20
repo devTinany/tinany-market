@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Alerta from '@/components/ui/Alerta'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
-import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Foto from '@/components/ui/Foto'
 import AcoesVenda from '@/components/vendas/AcoesVenda'
 import GrelhaProdutos from '@/components/vendas/GrelhaProdutos'
+import PesquisaVenda from '@/components/vendas/PesquisaVenda'
 import { mensagemErro } from '@/services/api'
 import { listarCategorias } from '@/services/categorias'
 import { pesquisarProdutos } from '@/services/produtos'
@@ -45,9 +45,7 @@ export default function VendasPage() {
     <div className="p-6">
       <CabecalhoPagina titulo="Categorias" caminho={['Vendas', 'Categorias']} voltar="/dashboard"><AcoesVenda /></CabecalhoPagina>
       <div className="space-y-6">
-        <div className="max-w-md">
-          <Campo rotulo="Pesquisar em todos os produtos" type="search" placeholder="Nome do produto" value={pesquisa} onChange={(e) => setPesquisa(e.target.value)} />
-        </div>
+        <PesquisaVenda rotulo="Pesquisar em todos os produtos" valor={pesquisa} onMudar={setPesquisa} />
         <Alerta>{erro}</Alerta>
         {termo && <GrelhaProdutos key={termo} nome={termo} categoriaId="" />}
         {!termo && !categorias && !erro && <Carregando />}

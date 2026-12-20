@@ -154,6 +154,7 @@ export interface RelatorioStock {
 export interface Produto {
   id: number
   nome: string
+  codigo_barras: string | null
   preco: string
   preco_custo?: string | null
   estoque: number
@@ -167,6 +168,7 @@ export interface Produto {
 
 export interface DadosProduto {
   nome: string
+  codigo_barras: string | null
   preco: number
   preco_custo: number | null
   estoque?: number

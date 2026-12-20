@@ -4,6 +4,7 @@ const { responderErro } = require("../servicos/erros")
 const { loginUsuario } = require("../servicos/usuarioService")
 const { criarSessao, terminarSessao } = require("../servicos/sessaoService")
 const { emailLigado, pedirRecuperacao, usarRecuperacao } = require("../servicos/recuperacaoService")
+const { contar, descontar, esquecer } = require("../servicos/tentativas")
 const { texto, emailValido, senhaValida } = require("../servicos/validar")
 
 const router = express.Router()
@@ -13,9 +14,16 @@ router.post("/login", async (req, res) => {
     if (typeof email !== "string" || typeof senha !== "string" || !email || !senha) {
         return res.status(400).json({ mensagem: "email e senha são obrigatórios" })
     }
+    let daConta = `login|${req.ip}|${email.trim().toLowerCase()}`
+    let doIp = `login|${req.ip}`
     try {
+        // conta antes de verificar, para nao passarem varias ao mesmo tempo
+        contar(daConta, 5)
+        contar(doIp, 50)
         let usuario = await loginUsuario(email.trim(), senha)
         if (!usuario) return res.status(401).json({ mensagem: "email ou senha incorretos" })
+        esquecer(daConta)
+        descontar(doIp)
         res.json({ usuario, token: await criarSessao(usuario.id, req.get("user-agent")) })
     } catch (erro) {
         responderErro(res, erro, "erro ao fazer login")
@@ -37,6 +45,11 @@ router.post("/recuperar-senha", (req, res) => {
     if (!emailValido(email)) return res.status(400).json({ mensagem: "email inválido" })
     if (!emailLigado()) {
         return res.status(503).json({ mensagem: "O envio de emails ainda não está ligado. Pede ao administrador uma senha nova." })
+    }
+    try {
+        contar(`recuperar|${req.ip}`, 10)
+    } catch (erro) {
+        return responderErro(res, erro, "erro ao recuperar a senha")
     }
     pedirRecuperacao(email).catch(erro => console.error("erro ao enviar o email de recuperação:", erro.message))
     res.status(200).json({ mensagem: "Se houver uma conta com esse email, vais receber um link dentro de minutos." })

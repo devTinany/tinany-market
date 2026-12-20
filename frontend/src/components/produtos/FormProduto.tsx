@@ -23,6 +23,7 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
   const [id, setId] = useState(produto?.id)
   const [form, setForm] = useState({
     nome: produto?.nome ?? '',
+    codigo_barras: produto?.codigo_barras ?? '',
     preco: produto?.preco ?? '',
     preco_custo: produto?.preco_custo ?? '',
     estoque: '0',
@@ -46,6 +47,7 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
       const novoId = await guardarProduto(
         {
           nome: form.nome,
+          codigo_barras: form.codigo_barras.trim() || null,
           preco: Number(form.preco),
           preco_custo: form.preco_custo === '' ? null : Number(form.preco_custo),
           estoque: id ? undefined : Number(form.estoque),
@@ -69,6 +71,16 @@ export default function FormProduto({ produto, categorias, fornecedores, onGuard
     <form onSubmit={guardar} className="space-y-4">
       <EscolherImagem atual={imagem} ficheiro={ficheiro} onEscolher={setFicheiro} onRemover={() => setImagem(null)} onErro={setErro} />
       <Campo rotulo="Nome" value={form.nome} onChange={mudar('nome')} maxLength={150} required />
+      {/* o Enter do leitor nao deve guardar o produto a meio */}
+      <Campo
+        rotulo="Código de barras (opcional)"
+        placeholder="Lê com o leitor ou escreve"
+        value={form.codigo_barras}
+        onChange={mudar('codigo_barras')}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+        maxLength={30}
+        autoComplete="off"
+      />
       <div className="grid grid-cols-2 gap-4">
         <Campo rotulo="Preço de venda (Kz)" type="number" min="0.01" max="99999999" step="0.01" value={form.preco} onChange={mudar('preco')} required />
         <Campo rotulo="Preço de custo (Kz)" type="number" min="0" max="99999999" step="0.01" value={form.preco_custo} onChange={mudar('preco_custo')} />

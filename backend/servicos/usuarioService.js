@@ -6,8 +6,11 @@ const { terminarSessoes } = require("./sessaoService")
 const { lerPreferencias } = require("./preferenciaService")
 const { apagarFicheiro } = require("./imagemService")
 const { entrarNaLoja } = require("./chatService")
+const { contar, esquecer } = require("./tentativas")
 
-const senhaCerta = async (senha, hash) => Boolean(hash) && bcrypt.compare(senha, hash)
+// sem conta compara na mesma, para o tempo nao dizer se o email existe
+const hashVazio = bcrypt.hashSync("sem conta", 10)
+const senhaCerta = async (senha, hash) => (await bcrypt.compare(senha, hash || hashVazio)) && Boolean(hash)
 
 // email repetido da uma mensagem clara
 async function semRepetidos(gravar) {
@@ -93,7 +96,7 @@ async function eliminarUsuario(id) {
 
 async function loginUsuario(email, senha) {
     let [contas] = await conexao.query("select id, senha, bloqueado from usuarios where email = ?", [email])
-    if (contas.length === 0 || !(await senhaCerta(senha, contas[0].senha))) return null
+    if (!(await senhaCerta(senha, contas[0]?.senha))) return null
     if (contas[0].bloqueado) throw erroPedido("esta conta está bloqueada, fala com o administrador", 403)
     return dadosSessao(contas[0].id)
 }
@@ -123,7 +126,10 @@ async function verPerfil(id) {
 
 async function confirmarSenha(id, senha) {
     let [[conta]] = await conexao.query("select email, senha from usuarios where id = ?", [id])
-    let certa = typeof senha === "string" && await senhaCerta(senha, conta.senha)
+    if (typeof senha !== "string" || !senha) return { email: conta.email, certa: false }
+    contar(`senha|${id}`, 5)
+    let certa = await senhaCerta(senha, conta.senha)
+    if (certa) esquecer(`senha|${id}`)
     return { email: conta.email, certa }
 }
 

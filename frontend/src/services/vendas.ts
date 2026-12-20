@@ -18,6 +18,12 @@ export async function mudarQuantidade(produto_id: number, quantidade: number) {
   return data.carrinho
 }
 
+// devolve tambem o nome, para mostrar o que foi lido
+export async function adicionarPorCodigo(codigo_barras: string) {
+  const { data } = await api.post<RespostaCarrinho & { nome: string }>('/carrinho/adicionar', { codigo_barras })
+  return data
+}
+
 export async function limparCarrinho() {
   const { data } = await api.delete<RespostaCarrinho>('/carrinho/limpar')
   return data.carrinho

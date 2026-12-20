@@ -19,8 +19,9 @@ router.use((req, res, next) => {
 
 const idValido = (id) => Number.isInteger(id) && id > 0
 
-async function buscarProduto(id) {
-    let [produtos] = await conexao.query("select id, nome, preco, estoque, imagem, categoria_id from produtos where id = ?", [id])
+// pelo id, ou pelo codigo de barras quando vem do leitor
+async function buscarProduto(valor, campo = "id") {
+    let [produtos] = await conexao.query("select id, nome, preco, estoque, imagem, categoria_id from produtos where ?? = ?", [campo, valor])
     return produtos[0]
 }
 
@@ -34,21 +35,22 @@ router.get("/", async (req, res) => {
 })
 
 router.post("/adicionar", async (req, res) => {
-    let { produto_id, quantidade = 1 } = req.body || {}
-    if (!idValido(produto_id)) return res.status(400).json({ mensagem: "id do produto inválido" })
+    let { produto_id, codigo_barras, quantidade = 1 } = req.body || {}
+    let comCodigo = typeof codigo_barras === "string" && codigo_barras.length > 0 && codigo_barras.length <= 30
+    if (!comCodigo && !idValido(produto_id)) return res.status(400).json({ mensagem: "id do produto inválido" })
     if (!idValido(quantidade)) return res.status(400).json({ mensagem: "quantidade inválida" })
 
     try {
-        let produto = await buscarProduto(produto_id)
-        if (!produto) return res.status(404).json({ mensagem: "produto não encontrado" })
+        let produto = comCodigo ? await buscarProduto(codigo_barras, "codigo_barras") : await buscarProduto(produto_id)
+        if (!produto) return res.status(404).json({ mensagem: comCodigo ? `nenhum produto com o código ${codigo_barras}` : "produto não encontrado" })
 
-        let item = carrinhoService.obterCarrinho(req.usuario.id).itens.find(i => i.produto_id === produto_id)
+        let item = carrinhoService.obterCarrinho(req.usuario.id).itens.find(i => i.produto_id === produto.id)
         if ((item?.quantidade || 0) + quantidade > produto.estoque) {
-            return res.status(400).json({ mensagem: `stock insuficiente, disponível: ${produto.estoque}` })
+            return res.status(400).json({ mensagem: `${comCodigo ? produto.nome + ": " : ""}stock insuficiente, disponível: ${produto.estoque}` })
         }
 
         let carrinho = await carrinhoService.adicionarItem(req.usuario.id, produto, quantidade)
-        res.status(200).json({ mensagem: "produto adicionado ao carrinho", carrinho })
+        res.status(200).json({ mensagem: "produto adicionado ao carrinho", nome: produto.nome, carrinho })
     } catch (erro) {
         responderErro(res, erro, "erro ao adicionar produto")
     }
