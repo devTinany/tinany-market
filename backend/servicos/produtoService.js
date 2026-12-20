@@ -1,5 +1,6 @@
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
+const { apagarFicheiro } = require("./imagemService")
  
 async function carregarProdutos() {
     let [produtos] = await conexao.query(`
@@ -11,51 +12,65 @@ async function carregarProdutos() {
     return produtos
 }
 
-async function criarProduto(nome, preco, estoque, estoque_minimo = 5, categoria_id = null, fornecedor_id = null) {
-    let [resultado] = await conexao.query(
-        "INSERT INTO produtos (nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id) VALUES (?, ?, ?, ?, ?, ?)",
-        [nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id]
+async function registarMovimento(con, produtoId, tipo, quantidade, anterior, novo, motivo, usuarioId) {
+    await con.query(
+        `INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_anterior, estoque_novo, motivo, usuario_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [produtoId, tipo, quantidade, anterior, novo, motivo, usuarioId]
     )
-   
-    return {
-        id: resultado.insertId,
-        nome: nome,
-        preco: preco,
-        estoque: estoque,
-        estoque_minimo: estoque_minimo,
-        categoria_id: categoria_id,
-        fornecedor_id: fornecedor_id
-    }
 }
 
+async function criarProduto(dados, usuarioId) {
+    return transacao(async (con) => {
+        let [resultado] = await con.query("INSERT INTO produtos SET ?", [dados])
+        if (dados.estoque > 0) {
+            await registarMovimento(con, resultado.insertId, "entrada", dados.estoque, 0, dados.estoque, "Stock inicial", usuarioId)
+        }
+        return { id: resultado.insertId, ...dados }
+    })
+}
 
-async function alterarProduto(id, nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id) {
-    let [resultados] = await conexao.query(
-        "UPDATE produtos SET nome = ?, preco = ?, estoque = ?, estoque_minimo = ?, categoria_id = ?, fornecedor_id = ? WHERE id = ?",
-        [nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id, id]
-    )
+// so muda os campos que vierem em dados
+async function alterarProduto(id, dados, usuarioId) {
+    return transacao(async (con) => {
+        let [produtos] = await con.query("SELECT estoque FROM produtos WHERE id = ? FOR UPDATE", [id])
+        if (produtos.length === 0) return null
 
-    if (resultados.affectedRows === 0) {
-        return null
-    }
+        await con.query("UPDATE produtos SET ? WHERE id = ?", [dados, id])
 
-    return {
-        id: id,
-        nome: nome,
-        preco: preco,
-        estoque: estoque,
-        estoque_minimo: estoque_minimo,
-        categoria_id: categoria_id,
-        fornecedor_id: fornecedor_id
-    }
+        let anterior = produtos[0].estoque
+        if (dados.estoque !== undefined && dados.estoque !== anterior) {
+            await registarMovimento(con, id, "ajuste", dados.estoque - anterior, anterior, dados.estoque, "Edição do produto", usuarioId)
+        }
+        return { id, ...dados }
+    })
 }
 
 async function eliminarProduto(id) {
-    let [resultado] = await conexao.query("DELETE FROM produtos WHERE id = ?", [id])
-    return resultado.affectedRows > 0
+    let imagem = await transacao(async (con) => {
+        let [produtos] = await con.query("SELECT imagem FROM produtos WHERE id = ? FOR UPDATE", [id])
+        if (produtos.length === 0) return null
+
+        let [[usado]] = await con.query(
+            `SELECT EXISTS(SELECT 1 FROM itens_venda WHERE produto_id = ?) AS vendas,
+                    EXISTS(SELECT 1 FROM itens_encomenda WHERE produto_id = ?) AS encomendas`,
+            [id, id]
+        )
+        if (usado.vendas || usado.encomendas) {
+            let erro = new Error("não é possível eliminar: o produto já tem vendas ou encomendas")
+            erro.code = "PRODUTO_EM_USO"
+            throw erro
+        }
+
+        await con.query("DELETE FROM movimentacoes_estoque WHERE produto_id = ?", [id])
+        await con.query("DELETE FROM produtos WHERE id = ?", [id])
+        return { nome: produtos[0].imagem }
+    })
+
+    if (!imagem) return false
+    await apagarFicheiro(imagem.nome)
+    return true
 }
-
-
 
 async function entradaEstoque(id, quantidade, motivo, usuarioId) {
     return transacao(async (con) => {
@@ -153,7 +168,7 @@ async function listarHistorico(produtoId) {
          LEFT JOIN usuarios u ON m.usuario_id = u.id
          JOIN produtos p ON m.produto_id = p.id
          WHERE m.produto_id = ?
-         ORDER BY m.criado_em DESC`,
+         ORDER BY m.criado_em DESC, m.id DESC`,
         [produtoId]
     )
     return historico
@@ -165,7 +180,7 @@ async function listarTodoHistorico() {
          FROM movimentacoes_estoque m
          LEFT JOIN usuarios u ON m.usuario_id = u.id
          JOIN produtos p ON m.produto_id = p.id
-         ORDER BY m.criado_em DESC
+         ORDER BY m.criado_em DESC, m.id DESC
          LIMIT 100`
     )
     return historico
@@ -193,77 +208,67 @@ async function produtosEstoqueBaixo() {
     return produtos
 }
 
-async function pesquisarProdutos(filtros) {
-    let sql = "SELECT id, nome, preco, estoque, estoque_minimo FROM produtos WHERE 1=1"
+// condicoes usadas na lista e na contagem
+function condicoes(filtros) {
+    let sql = " WHERE 1=1"
     let params = []
 
     if (filtros.nome) {
-        sql += " AND nome LIKE ?"
+        sql += " AND p.nome LIKE ?"
         params.push(`%${filtros.nome}%`)
     }
+    if (filtros.categoria_id) {
+        sql += " AND p.categoria_id = ?"
+        params.push(Number(filtros.categoria_id))
+    }
     if (filtros.preco_min) {
-        sql += " AND preco >= ?"
+        sql += " AND p.preco >= ?"
         params.push(Number(filtros.preco_min))
     }
     if (filtros.preco_max) {
-        sql += " AND preco <= ?"
+        sql += " AND p.preco <= ?"
         params.push(Number(filtros.preco_max))
     }
     if (filtros.estoque_min) {
-        sql += " AND estoque >= ?"
+        sql += " AND p.estoque >= ?"
         params.push(Number(filtros.estoque_min))
     }
     if (filtros.estoque_max) {
-        sql += " AND estoque <= ?"
+        sql += " AND p.estoque <= ?"
         params.push(Number(filtros.estoque_max))
     }
+    if (filtros.situacao === "baixo") sql += " AND p.estoque > 0 AND p.estoque <= p.estoque_minimo"
+    if (filtros.situacao === "esgotado") sql += " AND p.estoque = 0"
 
-    let ordem = "nome ASC"
-    if (filtros.ordenar === "preco_asc") ordem = "preco ASC"
-    else if (filtros.ordenar === "preco_desc") ordem = "preco DESC"
-    else if (filtros.ordenar === "estoque_asc") ordem = "estoque ASC"
-    else if (filtros.ordenar === "estoque_desc") ordem = "estoque DESC"
-    else if (filtros.ordenar === "nome_desc") ordem = "nome DESC"
+    return { sql, params }
+}
 
-    sql += ` ORDER BY ${ordem}`
+const ordens = {
+    nome_asc: "p.nome ASC",
+    nome_desc: "p.nome DESC",
+    preco_asc: "p.preco ASC",
+    preco_desc: "p.preco DESC",
+    estoque_asc: "p.estoque ASC",
+    estoque_desc: "p.estoque DESC"
+}
 
-    let pagina = Number(filtros.pagina) || 1
-    let limite = Number(filtros.limite) || 10
-    let offset = (pagina - 1) * limite
-
-    sql += " limit ? offset ?"
-    params.push(limite, offset)
-
-    let [produtos] = await conexao.query(sql, params)
+async function pesquisarProdutos(filtros, pagina, limite) {
+    let { sql, params } = condicoes(filtros)
+    let [produtos] = await conexao.query(
+        `SELECT p.id, p.nome, p.preco, p.preco_custo, p.estoque, p.estoque_minimo, p.imagem,
+                p.categoria_id, p.fornecedor_id, c.nome AS categoria_nome, f.nome AS fornecedor_nome
+         FROM produtos p
+         LEFT JOIN categorias c ON p.categoria_id = c.id
+         LEFT JOIN fornecedores f ON p.fornecedor_id = f.id
+         ${sql} ORDER BY ${ordens[filtros.ordenar] || ordens.nome_asc}, p.id LIMIT ? OFFSET ?`,
+        [...params, limite, (pagina - 1) * limite]
+    )
     return produtos
 }
 
 async function contarProdutos(filtros) {
-    let sql = "select count(*) as total from produtos where 1=1"
-    let params = []
-
-    if (filtros.nome) {
-        sql += " AND nome LIKE ?"
-        params.push(`%${filtros.nome}%`)
-    }
-    if (filtros.preco_min) {
-        sql += " AND preco >= ?"
-        params.push(Number(filtros.preco_min))
-    }
-    if (filtros.preco_max) {
-        sql += " AND preco <= ?"
-        params.push(Number(filtros.preco_max))
-    }
-    if (filtros.estoque_min) {
-        sql += " AND estoque >= ?"
-        params.push(Number(filtros.estoque_min))
-    }
-    if (filtros.estoque_max) {
-        sql += " AND estoque <= ?"
-        params.push(Number(filtros.estoque_max))
-    }
-
-    let [resultado] = await conexao.query(sql, params)
+    let { sql, params } = condicoes(filtros)
+    let [resultado] = await conexao.query("SELECT COUNT(*) AS total FROM produtos p" + sql, params)
     return resultado[0].total
 }
 

@@ -297,8 +297,8 @@ router.get('/trending-products', verificarToken, async (req, res) => {
     const { start, end } = getDateRange(period);
 
     const [results] = await conexao.query(
-      `SELECT p.nome, p.categoria, SUM(iv.quantidade) as total_vendido, SUM(iv.subtotal) as receita 
-       FROM produtos p INNER JOIN itens_venda iv ON p.id = iv.produto_id 
+      `SELECT p.nome, p.imagem, c.nome as categoria, SUM(iv.quantidade) as total_vendido, SUM(iv.subtotal) as receita 
+       FROM produtos p LEFT JOIN categorias c ON p.categoria_id = c.id INNER JOIN itens_venda iv ON p.id = iv.produto_id 
        INNER JOIN vendas v ON iv.venda_id = v.id 
        WHERE v.status != 'cancelada' AND v.data_venda BETWEEN ? AND ? 
        GROUP BY p.id ORDER BY total_vendido DESC LIMIT 6`,
@@ -310,7 +310,7 @@ router.get('/trending-products', verificarToken, async (req, res) => {
       category: dish.categoria || 'Geral',
       orders: Number(dish.total_vendido) || 0,
       receita: Number(dish.receita) || 0,
-      image: null
+      image: dish.imagem
     }));
 
     res.json({ success: true, data: dishes });

@@ -17,74 +17,100 @@ const {
     listarHistorico
 } = require("../servicos/produtoService")
 
+const rotasImagem = require("./imagens")
+
 const router = express.Router()
+
+// so o admin ve o preco de custo
+function esconderCusto(req, produtos) {
+    if (req.usuario.tipo === "admin") return produtos
+    return produtos.map(({ preco_custo, ...resto }) => resto)
+}
+
+const idOuNulo = (v) => v === null || (Number.isInteger(v) && v > 0)
+const inteiro = (v) => Number.isInteger(v) && v >= 0 && v <= 1000000000
+const valor = (v) => typeof v === "number" && v >= 0 && v < 100000000
+
+// devolve so os campos enviados, ou null se algum estiver errado
+function lerProduto(corpo) {
+    let { nome, preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id } = corpo || {}
+
+    if (typeof nome !== "string" || nome.trim() === "" || nome.trim().length > 150) return null
+    if (!valor(preco) || preco === 0) return null
+    if (preco_custo !== undefined && preco_custo !== null && !valor(preco_custo)) return null
+    if (estoque !== undefined && !inteiro(estoque)) return null
+    if (estoque_minimo !== undefined && !inteiro(estoque_minimo)) return null
+    if (categoria_id !== undefined && !idOuNulo(categoria_id)) return null
+    if (fornecedor_id !== undefined && !idOuNulo(fornecedor_id)) return null
+
+    let dados = { nome: nome.trim(), preco, preco_custo, estoque, estoque_minimo, categoria_id, fornecedor_id }
+    return Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined))
+}
+
+function erroProduto(res, erro, mensagem) {
+    if (erro.code === "ER_NO_REFERENCED_ROW_2") return res.status(400).json({ mensagem: "categoria ou fornecedor não existe" })
+    if (erro.code === "PRODUTO_EM_USO") return res.status(409).json({ mensagem: erro.message })
+    console.error(mensagem + ":", erro)
+    res.status(500).json({ mensagem })
+}
 
 router.get("/", verificarToken, async (req, res) => {
     try {
         let produtos = await carregarProdutos()
-        res.status(200).json(produtos)
+        res.status(200).json(esconderCusto(req, produtos))
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao listar produtos" })
     }
 })
 
 router.post("/", verificarToken, verificarAdmin, async (req, res) => {
-    let { nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id } = req.body
-    
-    if (typeof nome !== "string" || nome.trim() === "" || typeof preco !== "number" || preco <= 0 || typeof estoque !== "number" || estoque < 0) {
-        return res.status(400).json({ mensagem: "dados do produto invalidos" })
-    }
+    let dados = lerProduto(req.body)
+    if (!dados || dados.estoque === undefined) return res.status(400).json({ mensagem: "dados do produto inválidos" })
 
     try {
-        let produto = await criarProduto(nome.trim(), preco, estoque, estoque_minimo || 5, categoria_id || null, fornecedor_id || null)
+        let produto = await criarProduto({ estoque_minimo: 5, ...dados }, req.usuario.id)
         res.status(201).json({ mensagem: "produto criado com sucesso", produto })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao criar produto" })
+        erroProduto(res, erro, "erro ao criar produto")
     }
 })
 
 router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
+    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
 
-    let { nome, preco, estoque, estoque_minimo, categoria_id, fornecedor_id } = req.body
-    if (typeof nome !== "string" || nome.trim() === "" || typeof preco !== "number" || preco <= 0 || typeof estoque !== "number" || estoque < 0) {
-        return res.status(400).json({ mensagem: "dados do produto invalidos" })
-    }
+    let dados = lerProduto(req.body)
+    if (!dados) return res.status(400).json({ mensagem: "dados do produto inválidos" })
 
     try {
-        let produto = await alterarProduto(id, nome.trim(), preco, estoque, estoque_minimo, categoria_id, fornecedor_id)
-        if (produto === null) return res.status(404).json({ mensagem: "produto nao encontrado" })
+        let produto = await alterarProduto(id, dados, req.usuario.id)
+        if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado" })
         res.status(200).json({ mensagem: "produto atualizado com sucesso", produto })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao alterar produto" })
+        erroProduto(res, erro, "erro ao alterar produto")
     }
 })
 
 router.delete("/:id", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
+    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
 
     try {
         let eliminado = await eliminarProduto(id)
-        if (!eliminado) return res.status(404).json({ mensagem: "produto nao encontrado" })
+        if (!eliminado) return res.status(404).json({ mensagem: "produto não encontrado" })
         res.json({ mensagem: "produto eliminado com sucesso" })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao eliminar produto" })
+        erroProduto(res, erro, "erro ao eliminar produto")
     }
 })
 
 router.get("/pesquisar", verificarToken, async (req, res) => {
     try {
-        let filtros = {
-            nome: req.query.nome, preco_min: req.query.preco_min, preco_max: req.query.preco_max,
-            estoque_min: req.query.estoque_min, estoque_max: req.query.estoque_max,
-            ordenar: req.query.ordenar, pagina: req.query.pagina, limite: req.query.limite
-        }
-        let produtos = await pesquisarProdutos(filtros)
+        let filtros = req.query
+        let pagina = Math.max(1, Math.floor(Number(filtros.pagina)) || 1)
+        let limite = Math.min(100, Math.max(1, Math.floor(Number(filtros.limite)) || 10))
+        let produtos = esconderCusto(req, await pesquisarProdutos(filtros, pagina, limite))
         let total = await contarProdutos(filtros)
-        let pagina = Number(filtros.pagina) || 1
-        let limite = Number(filtros.limite) || 10
 
         res.status(200).json({ produtos, total, pagina, limite, totalPaginas: Math.ceil(total / limite) })
     } catch (erro) {
@@ -94,7 +120,7 @@ router.get("/pesquisar", verificarToken, async (req, res) => {
 
 router.get("/sem-estoque", verificarToken, async (req, res) => {
     try {
-        res.status(200).json(await produtosSemEstoque())
+        res.status(200).json(esconderCusto(req, await produtosSemEstoque()))
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao listar produtos sem estoque" })
     }
@@ -102,7 +128,7 @@ router.get("/sem-estoque", verificarToken, async (req, res) => {
 
 router.get("/estoque-baixo", verificarToken, async (req, res) => {
     try {
-        res.status(200).json(await produtosEstoqueBaixo())
+        res.status(200).json(esconderCusto(req, await produtosEstoqueBaixo()))
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao listar produtos com estoque baixo" })
     }
@@ -111,26 +137,26 @@ router.get("/estoque-baixo", verificarToken, async (req, res) => {
 router.put("/:id/estoque-minimo", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
     let { estoqueMinimo } = req.body
-    if (Number.isNaN(id) || typeof estoqueMinimo !== "number" || estoqueMinimo < 0) {
-        return res.status(400).json({ mensagem: "dados invalidos" })
+    if (Number.isNaN(id) || !inteiro(estoqueMinimo)) {
+        return res.status(400).json({ mensagem: "dados inválidos" })
     }
     try {
         let produto = await definirEstoqueMinimo(id, estoqueMinimo)
-        if (produto === null) return res.status(404).json({ mensagem: "produto nao encontrado" })
-        res.status(200).json({ mensagem: "estoque minimo atualizado", produto })
+        if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado" })
+        res.status(200).json({ mensagem: "estoque mínimo atualizado", produto })
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao atualizar estoque minimo" })
+        res.status(500).json({ mensagem: "erro ao atualizar estoque mínimo" })
     }
 })
 
 router.post("/:id/entrada", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
     let { quantidade, motivo } = req.body
-    if (Number.isNaN(id) || typeof quantidade !== "number" || quantidade <= 0) return res.status(400).json({ mensagem: "dados invalidos" })
+    if (Number.isNaN(id) || !inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "dados inválidos" })
 
     try {
         let produto = await entradaEstoque(id, quantidade, motivo, req.usuario.id)
-        if (produto === null) return res.status(404).json({ mensagem: "produto nao encontrado" })
+        if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado" })
         res.status(200).json({ mensagem: "estoque atualizado com sucesso", produto })
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao atualizar estoque" })
@@ -140,11 +166,11 @@ router.post("/:id/entrada", verificarToken, verificarAdmin, async (req, res) => 
 router.post("/:id/saida", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
     let { quantidade, motivo } = req.body
-    if (Number.isNaN(id) || typeof quantidade !== "number" || quantidade <= 0) return res.status(400).json({ mensagem: "dados invalidos" })
+    if (Number.isNaN(id) || !inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "dados inválidos" })
 
     try {
         let produto = await saidaEstoque(id, quantidade, motivo, req.usuario.id)
-        if (produto === null) return res.status(404).json({ mensagem: "produto nao encontrado ou estoque insuficiente" })
+        if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado ou estoque insuficiente" })
         res.status(200).json({ mensagem: "estoque atualizado com sucesso", produto })
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao atualizar estoque" })
@@ -154,11 +180,11 @@ router.post("/:id/saida", verificarToken, verificarAdmin, async (req, res) => {
 router.post("/:id/ajuste", verificarToken, verificarAdmin, async (req, res) => {
     let id = Number(req.params.id)
     let { quantidadeFinal, motivo } = req.body
-    if (Number.isNaN(id) || typeof quantidadeFinal !== "number" || quantidadeFinal < 0) return res.status(400).json({ mensagem: "dados invalidos" })
+    if (Number.isNaN(id) || !inteiro(quantidadeFinal)) return res.status(400).json({ mensagem: "dados inválidos" })
 
     try {
         let produto = await ajusteEstoque(id, quantidadeFinal, motivo, req.usuario.id)
-        if (produto === null) return res.status(404).json({ mensagem: "produto nao encontrado" })
+        if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado" })
         res.status(200).json({ mensagem: "estoque ajustado com sucesso", produto })
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao ajustar estoque" })
@@ -167,12 +193,14 @@ router.post("/:id/ajuste", verificarToken, verificarAdmin, async (req, res) => {
 
 router.get("/:id/historico", verificarToken, async (req, res) => {
     let id = Number(req.params.id)
-    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id invalido" })
+    if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
     try {
         res.status(200).json(await listarHistorico(id))
     } catch (erro) {
-        res.status(500).json({ mensagem: "erro ao listar historico" })
+        res.status(500).json({ mensagem: "erro ao listar histórico" })
     }
 })
+
+rotasImagem(router, "produtos")
 
 module.exports = router

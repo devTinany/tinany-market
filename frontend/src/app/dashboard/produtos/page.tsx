@@ -1,0 +1,54 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import ListaCategorias from '@/components/produtos/ListaCategorias'
+import ListaFornecedores from '@/components/produtos/ListaFornecedores'
+import ListaProdutos from '@/components/produtos/ListaProdutos'
+import Alerta from '@/components/ui/Alerta'
+import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
+import Separadores from '@/components/ui/Separadores'
+import { useAuth } from '@/context/AuthContext'
+import { mensagemErro } from '@/services/api'
+import { listarCategorias } from '@/services/categorias'
+import { listarFornecedores } from '@/services/fornecedores'
+import type { Categoria, Fornecedor } from '@/types'
+
+const separadores = ['Produtos', 'Categorias', 'Fornecedores'] as const
+
+export default function ProdutosPage() {
+  const { usuario } = useAuth()
+  const podeEditar = usuario?.tipo === 'admin'
+  const [separador, setSeparador] = useState<(typeof separadores)[number]>('Produtos')
+  const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
+  const [erro, setErro] = useState('')
+  const [versao, setVersao] = useState(0)
+
+  useEffect(() => {
+    let ativo = true
+    Promise.all([listarCategorias(), listarFornecedores()])
+      .then(([c, f]) => {
+        if (!ativo) return
+        setCategorias(c)
+        setFornecedores(f)
+        setErro('')
+      })
+      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar categorias e fornecedores.')))
+    return () => { ativo = false }
+  }, [versao])
+
+  const atualizar = () => setVersao((v) => v + 1)
+
+  return (
+    <div className="p-6">
+      <CabecalhoPagina titulo={separador} caminho={separador === 'Produtos' ? ['Produtos'] : ['Produtos', separador]} voltar="/dashboard" />
+      <div className="space-y-6">
+        <Separadores itens={separadores} ativo={separador} onMudar={setSeparador} />
+        <Alerta>{erro}</Alerta>
+        {separador === 'Produtos' && <ListaProdutos categorias={categorias} fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
+        {separador === 'Categorias' && <ListaCategorias categorias={categorias} podeEditar={podeEditar} onMudou={atualizar} />}
+        {separador === 'Fornecedores' && <ListaFornecedores fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
+      </div>
+    </div>
+  )
+}

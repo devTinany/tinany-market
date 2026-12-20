@@ -1,8 +1,11 @@
 const conexao = require("../database/conexao")
+const { removerImagem } = require("./imagemService")
 
 async function listarCategorias() {
     let [categorias] = await conexao.query(
-        "select * from categorias order by nome asc"
+        `select c.*, count(p.id) as total_produtos
+         from categorias c left join produtos p on p.categoria_id = c.id
+         group by c.id order by c.nome asc`
     )
     return categorias
 }
@@ -22,13 +25,14 @@ async function criarCategoria(nome, descricao) {
 async function alterarCategoria(id, nome, descricao) {
     let [resultado] = await conexao.query(
         "update categorias set nome = ?, descricao = ? where id = ?",
-        [nome, descricao, id]
+        [nome, descricao || null, id]
     )
     if (resultado.affectedRows === 0) return null
     return { id, nome, descricao }
 }
 
 async function eliminarCategoria(id) {
+    await removerImagem("categorias", id)
     let [resultado] = await conexao.query(
         "delete from categorias where id = ?",
         [id]

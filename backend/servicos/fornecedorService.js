@@ -1,7 +1,11 @@
 const conexao = require("../database/conexao")
 
 async function listarFornecedores() {
-    let [fornecedores] = await conexao.query("SELECT * FROM fornecedores ORDER BY nome ASC")
+    let [fornecedores] = await conexao.query(`
+        SELECT f.*, COUNT(p.id) AS total_produtos
+        FROM fornecedores f LEFT JOIN produtos p ON p.fornecedor_id = f.id
+        GROUP BY f.id ORDER BY f.nome ASC
+    `)
     return fornecedores
 }
 

@@ -1,6 +1,7 @@
 require("dotenv").config()
 const express = require("express")
 const cors = require("cors")
+const { pasta } = require("./servicos/imagemService")
 
 if (!process.env.JWT_SECRET) {
     console.error("falta o JWT_SECRET no .env")
@@ -26,6 +27,15 @@ app.use("/", require("./routes/acessos"))
 app.use("/promocoes", require("./routes/promocoes"))
 app.use("/encomendas", require("./routes/encomendas"))
 app.use("/api/dashboard", require("./routes/dashboard"))
+app.use("/uploads", express.static(pasta))
+
+app.use((erro, req, res, next) => {
+    if (res.headersSent) return next(erro)
+    if (erro.status === 413) return res.status(413).json({ mensagem: "o ficheiro é demasiado grande (máximo 2 MB)" })
+    if (erro.status === 400) return res.status(400).json({ mensagem: "pedido inválido" })
+    console.error(erro)
+    res.status(500).json({ mensagem: "erro no servidor" })
+})
 
 const porta = process.env.PORT || 3000
 app.listen(porta, () => {

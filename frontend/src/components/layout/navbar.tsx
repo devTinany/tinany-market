@@ -2,7 +2,8 @@
 
 import { FiMenu, FiBell } from 'react-icons/fi'
 import { useNotifications } from '@/context/notificacao'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { menuItems, otherItems } from './sidebar'
 import Pesquisa from '@/components/dashboard/pesquisa'
 
 interface NavbarProps {
@@ -12,6 +13,8 @@ interface NavbarProps {
 export default function Navbar({ onMenuClick }: NavbarProps) {
   const { hasLowStock, isRinging, unreadCount } = useNotifications()
   const router = useRouter()
+  const pathname = usePathname()
+  const pagina = [...menuItems, ...otherItems].find((item) => item.href === pathname)?.name ?? 'Dashboard'
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 shadow-sm relative">
@@ -22,7 +25,7 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
         >
           <FiMenu size={24} />
         </button>
-        <h2 className="text-lg md:text-xl font-semibold text-gray-800">Dashboard</h2>
+        <h2 className="text-lg md:text-xl font-semibold text-gray-800">{pagina}</h2>
       </div>
 
       <div className="flex items-center gap-2 md:gap-4">

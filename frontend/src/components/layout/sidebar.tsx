@@ -8,7 +8,7 @@ import {
 } from 'react-icons/fi'
 import { useAuth } from '@/context/AuthContext'
 
-const menuItems = [
+export const menuItems = [
   { name: 'Dashboard', href: '/dashboard', icon: FiHome },
   { name: 'Produtos', href: '/dashboard/produtos', icon: FiPackage },
   { name: 'Vendas (PDV)', href: '/dashboard/vendas', icon: FiShoppingCart },
@@ -17,7 +17,7 @@ const menuItems = [
   { name: 'Configurações', href: '/dashboard/settings', icon: FiSettings },
 ]
 
-const otherItems = [
+export const otherItems = [
   { name: 'Notificações', href: '/dashboard/notificacoes', icon: FiBell, badge: 3 },
   { name: 'Suporte', href: '/dashboard/suporte', icon: FiHelpCircle },
 ]
