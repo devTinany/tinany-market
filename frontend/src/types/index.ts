@@ -337,6 +337,8 @@ export interface DetalheCaixa extends Caixa {
 export interface ResumoNotificacoes {
   stock: number
   mensagens: number
+  // mensagens internas, da equipa
+  chat: number
 }
 
 export interface AlertaStock {
@@ -430,4 +432,47 @@ export interface PaginaEncomendas {
   total: number
   pagina: number
   totalPaginas: number
+}
+
+export interface PessoaChat {
+  id: number
+  nome: string
+  imagem: string | null
+  nivel: string | null
+  online: number
+}
+
+export interface ConversaChat {
+  id: number
+  nome: string
+  equipa: number
+  // a equipa onde estao todas as contas
+  todos: number
+  por_ler: number
+  limpa_ate: number
+  lida_por_todos: number
+  pode_escrever: boolean
+  membros: PessoaChat[]
+  ultima: { id: number; usuario_id: number; autor: string; texto: string; anexo_nome: string | null; criada_em: string } | null
+}
+
+export interface MensagemChat {
+  id: number
+  usuario_id: number
+  autor: string
+  imagem: string | null
+  texto: string
+  anexo: 'jpg' | 'png' | 'webp' | 'pdf' | null
+  anexo_nome: string | null
+  criada_em: string
+}
+
+export interface ResultadoChat {
+  id: number
+  conversa_id: number
+  usuario_id: number
+  autor: string
+  texto: string
+  anexo_nome: string | null
+  criada_em: string
 }

@@ -5,6 +5,7 @@ const { erroPedido } = require("./erros")
 const { terminarSessoes } = require("./sessaoService")
 const { lerPreferencias } = require("./preferenciaService")
 const { apagarFicheiro } = require("./imagemService")
+const { entrarNaLoja } = require("./chatService")
 
 const senhaCerta = async (senha, hash) => Boolean(hash) && bcrypt.compare(senha, hash)
 
@@ -33,13 +34,14 @@ async function criarUsuario(nome, email, senha, nomeNivel = "operador") {
 async function criarConta({ nome, email, senha, nivelId }) {
     let nivel = await lerNivel(nivelId)
     let senhaHash = await bcrypt.hash(senha, 10)
-    return semRepetidos(async () => {
-        let [resultado] = await conexao.query(
+    return semRepetidos(() => transacao(async (con) => {
+        let [resultado] = await con.query(
             "insert into usuarios (nome, email, senha, tipo, nivel_acesso_id) values (?, ?, ?, ?, ?)",
             [nome, email, senhaHash, nivel.tipo, nivel.id]
         )
+        await entrarNaLoja(con, resultado.insertId)
         return { id: resultado.insertId, nome, email, tipo: nivel.tipo }
-    })
+    }))
 }
 
 async function listarUsuarios() {

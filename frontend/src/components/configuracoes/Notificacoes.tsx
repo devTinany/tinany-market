@@ -7,7 +7,7 @@ import { usePreferencias } from './usePreferencias'
 
 const avisos = [
   { campo: 'avisar_stock', nome: 'Stock baixo', texto: 'O sino fica vermelho com produtos em stock baixo ou esgotados' },
-  { campo: 'avisar_mensagens', nome: 'Novas mensagens', texto: 'O sino fica vermelho com mensagens do WhatsApp por ler' },
+  { campo: 'avisar_mensagens', nome: 'Novas mensagens', texto: 'O sino fica vermelho com mensagens da equipa ou do WhatsApp por ler' },
   { campo: 'sino_toca', nome: 'Sino a tocar', texto: 'O sino abana enquanto houver avisos' },
 ] as const
 

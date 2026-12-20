@@ -17,7 +17,7 @@ const NotificacoesContext = createContext<NotificacoesContextType | undefined>(u
 export function NotificacoesProvider({ children }: { children: ReactNode }) {
   const { usuario } = useAuth()
   const pathname = usePathname()
-  const [resumo, setResumo] = useState<ResumoNotificacoes>({ stock: 0, mensagens: 0 })
+  const [resumo, setResumo] = useState<ResumoNotificacoes>({ stock: 0, mensagens: 0, chat: 0 })
   const [aTocar, setATocar] = useState(false)
   const anterior = useRef(0)
 
@@ -31,7 +31,7 @@ export function NotificacoesProvider({ children }: { children: ReactNode }) {
   const atualizar = useCallback(async () => {
     try {
       const novo = await buscarResumo()
-      const total = novo.stock + novo.mensagens
+      const total = novo.stock + novo.mensagens + novo.chat
       if (total > anterior.current) tocar()
       anterior.current = total
       setResumo(novo)
@@ -54,7 +54,7 @@ export function NotificacoesProvider({ children }: { children: ReactNode }) {
     }
   }, [usuario, pathname, atualizar])
 
-  const total = usuario ? resumo.stock + resumo.mensagens : 0
+  const total = usuario ? resumo.stock + resumo.mensagens + resumo.chat : 0
   const vermelho = total > 0
 
   // enquanto houver avisos o sino toca a cada minuto

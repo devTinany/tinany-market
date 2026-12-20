@@ -11,13 +11,14 @@ interface NavbarProps {
 }
 
 export default function Navbar({ onMenuClick }: NavbarProps) {
-  const { stock, mensagens, total, aTocar } = useNotificacoes()
+  const { stock, mensagens, chat, total, aTocar } = useNotificacoes()
   const router = useRouter()
   const pathname = usePathname()
   const pagina = [...menuItems, ...otherItems].find((item) => estaAtivo(item.href, pathname))?.name ?? 'Dashboard'
+  const novas = mensagens + chat
   const aviso = [
     stock > 0 && `${stock} ${stock === 1 ? 'produto' : 'produtos'} com stock baixo`,
-    mensagens > 0 && `${mensagens} ${mensagens === 1 ? 'mensagem nova' : 'mensagens novas'}`,
+    novas > 0 && `${novas} ${novas === 1 ? 'mensagem nova' : 'mensagens novas'}`,
   ].filter(Boolean).join(', ') || 'Sem notificações'
 
   return (

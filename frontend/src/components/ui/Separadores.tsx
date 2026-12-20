@@ -2,9 +2,11 @@ interface SeparadoresProps<T extends string> {
   itens: readonly T[]
   ativo: T
   onMudar: (item: T) => void
+  // quantos avisos tem cada um
+  avisos?: Partial<Record<T, number>>
 }
 
-export default function Separadores<T extends string>({ itens, ativo, onMudar }: SeparadoresProps<T>) {
+export default function Separadores<T extends string>({ itens, ativo, onMudar, avisos }: SeparadoresProps<T>) {
   return (
     <div role="tablist" className="flex gap-6 border-b border-gray-300 overflow-x-auto">
       {itens.map((item) => (
@@ -19,6 +21,7 @@ export default function Separadores<T extends string>({ itens, ativo, onMudar }:
           }`}
         >
           {item}
+          {Boolean(avisos?.[item]) && <span className="ml-1.5 px-1.5 py-0.5 text-xs text-white bg-red-500 rounded-full">{avisos?.[item]}</span>}
         </button>
       ))}
     </div>

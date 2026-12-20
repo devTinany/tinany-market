@@ -13,7 +13,7 @@ import type { Conversa } from '@/types'
 import ConversaWhatsApp from './ConversaWhatsApp'
 import EscreverCliente from './EscreverCliente'
 
-export default function Mensagens() {
+export default function MensagensWhatsApp() {
   const { mensagens } = useNotificacoes()
   const [dados, setDados] = useState<{ ligado: boolean; conversas: Conversa[] } | null>(null)
   const [telefone, setTelefone] = useState<string | null>(null)
