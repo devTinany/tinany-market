@@ -10,9 +10,30 @@ const merriweather = Merriweather({
   variable: "--font-merriweather",
 });
 
+const descricao =
+  "Plataforma web desenvolvida para automatizar, centralizar e otimizar a gestão operacional de hipermercados.";
+
+// endereco do site, para os links partilhados mostrarem a imagem e a descricao
+const site = process.env.NEXT_PUBLIC_SITE_URL
+  || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3001");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(site),
   title: "Tinany Market",
-  description: "PDV Profissional",
+  description: descricao,
+  openGraph: {
+    title: "Tinany Market",
+    description: descricao,
+    url: "/",
+    siteName: "Tinany Market",
+    locale: "pt_AO",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Tinany Market",
+    description: descricao,
+  },
 };
 
 export const viewport: Viewport = {
