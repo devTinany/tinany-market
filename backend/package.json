@@ -10,6 +10,7 @@
     "restaurar": "node scripts/restaurar.js",
     "gerar-esquema": "node scripts/gerar-esquema.js",
     "demonstracao": "node scripts/demonstracao.js",
+    "nova-senha": "node scripts/nova-senha.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

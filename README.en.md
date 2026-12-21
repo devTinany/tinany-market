@@ -81,8 +81,10 @@ Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`
 | `JWT_SECRET` | Key used to sign sessions |
 | `FRONTEND_URL` | Website address, the only one allowed to use the API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Sending password recovery emails |
+| `BREVO_API_KEY` | Sends the emails through the Brevo API, for servers that block SMTP |
 | `COPIAS_EXTRA` | Extra folder to keep the backups |
 | `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Demo site: resets the data every night, visitor account and password of the other accounts |
+| `DEMO_DONO`, `DEMO_DONO_NOME` | Owner admin account on the demo, kept from one night to the next with its own password |
 | `NEXT_PUBLIC_API_URL` | API address, in the frontend |
 | `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Shows the "Sign in as a visitor" button on the login page |
 
@@ -92,7 +94,7 @@ backend/    API, business rules and database access
   routes/     routes per module
   servicos/   business rules
   database/   connection, esquema.sql, demo data and SQL migrations
-  scripts/    create admin, set up email, restore backups, generate schema, demo
+  scripts/    create admin, new password, set up email, restore backups, generate schema, demo
 frontend/   Web interface (Next.js)
 servidor/   Templates to host the system on a Linux server
 ```

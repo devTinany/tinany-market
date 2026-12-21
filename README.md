@@ -81,8 +81,10 @@ Depois entra com a conta de visita: `visitante@tinany.test` / `visitante2026`.
 | `JWT_SECRET` | Chave para assinar as sessões |
 | `FRONTEND_URL` | Endereço do site, o único autorizado a usar a API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de emails de recuperação de senha |
+| `BREVO_API_KEY` | Envia os emails pela API do Brevo, para servidores que bloqueiam o SMTP |
 | `COPIAS_EXTRA` | Pasta extra para guardar as cópias de segurança |
 | `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Site de demonstração: repõe os dados todas as noites, conta de visita e senha das outras contas |
+| `DEMO_DONO`, `DEMO_DONO_NOME` | Conta admin do dono na demonstração, que fica de uma noite para a outra com a sua senha |
 | `NEXT_PUBLIC_API_URL` | Endereço da API, no frontend |
 | `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Mostra o botão "Entrar como visitante" no login |
 
@@ -92,7 +94,7 @@ backend/    API, regras de negócio e acesso à base de dados
   routes/     rotas por módulo
   servicos/   regras de negócio
   database/   ligação, esquema.sql, dados de demonstração e migrações SQL
-  scripts/    criar admin, ligar email, restaurar cópias, gerar esquema, demonstração
+  scripts/    criar admin, nova senha, ligar email, restaurar cópias, gerar esquema, demonstração
 frontend/   Interface web (Next.js)
 servidor/   Modelos para alojar o sistema num servidor Linux
 ```

@@ -5,11 +5,15 @@ const bcrypt = require("bcrypt")
 const { escapeId } = require("mysql2")
 const conexao = require("../database/conexao")
 const { esquecerAcessos } = require("./memoria")
+const { entrarNaLoja } = require("./chatService")
 
 // modo de demonstracao: dados inventados que voltam ao inicio todas as noites
 const ficheiro = path.join(__dirname, "..", "database", "demonstracao.sql.gz")
 const ligada = () => process.env.DEMO === "1"
 const visita = () => (process.env.DEMO_VISITA || "").trim().toLowerCase()
+const dono = () => (process.env.DEMO_DONO || "").trim().toLowerCase()
+const senhaDemo = () => process.env.DEMO_SENHA || require("crypto").randomBytes(24).toString("base64")
+const campos = ["nome", "senha", "telefone", "data_nascimento", "genero", "localizacao", "codigo_postal"]
 let aRepor = false
 
 function lerDados() {
@@ -24,6 +28,23 @@ async function criarEstado(con = conexao) {
     await con.query("create table if not exists demo_estado (id tinyint primary key, reposta_em datetime not null)")
 }
 
+// a conta do dono nao esta no ficheiro: e criada como admin e passa pelas reposicoes com a sua senha
+async function lerDono(con) {
+    if (!dono()) return null
+    let [[conta]] = await con.query(`select ${campos.join(", ")} from usuarios where lower(email) = ?`, [dono()])
+    return conta || null
+}
+
+async function porDono(con, conta) {
+    if (!dono()) return
+    let [[existe]] = await con.query("select id from usuarios where lower(email) = ?", [dono()])
+    if (existe) return
+    let [[nivel]] = await con.query("select id from niveis_acesso where nome = 'admin'")
+    let dados = { ...(conta || { nome: process.env.DEMO_DONO_NOME || "Dono", senha: await bcrypt.hash(senhaDemo(), 10) }) }
+    let [resultado] = await con.query("insert into usuarios set ?", [{ ...dados, email: dono(), tipo: "admin", nivel_acesso_id: nivel.id }])
+    await entrarNaLoja(con, resultado.insertId)
+}
+
 async function reporDemonstracao() {
     if (aRepor) return
     aRepor = true
@@ -33,6 +54,7 @@ async function reporDemonstracao() {
         await criarEstado(con)
         await con.query("set foreign_key_checks = 0")
         await con.beginTransaction()
+        let contaDono = await lerDono(con)
         for (let frase of frases) await con.query(frase)
 
         // o ultimo dia dos dados passa a ser hoje
@@ -51,8 +73,8 @@ async function reporDemonstracao() {
         }
 
         // as outras contas ficam com a senha que so o dono sabe
-        let senha = process.env.DEMO_SENHA || require("crypto").randomBytes(24).toString("base64")
-        await con.query("update usuarios set senha = ? where lower(email) <> ?", [await bcrypt.hash(senha, 10), visita()])
+        await con.query("update usuarios set senha = ? where lower(email) <> ?", [await bcrypt.hash(senhaDemo(), 10), visita()])
+        await porDono(con, contaDono)
 
         await con.query("replace into demo_estado values (1, now())")
         await con.commit()
@@ -79,6 +101,8 @@ function ligarDemonstracao() {
             if (!estado || estado.velha) {
                 await reporDemonstracao()
                 console.log("Dados de demonstração repostos")
+            } else {
+                await porDono(conexao)
             }
         } catch (erro) {
             console.error("erro ao repor a demonstração:", erro.message)
