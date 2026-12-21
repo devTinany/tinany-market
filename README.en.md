@@ -55,22 +55,36 @@ npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
 
+## Try it with demo data
+The project ships with made-up data to see everything working: two years of sales, 54 products, customers, orders, promotions and accounts with different access levels.
+
+```bash
+cd backend
+npm run demonstracao   # deletes the database data and loads the demo data
+```
+
+Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`.
+
 ## Environment variables
 | Variable | Description |
 |---|---|
-| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection |
+| `DB_SSL` | `1` for cloud databases that only accept encrypted connections |
 | `JWT_SECRET` | Key used to sign sessions |
 | `FRONTEND_URL` | Website address, the only one allowed to use the API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Sending password recovery emails |
 | `COPIAS_EXTRA` | Extra folder to keep the backups |
+| `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Demo site: resets the data every night, visitor account and password of the other accounts |
+| `NEXT_PUBLIC_API_URL` | API address, in the frontend |
+| `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Shows the "Sign in as a visitor" button on the login page |
 
 ## Structure
 ```
 backend/    API, business rules and database access
   routes/     routes per module
   servicos/   business rules
-  database/   connection, transactions, esquema.sql and SQL migrations
-  scripts/    create admin, set up email, restore backups
+  database/   connection, esquema.sql, demo data and SQL migrations
+  scripts/    create admin, set up email, restore backups, generate schema, demo
 frontend/   Web interface (Next.js)
 servidor/   Templates to host the system on a Linux server
 ```
@@ -81,9 +95,11 @@ servidor/   Templates to host the system on a Linux server
 - **Barcode scanner works as a keyboard**, with no drivers and compatible with any cheap scanner.
 - **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
 - **Cost saved with each sale**, so report profits do not change when the cost price changes.
+- **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.
 
 ## Next steps
-- [ ] Hosting with HTTPS
+- [ ] Online demo site
+- [ ] Hosting the store with HTTPS
 - [ ] Login with Google account
 - [ ] WhatsApp Business
 

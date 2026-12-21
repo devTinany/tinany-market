@@ -1,0 +1,105 @@
+const fs = require("fs")
+const path = require("path")
+const zlib = require("zlib")
+const bcrypt = require("bcrypt")
+const { escapeId } = require("mysql2")
+const conexao = require("../database/conexao")
+const { esquecerAcessos } = require("./memoria")
+
+// modo de demonstracao: dados inventados que voltam ao inicio todas as noites
+const ficheiro = path.join(__dirname, "..", "database", "demonstracao.sql.gz")
+const ligada = () => process.env.DEMO === "1"
+const visita = () => (process.env.DEMO_VISITA || "").trim().toLowerCase()
+let aRepor = false
+
+function lerDados() {
+    let linhas = zlib.gunzipSync(fs.readFileSync(ficheiro)).toString("utf8").split("\n")
+    let base = linhas.find(l => l.startsWith("-- base: "))?.slice(9)
+    let frases = linhas.filter(l => l && !l.startsWith("--"))
+    let tabelas = [...new Set(frases.filter(l => l.startsWith("DELETE FROM")).map(l => l.slice(13, -2)))]
+    return { base, frases, tabelas }
+}
+
+async function criarEstado(con = conexao) {
+    await con.query("create table if not exists demo_estado (id tinyint primary key, reposta_em datetime not null)")
+}
+
+async function reporDemonstracao() {
+    if (aRepor) return
+    aRepor = true
+    let { base, frases, tabelas } = lerDados()
+    let con = await conexao.getConnection()
+    try {
+        await criarEstado(con)
+        await con.query("set foreign_key_checks = 0")
+        await con.beginTransaction()
+        for (let frase of frases) await con.query(frase)
+
+        // o ultimo dia dos dados passa a ser hoje
+        let [[{ dias }]] = await con.query("select datediff(curdate(), ?) as dias", [base])
+        if (dias > 0) {
+            let [colunas] = await con.query(
+                `select table_name as tabela, group_concat(column_name) as nomes from information_schema.columns
+                 where table_schema = database() and table_name in (?) and column_name <> 'data_nascimento'
+                   and data_type in ('date', 'datetime', 'timestamp') group by table_name`,
+                [tabelas]
+            )
+            for (let { tabela, nomes } of colunas) {
+                let mudar = nomes.split(",").map(n => `${escapeId(n)} = ${escapeId(n)} + interval ${Number(dias)} day`)
+                await con.query(`update ${escapeId(tabela)} set ${mudar.join(", ")}`)
+            }
+        }
+
+        // as outras contas ficam com a senha que so o dono sabe
+        let senha = process.env.DEMO_SENHA || require("crypto").randomBytes(24).toString("base64")
+        await con.query("update usuarios set senha = ? where lower(email) <> ?", [await bcrypt.hash(senha, 10), visita()])
+
+        await con.query("replace into demo_estado values (1, now())")
+        await con.commit()
+    } catch (erro) {
+        await con.rollback()
+        throw erro
+    } finally {
+        await con.query("set foreign_key_checks = 1").catch(() => {})
+        con.release()
+        aRepor = false
+    }
+    esquecerAcessos()
+}
+
+// ve de 10 em 10 minutos se ja passou das 3 da manha desde a ultima vez
+function ligarDemonstracao() {
+    let ver = async () => {
+        try {
+            await criarEstado()
+            let [[estado]] = await conexao.query(
+                `select reposta_em < curdate() + interval 3 hour and now() >= curdate() + interval 3 hour as velha
+                 from demo_estado where id = 1`
+            )
+            if (!estado || estado.velha) {
+                await reporDemonstracao()
+                console.log("Dados de demonstração repostos")
+            }
+        } catch (erro) {
+            console.error("erro ao repor a demonstração:", erro.message)
+        }
+    }
+    setTimeout(ver, 5 * 1000).unref()
+    setInterval(ver, 10 * 60 * 1000).unref()
+}
+
+// o que a conta de visita nao pode fazer, para nao estragar a demonstracao aos outros
+const fechado = [
+    [/^\/usuarios(\/|$)/, ["POST", "PUT", "DELETE"]],
+    [/^\/permissoes$/, ["PUT"]],
+    [/^\/perfil(\/imagem|\/senha|\/sessoes)?$/, ["PUT", "DELETE"]],
+    [/^\/copias(\/|$)/, ["GET", "POST", "PUT", "DELETE"]]
+]
+
+function bloqueadoNaDemo(req) {
+    if (!ligada() || !visita() || req.usuario?.email?.toLowerCase() !== visita()) return false
+    let caminho = req.originalUrl.split("?")[0].replace(/\/+$/, "") || "/"
+    return fechado.some(([rota, metodos]) => rota.test(caminho) && metodos.includes(req.method))
+}
+
+module.exports = { ligada, reporDemonstracao, ligarDemonstracao, bloqueadoNaDemo }

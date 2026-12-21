@@ -147,6 +147,8 @@ export const textos: Record<string, [string, string]> = {
   'Entrar': ['Log in', 'Se connecter'],
   'Esqueceste a tua palavra-passe?': ['Forgot your password?', 'Mot de passe oublié ?'],
   'Não tens uma conta? Pede ao administrador.': ['Don\'t have an account? Ask the administrator.', 'Pas de compte ? Demandez à l\'administrateur.'],
+  'Site de demonstração: os dados são inventados e voltam ao início todas as noites.': ['Demo site: the data is made up and goes back to the start every night.', 'Site de démonstration : les données sont inventées et reviennent au début chaque nuit.'],
+  'Entrar como visitante': ['Sign in as a visitor', 'Se connecter en tant que visiteur'],
   'As senhas não são iguais.': ['The passwords don\'t match.', 'Les mots de passe ne sont pas identiques.'],
   'Não foi possível mudar a senha.': ['Could not change the password.', 'Impossible de changer le mot de passe.'],
   'Nova Senha': ['New Password', 'Nouveau mot de passe'],

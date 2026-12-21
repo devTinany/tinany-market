@@ -3,6 +3,7 @@ const express = require("express")
 const cors = require("cors")
 const { pasta } = require("./servicos/imagemService")
 const { ligarCopias } = require("./servicos/copiaService")
+const { ligada, ligarDemonstracao } = require("./servicos/demoService")
 
 if (!process.env.JWT_SECRET) {
     console.error("falta o JWT_SECRET no .env")
@@ -66,5 +67,7 @@ app.listen({ port: porta, host: process.env.HOST || undefined, backlog: 4096 }, 
         process.exit(1)
     }
     console.log("Servidor ligado na porta " + porta)
-    ligarCopias()
+    // na demonstracao os dados voltam ao inicio, nao e preciso guardar copias
+    if (ligada()) ligarDemonstracao()
+    else ligarCopias()
 })

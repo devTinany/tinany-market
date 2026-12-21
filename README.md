@@ -55,22 +55,36 @@ npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
 
+## Experimentar com dados de demonstração
+O projeto traz dados inventados para ver tudo a funcionar: vendas de dois anos, 54 produtos, clientes, encomendas, promoções e contas de vários níveis.
+
+```bash
+cd backend
+npm run demonstracao   # apaga os dados da base e carrega os de demonstração
+```
+
+Depois entra com a conta de visita: `visitante@tinany.test` / `visitante2026`.
+
 ## Variáveis de ambiente
 | Variável | Descrição |
 |---|---|
-| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | Ligação ao MySQL |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | Ligação ao MySQL |
+| `DB_SSL` | `1` para bases na nuvem que só aceitam ligações cifradas |
 | `JWT_SECRET` | Chave para assinar as sessões |
 | `FRONTEND_URL` | Endereço do site, o único autorizado a usar a API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de emails de recuperação de senha |
 | `COPIAS_EXTRA` | Pasta extra para guardar as cópias de segurança |
+| `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Site de demonstração: repõe os dados todas as noites, conta de visita e senha das outras contas |
+| `NEXT_PUBLIC_API_URL` | Endereço da API, no frontend |
+| `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Mostra o botão "Entrar como visitante" no login |
 
 ## Estrutura
 ```
 backend/    API, regras de negócio e acesso à base de dados
   routes/     rotas por módulo
   servicos/   regras de negócio
-  database/   ligação, transações, esquema.sql e migrações SQL
-  scripts/    criar admin, ligar email, restaurar cópias
+  database/   ligação, esquema.sql, dados de demonstração e migrações SQL
+  scripts/    criar admin, ligar email, restaurar cópias, gerar esquema, demonstração
 frontend/   Interface web (Next.js)
 servidor/   Modelos para alojar o sistema num servidor Linux
 ```
@@ -81,9 +95,11 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **Leitor de código de barras como teclado**, sem drivers e compatível com qualquer leitor barato.
 - **Vendas dentro de transações:** se um passo falhar, o stock, a venda e o caixa voltam ao que estavam.
 - **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
+- **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.
 
 ## Próximos passos
-- [ ] Alojamento com HTTPS
+- [ ] Site de demonstração online
+- [ ] Alojamento da loja com HTTPS
 - [ ] Login com conta Google
 - [ ] WhatsApp Business
 

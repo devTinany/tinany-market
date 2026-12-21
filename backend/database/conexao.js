@@ -3,12 +3,15 @@ const mysql = require("mysql2/promise")
 // pool de ligacoes
 const conexao = mysql.createPool({
     host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_DATABASE,
     waitForConnections: true,
     connectionLimit: Number(process.env.DB_LIGACOES) || 10,
-    queueLimit: 0
+    queueLimit: 0,
+    // bases na nuvem (TiDB, por exemplo) so aceitam ligacoes cifradas
+    ssl: process.env.DB_SSL === "1" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined
 })
 
 

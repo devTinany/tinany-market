@@ -14,7 +14,7 @@ const linhas = (rows, campos) => rows.map(r => "(" + campos.map(c => mysql.escap
 async function gerar() {
     let [objetos] = await conexao.query(
         `select table_name as nome, table_type as tipo from information_schema.tables
-         where table_schema = database() order by table_name`
+         where table_schema = database() and table_name <> 'demo_estado' order by table_name`
     )
     let tabelas = [], vistas = []
     for (let { nome, tipo } of objetos) {

@@ -132,6 +132,7 @@ export const mensagens: Record<string, [string, string]> = {
   'escolhe pelo menos uma pessoa': ['choose at least one person', 'choisissez au moins une personne'],
   'escreve um nome até 60 caracteres': ['type a name of up to 60 characters', 'écrivez un nom de 60 caractères maximum'],
   'acesso negado': ['access denied', 'accès refusé'],
+  'na demonstração isto está desligado': ['this is turned off in the demo', 'ceci est désactivé dans la démonstration'],
   'Ajuste de inventário': ['Inventory adjustment', 'Ajustement d\'inventaire'],
   'Edição do produto': ['Product edit', 'Modification du produit'],
   'Entrada manual': ['Manual entry', 'Entrée manuelle'],
