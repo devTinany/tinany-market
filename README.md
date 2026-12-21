@@ -1,0 +1,93 @@
+# Tinany Market - Sistema de Ponto de Venda
+
+[English version](README.en.md)
+
+Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e relatórios, com leitor de código de barras e autenticação segura.
+
+![Painel](docs/screenshots/painel.png)
+
+## Funcionalidades
+- Vendas com carrinho, descontos e pagamento dividido (dinheiro, cartão, transferência, Multicaixa Express)
+- Leitura de código de barras com leitores USB ou Bluetooth
+- Controlo de stock com entradas, saídas, ajustes e avisos de stock baixo
+- Abertura e fecho de caixa com movimentos e resumo
+- Clientes com ficha e histórico de compras, fornecedores e categorias
+- Encomendas e promoções
+- Dashboard e relatórios com gráficos
+- Recibos em PDF e impressora térmica de 80 ou 58 mm, com IVA por produto
+- Português, inglês e francês, com o recibo no idioma de quem vende
+- Mensagens aos clientes pelo WhatsApp e chat interno da equipa
+- Contas com níveis de acesso (admin, gerente, caixa, operador)
+- Login com bloqueio após 5 tentativas e recuperação de senha por email
+- Cópias de segurança automáticas da base de dados
+
+## Capturas
+| | |
+|---|---|
+| ![Ecrã de vendas com o carrinho](docs/screenshots/vendas.png) | ![Vendas por categoria](docs/screenshots/vendas-produtos.png) |
+| ![Produtos](docs/screenshots/produtos.png) | |
+
+## Tecnologias
+- **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Recharts
+- **Backend:** Node.js 24, Express 5, JWT, bcrypt, Nodemailer, PDFKit
+- **Base de dados:** MySQL 8
+- **Servidor:** Nginx e systemd (modelos na pasta `servidor/`)
+
+## Como correr localmente
+Precisas de Node.js 24 e MySQL 8.
+
+```bash
+git clone https://github.com/devTinany/tinany-market.git
+cd tinany-market
+
+# Backend
+cd backend
+cp ../servidor/env.exemplo .env   # preenche os valores
+npm install
+mysql -u root -p -e "create database mercado character set utf8mb4"
+mysql -u root -p mercado < database/esquema.sql   # cria as tabelas
+npm run criar-admin                # cria a primeira conta
+npm start                          # http://localhost:3000
+
+# Frontend
+cd ../frontend
+npm install
+npm run dev -- -p 3001             # http://localhost:3001
+```
+
+## Variáveis de ambiente
+| Variável | Descrição |
+|---|---|
+| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | Ligação ao MySQL |
+| `JWT_SECRET` | Chave para assinar as sessões |
+| `FRONTEND_URL` | Endereço do site, o único autorizado a usar a API |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de emails de recuperação de senha |
+| `COPIAS_EXTRA` | Pasta extra para guardar as cópias de segurança |
+
+## Estrutura
+```
+backend/    API, regras de negócio e acesso à base de dados
+  routes/     rotas por módulo
+  servicos/   regras de negócio
+  database/   ligação, transações, esquema.sql e migrações SQL
+  scripts/    criar admin, ligar email, restaurar cópias
+frontend/   Interface web (Next.js)
+servidor/   Modelos para alojar o sistema num servidor Linux
+```
+
+## Decisões técnicas
+- **Bloqueio de login por conta e por IP:** 5 tentativas por conta e 50 por IP em 15 minutos, para travar ataques de força bruta sem bloquear outros utilizadores.
+- **CORS restrito ao domínio do site**, para que outros sites não usem a API.
+- **Leitor de código de barras como teclado**, sem drivers e compatível com qualquer leitor barato.
+- **Vendas dentro de transações:** se um passo falhar, o stock, a venda e o caixa voltam ao que estavam.
+- **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
+
+## Próximos passos
+- [ ] Alojamento com HTTPS
+- [ ] Login com conta Google
+- [ ] WhatsApp Business
+
+## Autor
+**Garciano Tinany** - Full-Stack Developer
+
+[LinkedIn](https://www.linkedin.com/in/garciano-tinany-03b624430/) · [Email](mailto:devtinany@gmail.com)

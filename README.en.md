@@ -1,0 +1,93 @@
+# Tinany Market - Point of Sale System
+
+[Versão em português](README.md)
+
+Web management system for supermarkets: sales, stock, cash register, customers and reports, with barcode scanner support and secure authentication.
+
+![Dashboard](docs/screenshots/painel.png)
+
+## Features
+- Sales with cart, discounts and split payment (cash, card, bank transfer, Multicaixa Express)
+- Barcode reading with USB or Bluetooth scanners
+- Stock control with entries, exits, adjustments and low stock alerts
+- Opening and closing the cash register, with movements and summary
+- Customers with profile and purchase history, suppliers and categories
+- Orders and promotions
+- Dashboard and reports with charts
+- PDF receipts and 80 or 58 mm thermal printers, with VAT per product
+- Portuguese, English and French, with the receipt in the seller's language
+- Messages to customers through WhatsApp and internal team chat
+- Accounts with access levels (admin, manager, cashier, operator)
+- Login locked after 5 attempts and password recovery by email
+- Automatic database backups
+
+## Screenshots
+| | |
+|---|---|
+| ![Sales screen with the cart](docs/screenshots/vendas.png) | ![Sales by category](docs/screenshots/vendas-produtos.png) |
+| ![Products](docs/screenshots/produtos.png) | |
+
+## Technologies
+- **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Recharts
+- **Backend:** Node.js 24, Express 5, JWT, bcrypt, Nodemailer, PDFKit
+- **Database:** MySQL 8
+- **Server:** Nginx and systemd (templates in the `servidor/` folder)
+
+## Running locally
+You need Node.js 24 and MySQL 8.
+
+```bash
+git clone https://github.com/devTinany/tinany-market.git
+cd tinany-market
+
+# Backend
+cd backend
+cp ../servidor/env.exemplo .env   # fill in the values
+npm install
+mysql -u root -p -e "create database mercado character set utf8mb4"
+mysql -u root -p mercado < database/esquema.sql   # creates the tables
+npm run criar-admin                # creates the first account
+npm start                          # http://localhost:3000
+
+# Frontend
+cd ../frontend
+npm install
+npm run dev -- -p 3001             # http://localhost:3001
+```
+
+## Environment variables
+| Variable | Description |
+|---|---|
+| `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection |
+| `JWT_SECRET` | Key used to sign sessions |
+| `FRONTEND_URL` | Website address, the only one allowed to use the API |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Sending password recovery emails |
+| `COPIAS_EXTRA` | Extra folder to keep the backups |
+
+## Structure
+```
+backend/    API, business rules and database access
+  routes/     routes per module
+  servicos/   business rules
+  database/   connection, transactions, esquema.sql and SQL migrations
+  scripts/    create admin, set up email, restore backups
+frontend/   Web interface (Next.js)
+servidor/   Templates to host the system on a Linux server
+```
+
+## Technical decisions
+- **Login lockout per account and per IP:** 5 attempts per account and 50 per IP within 15 minutes, to stop brute force attacks without locking out other users.
+- **CORS restricted to the site's domain**, so other websites cannot use the API.
+- **Barcode scanner works as a keyboard**, with no drivers and compatible with any cheap scanner.
+- **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
+- **Cost saved with each sale**, so report profits do not change when the cost price changes.
+
+## Next steps
+- [ ] Hosting with HTTPS
+- [ ] Login with Google account
+- [ ] WhatsApp Business
+
+## Author
+**Garciano Tinany** - Full-Stack Developer
+
+[LinkedIn](https://www.linkedin.com/in/garciano-tinany-03b624430/) · [Email](mailto:devtinany@gmail.com)
