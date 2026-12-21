@@ -6,6 +6,8 @@ const conexao = mysql.createPool({
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+    // a base gratis na nuvem adormece e pode levar uns segundos a acordar
+    connectTimeout: 30000,
     database: process.env.DB_DATABASE,
     waitForConnections: true,
     connectionLimit: Number(process.env.DB_LIGACOES) || 10,
