@@ -4,6 +4,13 @@
 
 Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e relatórios, com leitor de código de barras e autenticação segura.
 
+## Experimentar online
+
+**[tinany-market.vercel.app](https://tinany-market.vercel.app)**: carrega em **Entrar como visitante**.
+
+- Os dados são inventados e voltam ao início todas as noites, por isso podes vender, abrir caixa e mexer à vontade.
+- O servidor grátis adormece quando ninguém o usa: a primeira entrada pode demorar até um minuto.
+
 ![Painel](docs/screenshots/painel.png)
 
 ## Funcionalidades
@@ -32,6 +39,7 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - **Backend:** Node.js 24, Express 5, JWT, bcrypt, Nodemailer, PDFKit
 - **Base de dados:** MySQL 8
 - **Servidor:** Nginx e systemd (modelos na pasta `servidor/`)
+- **Demonstração online:** Vercel (frontend), Render (backend) e TiDB Cloud (base de dados compatível com MySQL)
 
 ## Como correr localmente
 Precisas de Node.js 24 e MySQL 8.
@@ -98,10 +106,8 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.
 
 ## Próximos passos
-- [ ] Site de demonstração online
-- [ ] Alojamento da loja com HTTPS
+- [ ] Pôr a loja real a funcionar num servidor próprio, com domínio e HTTPS
 - [ ] Login com conta Google
-- [ ] WhatsApp Business
 
 ## Autor
 **Garciano Tinany** - Full-Stack Developer

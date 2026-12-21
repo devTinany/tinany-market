@@ -4,6 +4,13 @@
 
 Web management system for supermarkets: sales, stock, cash register, customers and reports, with barcode scanner support and secure authentication.
 
+## Try it online
+
+**[tinany-market.vercel.app](https://tinany-market.vercel.app)**: click **Entrar como visitante** (sign in as a visitor).
+
+- The data is made up and goes back to the start every night, so feel free to make sales, open the cash register and change anything.
+- The free server sleeps when nobody uses it: the first sign-in can take up to a minute.
+
 ![Dashboard](docs/screenshots/painel.png)
 
 ## Features
@@ -32,6 +39,7 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - **Backend:** Node.js 24, Express 5, JWT, bcrypt, Nodemailer, PDFKit
 - **Database:** MySQL 8
 - **Server:** Nginx and systemd (templates in the `servidor/` folder)
+- **Online demo:** Vercel (frontend), Render (backend) and TiDB Cloud (MySQL-compatible database)
 
 ## Running locally
 You need Node.js 24 and MySQL 8.
@@ -98,10 +106,8 @@ servidor/   Templates to host the system on a Linux server
 - **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.
 
 ## Next steps
-- [ ] Online demo site
-- [ ] Hosting the store with HTTPS
+- [ ] Run the real store on its own server, with a domain and HTTPS
 - [ ] Login with Google account
-- [ ] WhatsApp Business
 
 ## Author
 **Garciano Tinany** - Full-Stack Developer

@@ -107,17 +107,14 @@ export default function LoginPage() {
         </p>
 
         {demoEmail && demoSenha && (
-          <div className="mt-4 p-4 flex flex-col gap-3 border border-dour rounded-lg text-center text-sm">
-            <p>{t('Site de demonstração: os dados são inventados e voltam ao início todas as noites.')}</p>
-            <button
-              className="h-10 w-full font-semibold border border-dour rounded-lg hover:bg-dour disabled:opacity-50 disabled:cursor-not-allowed"
-              type="button"
-              disabled={carregandoLogin}
-              onClick={() => entrar(demoEmail, demoSenha)}
-            >
-              {t('Entrar como visitante')}
-            </button>
-          </div>
+          <button
+            className="mt-4 h-10 w-full font-semibold border border-dour rounded-lg hover:bg-dour disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            disabled={carregandoLogin}
+            onClick={() => entrar(demoEmail, demoSenha)}
+          >
+            {t('Entrar como visitante')}
+          </button>
         )}
       </section>
     </main>

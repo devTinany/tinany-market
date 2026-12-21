@@ -14,7 +14,7 @@ import { t } from '@/lib/idioma'
 export const menuItems = [
   { name: 'Dashboard', href: '/dashboard', icon: FiHome },
   { name: 'Produtos', href: '/dashboard/produtos', icon: FiPackage },
-  { name: 'Vendas (PDV)', href: '/dashboard/vendas', icon: FiShoppingCart },
+  { name: 'Vendas', href: '/dashboard/vendas', icon: FiShoppingCart },
   { name: 'Clientes', href: '/dashboard/clientes', icon: FiUsers },
   { name: 'Relatórios', href: '/dashboard/relatorios', icon: FiBarChart2 },
   { name: 'Configurações', href: '/dashboard/settings', icon: FiSettings },
