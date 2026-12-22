@@ -26,5 +26,6 @@ const testarConexao = async () => {
     }
 }
 
-testarConexao()
+// nos testes nao e preciso esta mensagem
+if (process.env.NODE_ENV !== "test") testarConexao()
 module.exports = conexao
