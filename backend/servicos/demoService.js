@@ -7,6 +7,7 @@ const conexao = require("../database/conexao")
 const { esquecerAcessos } = require("./memoria")
 const { entrarNaLoja } = require("./chatService")
 const { garantirTabela } = require("./auditoriaService")
+const { avisar } = require("./eventosService")
 
 // modo de demonstracao: dados inventados que voltam ao inicio todas as noites
 const ficheiro = path.join(__dirname, "..", "database", "demonstracao.sql.gz")
@@ -82,6 +83,8 @@ async function reporDemonstracao() {
 
         await con.query("replace into demo_estado values (1, now())")
         await con.commit()
+        // os ecras abertos voltam a pedir tudo
+        avisar("tudo")
     } catch (erro) {
         await con.rollback()
         throw erro

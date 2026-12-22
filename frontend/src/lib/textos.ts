@@ -703,4 +703,7 @@ export const textos: Record<string, [string, string]> = {
   'Bloqueada': ['Blocked', 'Bloqué'],
   'Sim': ['Yes', 'Oui'],
   'Não': ['No', 'Non'],
+  'Ao vivo': ['Live', 'En direct'],
+  'atualizado às {hora}': ['updated at {hora}', 'mis à jour à {hora}'],
+  'Os números atualizam-se sozinhos quando há uma venda': ['The numbers update by themselves when there is a sale', 'Les chiffres se mettent à jour tout seuls à chaque vente'],
 }

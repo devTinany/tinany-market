@@ -9,7 +9,8 @@ import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Separadores from '@/components/ui/Separadores'
 import Tabela from '@/components/ui/Tabela'
-import { formatarKz } from '@/lib/formatos'
+import { formatarHora, formatarKz } from '@/lib/formatos'
+import { useAoVivo, useLigadoAoVivo } from '@/lib/aoVivo'
 import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { buscarDashboard } from '@/services/dashboard'
@@ -32,15 +33,22 @@ function notaStock({ baixo, esgotados }: DadosDashboard['stock']) {
 
 export default function DashboardPage() {
   const [periodo, setPeriodo] = useState<Periodo>('Hoje')
-  const [resposta, setResposta] = useState<{ periodo: Periodo; dados: DadosDashboard | null; erro: string } | null>(null)
+  const [resposta, setResposta] = useState<{ periodo: Periodo; dados: DadosDashboard | null; erro: string; em: Date } | null>(null)
+  // sobe quando chega um aviso de venda ou de stock, para voltar a pedir os numeros
+  const [versao, setVersao] = useState(0)
+  const aoVivo = useLigadoAoVivo()
+  useAoVivo(['vendas', 'stock', 'clientes'], () => setVersao((v) => v + 1))
 
   useEffect(() => {
     let ativo = true
     buscarDashboard(periodo)
-      .then((dados) => ativo && setResposta({ periodo, dados, erro: '' }))
-      .catch((e) => ativo && setResposta({ periodo, dados: null, erro: mensagemErro(e, 'Não foi possível carregar o dashboard.') }))
+      .then((dados) => ativo && setResposta({ periodo, dados, erro: '', em: new Date() }))
+      .catch((e) => {
+        // numa atualizacao que falha fica com os numeros que ja tinha
+        if (ativo) setResposta((r) => (r?.periodo === periodo && r.dados ? r : { periodo, dados: null, erro: mensagemErro(e, 'Não foi possível carregar o dashboard.'), em: new Date() }))
+      })
     return () => { ativo = false }
-  }, [periodo])
+  }, [periodo, versao])
 
   const atual = resposta?.periodo === periodo ? resposta : null
   const dados = atual?.dados
@@ -51,7 +59,18 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t('Dashboard')}</h1>
-          <p className="text-sm text-gray-600">{dados?.so_minhas ? t('As tuas vendas') : t('Visão geral da loja')}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
+            <span>{dados?.so_minhas ? t('As tuas vendas') : t('Visão geral da loja')}</span>
+            {aoVivo && atual && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700" title={t('Os números atualizam-se sozinhos quando há uma venda')}>
+                <span className="relative flex w-2 h-2">
+                  <span className="absolute inline-flex w-full h-full bg-green-500 rounded-full opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex w-2 h-2 bg-green-600 rounded-full" />
+                </span>
+                {t('Ao vivo')} · {t('atualizado às {hora}', { hora: formatarHora(atual.em) })}
+              </span>
+            )}
+          </p>
         </div>
         <Separadores itens={periodos} ativo={periodo} onMudar={setPeriodo} />
       </div>

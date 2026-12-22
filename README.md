@@ -22,7 +22,7 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - Abertura e fecho de caixa com movimentos e resumo
 - Clientes com ficha e histórico de compras, fornecedores e categorias
 - Encomendas e promoções
-- Dashboard e relatórios com gráficos
+- Dashboard e relatórios com gráficos, com o painel a atualizar-se sozinho a cada venda
 - Recibos em PDF e impressora térmica de 80 ou 58 mm, com IVA por produto
 - Português, inglês e francês, com o recibo no idioma de quem vende
 - Mensagens aos clientes pelo WhatsApp e chat interno da equipa
@@ -139,6 +139,7 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **Leitor de código de barras como teclado**, sem drivers e compatível com qualquer leitor barato.
 - **Vendas dentro de transações:** se um passo falhar, o stock, a venda e o caixa voltam ao que estavam.
 - **Vendas e pagamentos que não se repetem (idempotência):** cada pedido leva uma chave única no cabeçalho `Idempotency-Key`. Se a internet falhar e o caixa carregar outra vez, o servidor devolve a venda que já gravou, em vez de a gravar duas vezes e tirar o stock em dobro.
+- **Painel em tempo real com server-sent events:** o servidor avisa os ecrãs abertos de que houve uma venda ou mudou o stock, e cada ecrã volta a pedir os números com as suas permissões. O aviso não leva dados, por isso ninguém vê o que não pode. Se a ligação cair, volta a ligar sozinha.
 - **Registo de auditoria só de leitura:** cada mudança de preço, stock, conta, permissão ou caixa fica com quem a fez, o valor de antes e o de depois. As senhas nunca entram no registo.
 - **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
 - **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.

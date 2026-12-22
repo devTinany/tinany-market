@@ -2,6 +2,7 @@ const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const auditoria = require("../middleware/auditoria")
+const avisarDepois = require("../middleware/avisar")
 const {
     carregarProdutos,
     criarProduto,
@@ -75,7 +76,7 @@ router.get("/", verificarToken, async (req, res) => {
     }
 })
 
-router.post("/", verificarToken, verificarAdmin, auditoria("produtos", "criar"), async (req, res) => {
+router.post("/", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "criar"), async (req, res) => {
     let dados = lerProduto(req.body)
     if (!dados || dados.estoque === undefined) return res.status(400).json({ mensagem: dadosMaus(req.body) })
 
@@ -87,7 +88,7 @@ router.post("/", verificarToken, verificarAdmin, auditoria("produtos", "criar"),
     }
 })
 
-router.put("/:id", verificarToken, verificarAdmin, auditoria("produtos", "editar"), async (req, res) => {
+router.put("/:id", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "editar"), async (req, res) => {
     let id = Number(req.params.id)
     if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
 
@@ -103,7 +104,7 @@ router.put("/:id", verificarToken, verificarAdmin, auditoria("produtos", "editar
     }
 })
 
-router.delete("/:id", verificarToken, verificarAdmin, auditoria("produtos", "apagar"), async (req, res) => {
+router.delete("/:id", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "apagar"), async (req, res) => {
     let id = Number(req.params.id)
     if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
 
@@ -146,7 +147,7 @@ router.get("/estoque-baixo", verificarToken, async (req, res) => {
     }
 })
 
-router.put("/:id/estoque-minimo", verificarToken, verificarAdmin, auditoria("produtos", "editar"), async (req, res) => {
+router.put("/:id/estoque-minimo", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "editar"), async (req, res) => {
     let id = Number(req.params.id)
     let { estoqueMinimo } = req.body
     if (Number.isNaN(id) || !inteiro(estoqueMinimo)) {
@@ -161,7 +162,7 @@ router.put("/:id/estoque-minimo", verificarToken, verificarAdmin, auditoria("pro
     }
 })
 
-router.post("/:id/entrada", verificarToken, verificarAdmin, auditoria("produtos", "entrada de stock"), async (req, res) => {
+router.post("/:id/entrada", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "entrada de stock"), async (req, res) => {
     let id = Number(req.params.id)
     let { quantidade, motivo } = req.body
     if (Number.isNaN(id) || !inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "dados inválidos" })
@@ -175,7 +176,7 @@ router.post("/:id/entrada", verificarToken, verificarAdmin, auditoria("produtos"
     }
 })
 
-router.post("/:id/saida", verificarToken, verificarAdmin, auditoria("produtos", "saída de stock"), async (req, res) => {
+router.post("/:id/saida", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "saída de stock"), async (req, res) => {
     let id = Number(req.params.id)
     let { quantidade, motivo } = req.body
     if (Number.isNaN(id) || !inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "dados inválidos" })
@@ -189,7 +190,7 @@ router.post("/:id/saida", verificarToken, verificarAdmin, auditoria("produtos", 
     }
 })
 
-router.post("/:id/ajuste", verificarToken, verificarAdmin, auditoria("produtos", "acerto de stock"), async (req, res) => {
+router.post("/:id/ajuste", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "acerto de stock"), async (req, res) => {
     let id = Number(req.params.id)
     let { quantidadeFinal, motivo } = req.body
     if (Number.isNaN(id) || !inteiro(quantidadeFinal)) return res.status(400).json({ mensagem: "dados inválidos" })

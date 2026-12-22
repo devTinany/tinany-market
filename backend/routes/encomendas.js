@@ -3,6 +3,7 @@ const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
 const idempotencia = require("../middleware/idempotencia")
 const auditoria = require("../middleware/auditoria")
+const avisarDepois = require("../middleware/avisar")
 const { responderErro } = require("../servicos/erros")
 const {
     criarEncomenda,
@@ -32,7 +33,7 @@ function lerPrevisao(valor) {
     return Number.isNaN(data.getTime()) || data < new Date() ? null : data
 }
 
-router.post("/", permissao("vendas", "criar"), idempotencia(), async (req, res) => {
+router.post("/", avisarDepois("vendas", "stock"), permissao("vendas", "criar"), idempotencia(), async (req, res) => {
     let { cliente_id, total } = req.body || {}
     let observacoes = texto(req.body?.observacoes)
     let previsao = texto(req.body?.data_previsao)
@@ -79,7 +80,7 @@ router.get("/:id", permissao("vendas", "ver"), async (req, res) => {
     }
 })
 
-router.put("/:id/estado", permissao("vendas", "criar"), auditoria("encomendas", "editar", { motivo: (req) => req.body?.observacoes }), async (req, res) => {
+router.put("/:id/estado", avisarDepois("vendas", "stock"), permissao("vendas", "criar"), auditoria("encomendas", "editar", { motivo: (req) => req.body?.observacoes }), async (req, res) => {
     let { estado } = req.body || {}
     let observacoes = texto(req.body?.observacoes)
     if (!estados.includes(estado)) return res.status(400).json({ mensagem: "estado inválido" })
@@ -93,7 +94,7 @@ router.put("/:id/estado", permissao("vendas", "criar"), auditoria("encomendas", 
     }
 })
 
-router.post("/:id/entregar", permissao("vendas", "criar"), auditoria("encomendas", "entregar"), async (req, res) => {
+router.post("/:id/entregar", avisarDepois("vendas", "stock"), permissao("vendas", "criar"), auditoria("encomendas", "entregar"), async (req, res) => {
     try {
         let venda = await entregarEncomenda(req.encomendaId, req.usuario.id)
         res.status(200).json({ mensagem: "encomenda entregue", venda })

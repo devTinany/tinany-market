@@ -44,6 +44,7 @@ app.use("/mensagens", require("./routes/mensagens"))
 app.use("/chat", require("./routes/chat"))
 app.use("/copias", require("./routes/copias"))
 app.use("/auditoria", require("./routes/auditoria"))
+app.use("/eventos", require("./routes/eventos"))
 app.use("/api/dashboard", require("./routes/dashboard"))
 app.use("/uploads", express.static(pasta))
 

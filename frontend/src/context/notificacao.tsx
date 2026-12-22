@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
+import { useAoVivo } from '@/lib/aoVivo'
 import { buscarResumo } from '@/services/notificacoes'
 import type { ResumoNotificacoes } from '@/types'
 
@@ -39,6 +40,9 @@ export function NotificacoesProvider({ children }: { children: ReactNode }) {
       // fica com os numeros que ja tinha
     }
   }, [tocar])
+
+  // o stock baixo aparece no sino logo a seguir a uma venda
+  useAoVivo(['stock'], atualizar, !!usuario)
 
   // ao mudar de pagina, ao voltar ao separador e a cada 30 segundos
   useEffect(() => {

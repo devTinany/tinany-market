@@ -22,7 +22,7 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - Opening and closing the cash register, with movements and summary
 - Customers with profile and purchase history, suppliers and categories
 - Orders and promotions
-- Dashboard and reports with charts
+- Dashboard and reports with charts, with the dashboard updating by itself on every sale
 - PDF receipts and 80 or 58 mm thermal printers, with VAT per product
 - Portuguese, English and French, with the receipt in the seller's language
 - Messages to customers through WhatsApp and internal team chat
@@ -139,6 +139,7 @@ servidor/   Templates to host the system on a Linux server
 - **Barcode scanner works as a keyboard**, with no drivers and compatible with any cheap scanner.
 - **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
 - **Sales and payments that are never repeated (idempotency):** each request carries a unique key in the `Idempotency-Key` header. If the connection drops and the cashier clicks again, the server returns the sale it already saved, instead of saving it twice and taking the stock twice.
+- **Real-time dashboard with server-sent events:** the server tells open screens that a sale happened or the stock changed, and each screen fetches the numbers again with its own permissions. The notice carries no data, so nobody sees what they are not allowed to. If the connection drops, it reconnects by itself.
 - **Read-only audit log:** every change to a price, stock, account, permission or cash register keeps who made it and the value before and after. Passwords never go into the log.
 - **Cost saved with each sale**, so report profits do not change when the cost price changes.
 - **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.

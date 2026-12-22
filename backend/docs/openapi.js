@@ -323,6 +323,20 @@ const paths = {
         post: rota("WhatsApp", "Mensagens que chegam do WhatsApp", { publica: true, descricao: "Só aceita pedidos com a assinatura certa da Meta (cabeçalho `X-Hub-Signature-256`). Dá 404 se o WhatsApp não estiver ligado.", erros: [400, 401, 404] })
     },
 
+    // tempo real
+    "/eventos": { get: rota("Tempo real", "Avisos quando algo muda (server-sent events)", {
+        descricao: [
+            "Fica aberto e manda um aviso sempre que há uma venda, um pagamento, uma mudança de stock, de caixa ou de clientes. O painel usa-o para se atualizar sozinho.",
+            "",
+            "O aviso só diz o que mudou, por exemplo `event: mudanca` com `data: {\"tipo\":\"vendas\"}`. Quem o recebe volta a pedir os números com as suas próprias permissões, por isso ninguém fica a saber o que não pode ver.",
+            "",
+            "Tipos: `vendas`, `stock`, `caixa`, `clientes` e `tudo`. A ligação fecha sozinha quando a sessão termina. No máximo 5 ligações por conta.",
+            "",
+            "No Swagger esta rota não acaba de carregar, porque nunca fecha: experimenta-a com `curl -N -H \"Authorization: Bearer TOKEN\" .../eventos`."
+        ].join("\n"),
+        devolve: "Fluxo de avisos (text/event-stream)", erros: [429]
+    }) },
+
     // auditoria
     "/auditoria": { get: rota("Auditoria", "Quem mudou o quê e quando", {
         quem: admin,
