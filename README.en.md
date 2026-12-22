@@ -138,6 +138,8 @@ servidor/   Templates to host the system on a Linux server
 - **CORS restricted to the site's domain**, so other websites cannot use the API.
 - **Barcode scanner works as a keyboard**, with no drivers and compatible with any cheap scanner.
 - **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
+- **Sales and payments that are never repeated (idempotency):** each request carries a unique key in the `Idempotency-Key` header. If the connection drops and the cashier clicks again, the server returns the sale it already saved, instead of saving it twice and taking the stock twice.
+- **Read-only audit log:** every change to a price, stock, account, permission or cash register keeps who made it and the value before and after. Passwords never go into the log.
 - **Cost saved with each sale**, so report profits do not change when the cost price changes.
 - **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.
 

@@ -22,19 +22,26 @@ const respostas = {
     403: erro("Sem permissão para esta ação", "não tens permissão para realizar esta ação"),
     404: erro("Não encontrado", "venda não encontrada"),
     409: erro("Conflito com o estado atual", "os preços mudaram, confirma o novo total"),
+    422: erro("A chave do pedido já foi usada com outros dados", "esta chave já foi usada noutro pedido"),
     429: erro("Demasiadas tentativas, espera um pouco", "demasiadas tentativas, tenta daqui a 15 minutos")
+}
+
+// cabecalho dos pedidos que nao se podem repetir
+const chave = {
+    name: "Idempotency-Key", in: "header", required: false, schema: { type: "string", pattern: "^[A-Za-z0-9_-]{8,64}$", example: "c3f1a9e2-7b4d-4e0a-9f6b-2d8e5a1c7b30" },
+    description: "Opcional. Uma chave única por operação. Se o pedido se repetir com a mesma chave (por exemplo, a internet falhou e o caixa carregou outra vez), devolve a primeira resposta com o cabeçalho `Idempotent-Replayed: true` e não grava nada de novo. A chave é de cada conta e vale 24 horas."
 }
 
 // monta uma rota: o que faz, quem pode, o que recebe e o que devolve
 function rota(tag, resumo, o = {}) {
-    let erros = [...(o.publica ? [] : [401]), ...(o.quem ? [403] : []), ...(o.erros || [])]
+    let erros = [...(o.publica ? [] : [401]), ...(o.quem ? [403] : []), ...(o.idempotente ? [409, 422] : []), ...(o.erros || [])]
     let quem = o.quem ? `\n\n**Quem pode:** ${o.quem}` : ""
     return {
         tags: [tag],
         summary: resumo,
         ...((o.descricao || quem) && { description: (o.descricao || "") + quem }),
         ...(o.publica && { security: [] }),
-        ...((o.parametros || o.id) && { parameters: [...(o.id ? [id] : []), ...(o.parametros || [])] }),
+        ...((o.parametros || o.id || o.idempotente) && { parameters: [...(o.id ? [id] : []), ...(o.parametros || []), ...(o.idempotente ? [chave] : [])] }),
         ...(o.corpo && { requestBody: { required: true, content: o.binario ? o.corpo : json(o.corpo) } }),
         responses: {
             [o.codigo || 200]: { description: o.devolve || (o.codigo === 201 ? "Criado" : "Feito"), ...(o.resposta && { content: json(o.resposta) }) },
@@ -223,7 +230,7 @@ const paths = {
     "/carrinho/desconto": { post: rota("Carrinho", "Dar um desconto à venda", { quem: admin, corpo: obj({ desconto: { type: "number", minimum: 0 } }, ["desconto"]), erros: [400] }) },
 
     // vendas
-    "/vendas/finalizar": { post: rota("Vendas", "Fechar a venda com o que está no carrinho", {
+    "/vendas/finalizar": { post: rota("Vendas", "Fechar a venda com o que está no carrinho", { idempotente: true,
         quem: pode("vendas", "criar"), codigo: 201,
         descricao: "Tudo numa transação: grava a venda e os itens e tira do stock. Se faltar stock a meio, nada fica gravado. O `total` é o que a pessoa viu no ecrã; se os preços mudaram entretanto devolve 409.",
         corpo: obj({ cliente_id: { type: "integer", nullable: true, example: null }, total: { type: "number", example: 6100 } }),
@@ -235,7 +242,7 @@ const paths = {
         erros: [400]
     }) },
     "/vendas/{id}": { get: rota("Vendas", "Ver uma venda com os itens", { id: true, quem: pode("vendas", "ver"), resposta: ref("Venda"), erros: [400, 404] }) },
-    "/vendas/{id}/pagar": { post: rota("Vendas", "Pagar uma venda (pode juntar vários métodos)", {
+    "/vendas/{id}/pagar": { post: rota("Vendas", "Pagar uma venda (pode juntar vários métodos)", { idempotente: true,
         id: true, quem: pode("vendas", "criar"), descricao: "Em dinheiro calcula o troco.",
         corpo: obj({ pagamentos: { ...lista(ref("Pagamento")), minItems: 1, maxItems: 10 } }, ["pagamentos"]), erros: [400, 404, 409]
     }) },
@@ -247,7 +254,7 @@ const paths = {
     // encomendas
     "/encomendas": {
         get: rota("Encomendas", "Listar encomendas", { quem: pode("vendas", "ver"), parametros: [query("estado", texto()), query("pesquisa", texto()), query("cliente_id", inteiro), ...paginas] }),
-        post: rota("Encomendas", "Criar uma encomenda com o que está no carrinho", { quem: pode("vendas", "criar"), codigo: 201, corpo: obj({ cliente_id: inteiro, total: numero, observacoes: texto(), data_previsao: { type: "string", format: "date" } }, ["cliente_id"]), erros: [400, 409] })
+        post: rota("Encomendas", "Criar uma encomenda com o que está no carrinho", { idempotente: true, quem: pode("vendas", "criar"), codigo: 201, corpo: obj({ cliente_id: inteiro, total: numero, observacoes: texto(), data_previsao: { type: "string", format: "date" } }, ["cliente_id"]), erros: [400, 409] })
     },
     "/encomendas/{id}": { get: rota("Encomendas", "Ver uma encomenda", { id: true, quem: pode("vendas", "ver"), erros: [400, 404] }) },
     "/encomendas/{id}/estado": { put: rota("Encomendas", "Mudar o estado de uma encomenda", { id: true, quem: pode("vendas", "criar"), corpo: obj({ estado: texto(), observacoes: texto() }, ["estado"]), erros: [400, 404, 409] }) },
@@ -259,7 +266,7 @@ const paths = {
     "/caixa/meu": { get: rota("Caixa", "O meu caixa aberto", { quem: pode("caixa", "ver"), resposta: ref("Caixa") }) },
     "/caixa/{id}": { get: rota("Caixa", "Ver um caixa com os movimentos", { id: true, quem: pode("caixa", "ver"), erros: [400, 404] }) },
     "/caixa/{id}/fechar": { post: rota("Caixa", "Fechar o caixa com o dinheiro contado", { id: true, quem: pode("caixa", "fechar"), corpo: obj({ valor_final: { type: "number", minimum: 0 }, observacoes: texto() }, ["valor_final"]), erros: [400, 404, 409] }) },
-    "/caixa/{id}/movimento": { post: rota("Caixa", "Entrada ou saída de dinheiro no caixa", { id: true, quem: pode("caixa", "abrir"), corpo: obj({ tipo: { type: "string", enum: ["entrada", "saida"] }, valor: { type: "number", exclusiveMinimum: 0 }, descricao: texto() }, ["tipo", "valor"]), erros: [400, 404, 409] }) },
+    "/caixa/{id}/movimento": { post: rota("Caixa", "Entrada ou saída de dinheiro no caixa", { idempotente: true, id: true, quem: pode("caixa", "abrir"), corpo: obj({ tipo: { type: "string", enum: ["entrada", "saida"] }, valor: { type: "number", exclusiveMinimum: 0 }, descricao: texto() }, ["tipo", "valor"]), erros: [400, 404, 409] }) },
 
     // promocoes
     "/promocoes": {

@@ -1,4 +1,5 @@
 import api from './api'
+import { pedidoUnico } from './pedidoUnico'
 import type { DadosEncomenda, DetalheEncomenda, EstadoEncomenda, PaginaEncomendas } from '@/types'
 
 export async function listarEncomendas(filtros: { estado: string; pesquisa: string; pagina: number }) {
@@ -12,8 +13,8 @@ export async function buscarEncomenda(id: number) {
 }
 
 // devolve o id da encomenda
-export async function criarEncomenda(dados: DadosEncomenda) {
-  const { data } = await api.post<{ encomenda: { id: number } }>('/encomendas', dados)
+export async function criarEncomenda(dados: DadosEncomenda, itens: unknown = null) {
+  const { data } = await pedidoUnico('encomenda', { dados, itens }, (headers) => api.post<{ encomenda: { id: number } }>('/encomendas', dados, { headers }))
   return data.encomenda.id
 }
 

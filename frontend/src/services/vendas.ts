@@ -1,4 +1,5 @@
 import api from './api'
+import { pedidoUnico } from './pedidoUnico'
 import type { Carrinho, DetalheVenda, FiltrosVenda, Metodo, PaginaVendas } from '@/types'
 
 type RespostaCarrinho = { carrinho: Carrinho }
@@ -30,8 +31,10 @@ export async function limparCarrinho() {
 }
 
 // devolve o id da venda
-export async function finalizarVenda(cliente_id: number | null, total: number) {
-  const { data } = await api.post<{ venda: { venda_id: number } }>('/vendas/finalizar', { cliente_id, total })
+// os itens so servem para saber se e a mesma venda que falhou
+export async function finalizarVenda(cliente_id: number | null, total: number, itens: unknown = null) {
+  const corpo = { cliente_id, total }
+  const { data } = await pedidoUnico('finalizar', { corpo, itens }, (headers) => api.post<{ venda: { venda_id: number } }>('/vendas/finalizar', corpo, { headers }))
   return data.venda.venda_id
 }
 
@@ -47,7 +50,7 @@ export async function buscarVenda(id: number) {
 
 // devolve o troco
 export async function cobrarVenda(id: number, pagamentos: { metodo: Metodo; valor_pago: number }[]) {
-  const { data } = await api.post<{ resumo: { troco_total: number } }>(`/vendas/${id}/pagar`, { pagamentos })
+  const { data } = await pedidoUnico(`pagar:${id}`, pagamentos, (headers) => api.post<{ resumo: { troco_total: number } }>(`/vendas/${id}/pagar`, { pagamentos }, { headers }))
   return data.resumo.troco_total
 }
 

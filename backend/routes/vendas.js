@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const idempotencia = require("../middleware/idempotencia")
 const auditoria = require("../middleware/auditoria")
 const { processarPagamento, obterPagamentosVenda } = require("../servicos/pagamentoService")
 const { gerarReciboTexto, gerarReciboPDF } = require("../servicos/reciboService")
@@ -33,7 +34,7 @@ async function carregarVenda(req, res, next) {
 }
 
 // o total e opcional, serve para confirmar que e o mesmo que a pessoa viu
-router.post("/finalizar", permissao("vendas", "criar"), async (req, res) => {
+router.post("/finalizar", permissao("vendas", "criar"), idempotencia(), async (req, res) => {
     let { cliente_id = null, total } = req.body || {}
     if (cliente_id !== null && (!Number.isInteger(cliente_id) || cliente_id <= 0)) {
         return res.status(400).json({ mensagem: "cliente inválido" })
@@ -75,7 +76,7 @@ router.get("/:id", permissao("vendas", "ver"), carregarVenda, (req, res) => {
     res.status(200).json(req.venda)
 })
 
-router.post("/:id/pagar", permissao("vendas", "criar"), async (req, res) => {
+router.post("/:id/pagar", permissao("vendas", "criar"), idempotencia(), async (req, res) => {
     let { pagamentos } = req.body || {}
     if (!Array.isArray(pagamentos) || pagamentos.length === 0 || pagamentos.length > 10) {
         return res.status(400).json({ mensagem: "dados de pagamento inválidos" })

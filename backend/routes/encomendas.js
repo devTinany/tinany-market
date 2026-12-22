@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const idempotencia = require("../middleware/idempotencia")
 const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const {
@@ -31,7 +32,7 @@ function lerPrevisao(valor) {
     return Number.isNaN(data.getTime()) || data < new Date() ? null : data
 }
 
-router.post("/", permissao("vendas", "criar"), async (req, res) => {
+router.post("/", permissao("vendas", "criar"), idempotencia(), async (req, res) => {
     let { cliente_id, total } = req.body || {}
     let observacoes = texto(req.body?.observacoes)
     let previsao = texto(req.body?.data_previsao)

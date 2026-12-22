@@ -110,7 +110,7 @@ export function VendasProvider({ children }: { children: ReactNode }) {
   // devolve o id da venda, ou null se falhar
   async function finalizar() {
     try {
-      return await fechar((total) => vendas.finalizarVenda(cliente?.id ?? null, total))
+      return await fechar((total) => vendas.finalizarVenda(cliente?.id ?? null, total, atual.current.itens))
     } catch (e) {
       setErro(mensagemErro(e, 'Não foi possível finalizar a venda.'))
       return null
@@ -131,7 +131,7 @@ export function VendasProvider({ children }: { children: ReactNode }) {
         retirar,
         limpar: () => { setCliente(null); executar(vendas.limparCarrinho) },
         finalizar,
-        encomendar: (dados) => fechar((total) => criarEncomenda({ ...dados, total })),
+        encomendar: (dados) => fechar((total) => criarEncomenda({ ...dados, total }, atual.current.itens)),
         atualizarCaixa,
       }}
     >

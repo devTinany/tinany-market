@@ -138,6 +138,8 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **CORS restrito ao domínio do site**, para que outros sites não usem a API.
 - **Leitor de código de barras como teclado**, sem drivers e compatível com qualquer leitor barato.
 - **Vendas dentro de transações:** se um passo falhar, o stock, a venda e o caixa voltam ao que estavam.
+- **Vendas e pagamentos que não se repetem (idempotência):** cada pedido leva uma chave única no cabeçalho `Idempotency-Key`. Se a internet falhar e o caixa carregar outra vez, o servidor devolve a venda que já gravou, em vez de a gravar duas vezes e tirar o stock em dobro.
+- **Registo de auditoria só de leitura:** cada mudança de preço, stock, conta, permissão ou caixa fica com quem a fez, o valor de antes e o de depois. As senhas nunca entram no registo.
 - **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
 - **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.
 

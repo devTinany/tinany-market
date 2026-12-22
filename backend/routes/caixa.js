@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const idempotencia = require("../middleware/idempotencia")
 const auditoria = require("../middleware/auditoria")
 const { verificarPermissao } = require("../servicos/permissaoService")
 const { responderErro } = require("../servicos/erros")
@@ -86,7 +87,7 @@ router.post("/:id/fechar", permissao("caixa", "fechar"), carregarCaixa, auditori
     }
 })
 
-router.post("/:id/movimento", permissao("caixa", "abrir"), carregarCaixa, auditoria("movimentos_caixa", "criar", { motivo: (req) => req.body?.descricao }), async (req, res) => {
+router.post("/:id/movimento", permissao("caixa", "abrir"), carregarCaixa, idempotencia(), auditoria("movimentos_caixa", "criar", { motivo: (req) => req.body?.descricao }), async (req, res) => {
     let { tipo, valor, descricao } = req.body || {}
     if ((tipo !== "entrada" && tipo !== "saida") || !dinheiro(valor) || valor < 0.01 || !texto(descricao)) {
         return res.status(400).json({ mensagem: "dados inválidos" })

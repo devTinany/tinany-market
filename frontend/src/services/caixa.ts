@@ -1,4 +1,5 @@
 import api from './api'
+import { pedidoUnico } from './pedidoUnico'
 import type { Caixa, DetalheCaixa } from '@/types'
 
 // null quando nao ha caixa aberto
@@ -26,5 +27,6 @@ export async function fecharCaixa(id: number, valor_final: number, observacoes: 
 }
 
 export async function moverCaixa(id: number, tipo: 'entrada' | 'saida', valor: number, descricao: string) {
-  await api.post(`/caixa/${id}/movimento`, { tipo, valor, descricao })
+  const corpo = { tipo, valor, descricao }
+  await pedidoUnico(`movimento:${id}`, corpo, (headers) => api.post(`/caixa/${id}/movimento`, corpo, { headers }))
 }

@@ -1,7 +1,6 @@
-const fs = require("fs")
-const path = require("path")
 const { escapeId } = require("mysql2")
 const conexao = require("../database/conexao")
+const { garantirMigracao } = require("./migracaoService")
 
 // so estas tabelas entram na auditoria
 const tabelas = [
@@ -13,13 +12,7 @@ const escondidos = ["senha"]
 // colunas que mudam sozinhas e so fazem barulho
 const ignorados = ["por_repor"]
 
-// bases antigas podem ainda nao ter a tabela: cria-a da migracao, uma vez
-let pronta
-function garantirTabela() {
-    pronta ||= conexao.query(fs.readFileSync(path.join(__dirname, "../database/migracoes/011_auditoria.sql"), "utf8").replace(/^set names .*;$/m, ""))
-        .catch((erro) => { pronta = null; throw erro })
-    return pronta
-}
+const garantirTabela = () => garantirMigracao("011_auditoria.sql")
 
 // "onde" e o id ou um objeto com as colunas que identificam a linha
 async function lerRegisto(tabela, onde, con = conexao) {
