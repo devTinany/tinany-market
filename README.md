@@ -19,6 +19,7 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - Vendas com carrinho, descontos e pagamento dividido (dinheiro, cartão, transferência, Multicaixa Express)
 - Leitura de código de barras com leitores USB ou Bluetooth
 - Controlo de stock com entradas, saídas, ajustes e avisos de stock baixo
+- Previsão de stock: quantos dias cada produto ainda dura e quanto comprar
 - Abertura e fecho de caixa com movimentos e resumo
 - Clientes com ficha e histórico de compras, fornecedores e categorias
 - Encomendas e promoções
@@ -140,6 +141,7 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **Vendas dentro de transações:** se um passo falhar, o stock, a venda e o caixa voltam ao que estavam.
 - **Vendas e pagamentos que não se repetem (idempotência):** cada pedido leva uma chave única no cabeçalho `Idempotency-Key`. Se a internet falhar e o caixa carregar outra vez, o servidor devolve a venda que já gravou, em vez de a gravar duas vezes e tirar o stock em dobro.
 - **Painel em tempo real com server-sent events:** o servidor avisa os ecrãs abertos de que houve uma venda ou mudou o stock, e cada ecrã volta a pedir os números com as suas permissões. O aviso não leva dados, por isso ninguém vê o que não pode. Se a ligação cair, volta a ligar sozinha.
+- **Previsão de stock sem caixa preta:** a média de vendas por dia dos últimos 28 dias, com mais peso na última semana. Daí sai em quantos dias o produto acaba e quanto comprar para os dias escolhidos sem descer do stock mínimo. As vendas canceladas não contam e cada previsão diz se é de confiança alta, média ou baixa.
 - **Registo de auditoria só de leitura:** cada mudança de preço, stock, conta, permissão ou caixa fica com quem a fez, o valor de antes e o de depois. As senhas nunca entram no registo.
 - **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
 - **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.

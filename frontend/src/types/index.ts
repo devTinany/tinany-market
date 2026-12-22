@@ -535,3 +535,26 @@ export interface PaginaAuditoria {
   limite: number
   totalPaginas: number
 }
+
+export interface PrevisaoProduto {
+  id: number
+  nome: string
+  categoria: string | null
+  estoque: number
+  estoque_minimo: number
+  media_diaria: number
+  dias_restantes: number | null
+  acaba_em: string | null
+  sugestao: number
+  custo_sugestao?: number
+  tendencia: 'a subir' | 'estável' | 'a descer' | 'sem vendas'
+  confianca: 'alta' | 'média' | 'baixa'
+  comprar: boolean
+}
+
+export interface PrevisaoStock {
+  janela_dias: number
+  cobertura_dias: number
+  gerado_em: string
+  produtos: PrevisaoProduto[]
+}

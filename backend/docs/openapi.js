@@ -98,6 +98,13 @@ const schemas = {
         antes: { type: "object", nullable: true, example: { preco: "1500.00" } }, depois: { type: "object", nullable: true, example: { preco: "1350.00" } },
         motivo: { type: "string", nullable: true }, ip: { type: "string", nullable: true }, criado_em: { type: "string", format: "date-time" }
     }),
+    Previsao: obj({
+        id: inteiro, nome: { type: "string", example: "Leite 1L" }, categoria: { type: "string", nullable: true }, estoque: { type: "integer", example: 12 }, estoque_minimo: inteiro,
+        media_diaria: { type: "number", example: 3.2, description: "unidades vendidas por dia" },
+        dias_restantes: { type: "number", nullable: true, example: 3.8 }, acaba_em: { type: "string", format: "date", nullable: true },
+        sugestao: { type: "integer", example: 39, description: "unidades a comprar" }, custo_sugestao: { type: "number", description: "só para o administrador" },
+        tendencia: { type: "string", enum: ["a subir", "estável", "a descer", "sem vendas"] }, confianca: { type: "string", enum: ["alta", "média", "baixa"] }, comprar: sim
+    }),
     Paginado: obj({ total: inteiro, pagina: inteiro, limite: inteiro, totalPaginas: inteiro })
 }
 
@@ -168,6 +175,15 @@ const paths = {
         delete: rota("Produtos", "Apagar um produto", { id: true, quem: admin, descricao: "Não deixa apagar um produto que já foi vendido.", erros: [404, 409] })
     },
     "/produtos/pesquisar": { get: rota("Produtos", "Pesquisar com filtros e páginas", { parametros: [query("nome", texto()), query("categoria_id", inteiro), ...paginas], resposta: { allOf: [ref("Paginado"), obj({ produtos: lista(ref("Produto")) })] } }) },
+    "/produtos/previsao": { get: rota("Stock", "Previsão: quando acaba cada produto e quanto comprar", {
+        descricao: [
+            "Olha para as vendas dos últimos 28 dias (sem as canceladas), com mais peso na última semana (60%), e calcula a média de unidades por dia.",
+            "Daí tira os dias que faltam até o stock acabar, a data, e quanto comprar para aguentar os dias de `cobertura` e ainda ficar com o stock mínimo.",
+            "A `confianca` é baixa com menos de 4 dias de vendas e alta com 10 ou mais. O custo da compra sugerida só aparece ao administrador."
+        ].join("\n\n"),
+        parametros: [query("cobertura", { type: "integer", minimum: 1, maximum: 90, default: 14 }, "para quantos dias se quer ter stock"), query("so", { type: "string", enum: ["comprar"] }, "só os que acabam antes de passarem os dias de cobertura")],
+        resposta: obj({ janela_dias: inteiro, cobertura_dias: inteiro, gerado_em: { type: "string", format: "date-time" }, produtos: lista(ref("Previsao")) }), erros: [400]
+    }) },
     "/produtos/sem-estoque": { get: rota("Produtos", "Produtos esgotados", { resposta: lista(ref("Produto")) }) },
     "/produtos/estoque-baixo": { get: rota("Produtos", "Produtos abaixo do stock mínimo", { resposta: lista(ref("Produto")) }) },
     "/produtos/{id}/estoque-minimo": { put: rota("Produtos", "Mudar o stock mínimo", { id: true, quem: admin, corpo: obj({ estoqueMinimo: { type: "integer", minimum: 0 } }, ["estoqueMinimo"]), erros: [400, 404] }) },

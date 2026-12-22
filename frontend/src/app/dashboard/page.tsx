@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { DollarSign, Package, ShoppingCart, TrendingUp, Users } from 'lucide-react'
+import AcabaEmBreve from '@/components/dashboard/AcabaEmBreve'
 import Indicador from '@/components/relatorios/Indicador'
 import ResumoVendas, { notaLucro } from '@/components/relatorios/ResumoVendas'
 import Alerta from '@/components/ui/Alerta'
@@ -121,6 +122,7 @@ export default function DashboardPage() {
                 ]}
               />
             </Cartao>
+            <AcabaEmBreve versao={versao} />
           </div>
         </>
       )}

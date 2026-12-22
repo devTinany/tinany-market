@@ -19,6 +19,7 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - Sales with cart, discounts and split payment (cash, card, bank transfer, Multicaixa Express)
 - Barcode reading with USB or Bluetooth scanners
 - Stock control with entries, exits, adjustments and low stock alerts
+- Stock forecast: how many days each product still lasts and how much to buy
 - Opening and closing the cash register, with movements and summary
 - Customers with profile and purchase history, suppliers and categories
 - Orders and promotions
@@ -140,6 +141,7 @@ servidor/   Templates to host the system on a Linux server
 - **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
 - **Sales and payments that are never repeated (idempotency):** each request carries a unique key in the `Idempotency-Key` header. If the connection drops and the cashier clicks again, the server returns the sale it already saved, instead of saving it twice and taking the stock twice.
 - **Real-time dashboard with server-sent events:** the server tells open screens that a sale happened or the stock changed, and each screen fetches the numbers again with its own permissions. The notice carries no data, so nobody sees what they are not allowed to. If the connection drops, it reconnects by itself.
+- **Stock forecast with no black box:** the average daily sales of the last 28 days, with more weight on the last week. From that comes how many days the product lasts and how much to buy for the chosen days without going below the minimum stock. Cancelled sales do not count and each forecast says if its confidence is high, medium or low.
 - **Read-only audit log:** every change to a price, stock, account, permission or cash register keeps who made it and the value before and after. Passwords never go into the log.
 - **Cost saved with each sale**, so report profits do not change when the cost price changes.
 - **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.

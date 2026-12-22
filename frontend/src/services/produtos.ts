@@ -1,5 +1,5 @@
 import api from './api'
-import type { DadosProduto, FiltrosProduto, MovimentoStock, PaginaProdutos } from '@/types'
+import type { DadosProduto, FiltrosProduto, MovimentoStock, PaginaProdutos, PrevisaoStock } from '@/types'
 
 export async function pesquisarProdutos(filtros: FiltrosProduto) {
   const { data } = await api.get<PaginaProdutos>('/produtos/pesquisar', { params: filtros })
@@ -28,5 +28,11 @@ export async function moverStock(id: number, tipo: 'entrada' | 'saida' | 'ajuste
 
 export async function historicoProduto(id: number) {
   const { data } = await api.get<MovimentoStock[]>(`/produtos/${id}/historico`)
+  return data
+}
+
+// quando acaba cada produto e quanto comprar
+export async function verPrevisao(cobertura: number, soComprar: boolean) {
+  const { data } = await api.get<PrevisaoStock>('/produtos/previsao', { params: { cobertura, ...(soComprar && { so: 'comprar' }) } })
   return data
 }

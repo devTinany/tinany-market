@@ -20,6 +20,7 @@ const {
 } = require("../servicos/produtoService")
 
 const { taxas } = require("../servicos/ivaService")
+const { preverStock } = require("../servicos/previsaoService")
 const rotasImagem = require("./imagens")
 
 const router = express.Router()
@@ -144,6 +145,19 @@ router.get("/estoque-baixo", verificarToken, async (req, res) => {
         res.status(200).json(esconderCusto(req, await produtosEstoqueBaixo()))
     } catch (erro) {
         res.status(500).json({ mensagem: "erro ao listar produtos com estoque baixo" })
+    }
+})
+
+// quando acaba cada produto e quanto comprar, pelas vendas das ultimas semanas
+router.get("/previsao", verificarToken, async (req, res) => {
+    let cobertura = req.query.cobertura === undefined ? 14 : Number(req.query.cobertura)
+    if (!Number.isInteger(cobertura) || cobertura < 1 || cobertura > 90) return res.status(400).json({ mensagem: "dias de cobertura inválidos" })
+    let so = req.query.so === "comprar" ? "comprar" : ""
+    try {
+        res.status(200).json(await preverStock({ cobertura, so, verCusto: req.usuario.tipo === "admin" }))
+    } catch (erro) {
+        console.error("erro na previsão de stock:", erro)
+        res.status(500).json({ mensagem: "erro ao calcular a previsão de stock" })
     }
 })
 

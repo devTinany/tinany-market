@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import ListaCategorias from '@/components/produtos/ListaCategorias'
 import ListaFornecedores from '@/components/produtos/ListaFornecedores'
 import ListaProdutos from '@/components/produtos/ListaProdutos'
+import PrevisaoStock from '@/components/produtos/PrevisaoStock'
 import Alerta from '@/components/ui/Alerta'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Carregando from '@/components/ui/Carregando'
@@ -16,13 +17,14 @@ import { listarCategorias } from '@/services/categorias'
 import { listarFornecedores } from '@/services/fornecedores'
 import type { Categoria, Fornecedor } from '@/types'
 
-const separadores = ['Produtos', 'Categorias', 'Fornecedores'] as const
+const separadores = ['Produtos', 'Previsão', 'Categorias', 'Fornecedores'] as const
 
 function Produtos() {
-  const pesquisa = useSearchParams().get('pesquisa') ?? ''
+  const parametros = useSearchParams()
+  const pesquisa = parametros.get('pesquisa') ?? ''
   const { usuario } = useAuth()
   const podeEditar = usuario?.tipo === 'admin'
-  const [separador, setSeparador] = useState<(typeof separadores)[number]>('Produtos')
+  const [separador, setSeparador] = useState<(typeof separadores)[number]>(parametros.get('ver') === 'previsao' ? 'Previsão' : 'Produtos')
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([])
   const [erro, setErro] = useState('')
@@ -50,6 +52,7 @@ function Produtos() {
         <Separadores itens={separadores} ativo={separador} onMudar={setSeparador} />
         <Alerta>{erro}</Alerta>
         {separador === 'Produtos' && <ListaProdutos key={pesquisa} pesquisa={pesquisa} categorias={categorias} fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
+        {separador === 'Previsão' && <PrevisaoStock verCusto={podeEditar} />}
         {separador === 'Categorias' && <ListaCategorias categorias={categorias} podeEditar={podeEditar} onMudou={atualizar} />}
         {separador === 'Fornecedores' && <ListaFornecedores fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}
       </div>
