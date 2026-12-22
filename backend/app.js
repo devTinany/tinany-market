@@ -1,7 +1,9 @@
 require("dotenv").config()
 const express = require("express")
 const cors = require("cors")
+const swagger = require("swagger-ui-express")
 const { pasta } = require("./servicos/imagemService")
+const documentacao = require("./docs/openapi")
 
 const app = express()
 app.disable("x-powered-by")
@@ -43,6 +45,14 @@ app.use("/chat", require("./routes/chat"))
 app.use("/copias", require("./routes/copias"))
 app.use("/api/dashboard", require("./routes/dashboard"))
 app.use("/uploads", express.static(pasta))
+
+// documentacao da api, para ver e experimentar as rotas no navegador
+app.get("/docs/openapi.json", (req, res) => res.json(documentacao))
+app.use("/docs", swagger.serve, swagger.setup(documentacao, {
+    customSiteTitle: "Tinany Market API",
+    customCss: ".swagger-ui .topbar { display: none }",
+    swaggerOptions: { persistAuthorization: true, deepLinking: true, docExpansion: "none", tryItOutEnabled: false }
+}))
 
 app.use((erro, req, res, next) => {
     if (res.headersSent) return next(erro)

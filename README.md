@@ -78,6 +78,14 @@ npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
 
+## Documentação da API
+Todas as rotas da API estão descritas numa página onde se podem experimentar no navegador: o que cada uma recebe, o que devolve e quem a pode usar.
+
+- Online: https://tinany-market-api.onrender.com/docs
+- No teu PC: http://localhost:3000/docs (ou http://localhost:4000/docs com Docker)
+
+Para experimentar, abre `POST /login`, carrega em *Try it out* e *Execute* (a conta de visita já vem escrita), copia o `token` e cola-o em **Authorize**. Um teste garante que nenhuma rota nova fica de fora da documentação.
+
 ## Testes
 Os testes usam uma base própria (`tinany_teste`), criada do zero em cada corrida, por isso a base normal não é tocada.
 

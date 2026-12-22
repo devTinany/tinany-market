@@ -78,6 +78,14 @@ npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
 
+## API documentation
+Every API route is described on a page where you can try it in the browser: what it receives, what it returns and who can use it.
+
+- Online: https://tinany-market-api.onrender.com/docs
+- Locally: http://localhost:3000/docs (or http://localhost:4000/docs with Docker)
+
+To try it, open `POST /login`, click *Try it out* and *Execute* (the demo account is already filled in), copy the `token` and paste it in **Authorize**. A test makes sure no new route is left out of the documentation.
+
 ## Tests
 The tests use their own database (`tinany_teste`), created from scratch on every run, so the normal database is never touched.
 

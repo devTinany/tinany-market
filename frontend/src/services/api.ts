@@ -19,7 +19,8 @@ api.interceptors.response.use(
     if (erro.response?.status === 401 && erro.config?.url !== '/login') {
       localStorage.removeItem('token')
       localStorage.removeItem('usuario')
-      window.location.assign('/')
+      // recarrega a pagina toda para nao ficar nada da sessao antiga
+      window.location.assign(new URL('/', window.location.origin))
     }
     return Promise.reject(erro)
   }
