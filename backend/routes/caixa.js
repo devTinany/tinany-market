@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const auditoria = require("../middleware/auditoria")
 const { verificarPermissao } = require("../servicos/permissaoService")
 const { responderErro } = require("../servicos/erros")
 const {
@@ -38,7 +39,7 @@ async function carregarCaixa(req, res, next) {
     }
 }
 
-router.post("/abrir", permissao("caixa", "abrir"), async (req, res) => {
+router.post("/abrir", permissao("caixa", "abrir"), auditoria("caixas", "abrir", { motivo: (req) => req.body?.observacoes }), async (req, res) => {
     let { valor_inicial = 0, observacoes } = req.body || {}
     if (!dinheiro(valor_inicial) || !texto(observacoes)) return res.status(400).json({ mensagem: "valor inicial inválido" })
 
@@ -72,7 +73,7 @@ router.get("/:id", permissao("caixa", "ver"), carregarCaixa, (req, res) => {
     res.status(200).json(req.caixa)
 })
 
-router.post("/:id/fechar", permissao("caixa", "fechar"), carregarCaixa, async (req, res) => {
+router.post("/:id/fechar", permissao("caixa", "fechar"), carregarCaixa, auditoria("caixas", "fechar", { motivo: (req) => req.body?.observacoes }), async (req, res) => {
     let { valor_final, observacoes } = req.body || {}
     if (!dinheiro(valor_final) || !texto(observacoes)) return res.status(400).json({ mensagem: "valor contado inválido" })
 
@@ -85,7 +86,7 @@ router.post("/:id/fechar", permissao("caixa", "fechar"), carregarCaixa, async (r
     }
 })
 
-router.post("/:id/movimento", permissao("caixa", "abrir"), carregarCaixa, async (req, res) => {
+router.post("/:id/movimento", permissao("caixa", "abrir"), carregarCaixa, auditoria("movimentos_caixa", "criar", { motivo: (req) => req.body?.descricao }), async (req, res) => {
     let { tipo, valor, descricao } = req.body || {}
     if ((tipo !== "entrada" && tipo !== "saida") || !dinheiro(valor) || valor < 0.01 || !texto(descricao)) {
         return res.status(400).json({ mensagem: "dados inválidos" })

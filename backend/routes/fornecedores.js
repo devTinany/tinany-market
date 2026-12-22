@@ -2,6 +2,7 @@ const express = require("express")
 const conexao = require("../database/conexao")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const auditoria = require("../middleware/auditoria")
 const {
     listarFornecedores,
     criarFornecedor,
@@ -23,7 +24,7 @@ router.get("/lista", verificarToken, async (req, res) => {
     } catch (erro) { res.status(500).json({ mensagem: "erro" }) }
 })
 
-router.post("/", verificarToken, verificarAdmin, async (req, res) => {
+router.post("/", verificarToken, verificarAdmin, auditoria("fornecedores", "criar"), async (req, res) => {
     let { nome, contacto, email } = req.body || {}
     if (typeof nome !== "string" || nome.trim() === "") return res.status(400).json({ mensagem: "nome é obrigatório" })
     try {
@@ -31,7 +32,7 @@ router.post("/", verificarToken, verificarAdmin, async (req, res) => {
     } catch (e) { res.status(500).json({ mensagem: "erro ao criar" }) }
 })
 
-router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
+router.put("/:id", verificarToken, verificarAdmin, auditoria("fornecedores", "editar"), async (req, res) => {
     let id = Number(req.params.id)
     let { nome, contacto, email } = req.body
     if (Number.isNaN(id) || typeof nome !== "string" || nome.trim() === "") return res.status(400).json({ mensagem: "dados inválidos" })
@@ -42,7 +43,7 @@ router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
     } catch (e) { res.status(500).json({ mensagem: "erro ao atualizar fornecedor" }) }
 })
 
-router.delete("/:id", verificarToken, verificarAdmin, async (req, res) => {
+router.delete("/:id", verificarToken, verificarAdmin, auditoria("fornecedores", "apagar"), async (req, res) => {
     try {
         let eliminado = await eliminarFornecedor(req.params.id)
         if (!eliminado) return res.status(404).json({ mensagem: "fornecedor não encontrado" })

@@ -2,6 +2,7 @@ const express = require("express")
 const conexao = require("../database/conexao")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const auditoria = require("../middleware/auditoria")
 const {
     listarCategorias,
     criarCategoria,
@@ -26,7 +27,7 @@ router.get("/lista", verificarToken, async (req, res) => {
     } catch (erro) { res.status(500).json({ mensagem: "erro" }) }
 })
 
-router.post("/", verificarToken, verificarAdmin, async (req, res) => {
+router.post("/", verificarToken, verificarAdmin, auditoria("categorias", "criar"), async (req, res) => {
     let { nome, descricao } = req.body
     if (typeof nome !== "string" || nome.trim() === "") return res.status(400).json({ mensagem: "nome é obrigatório" })
     try {
@@ -37,7 +38,7 @@ router.post("/", verificarToken, verificarAdmin, async (req, res) => {
     }
 })
 
-router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
+router.put("/:id", verificarToken, verificarAdmin, auditoria("categorias", "editar"), async (req, res) => {
     let id = Number(req.params.id)
     let { nome, descricao } = req.body
     if (Number.isNaN(id) || typeof nome !== "string" || nome.trim() === "") return res.status(400).json({ mensagem: "dados inválidos" })
@@ -51,7 +52,7 @@ router.put("/:id", verificarToken, verificarAdmin, async (req, res) => {
     }
 })
 
-router.delete("/:id", verificarToken, verificarAdmin, async (req, res) => {
+router.delete("/:id", verificarToken, verificarAdmin, auditoria("categorias", "apagar"), async (req, res) => {
     let id = Number(req.params.id)
     if (Number.isNaN(id)) return res.status(400).json({ mensagem: "id inválido" })
     try {

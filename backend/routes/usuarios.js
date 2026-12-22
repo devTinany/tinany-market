@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const { registarLog } = require("../servicos/permissaoService")
 const { texto, emailValido, senhaValida } = require("../servicos/validar")
@@ -42,7 +43,7 @@ router.get("/", async (req, res) => {
     }
 })
 
-router.post("/", validar(true), async (req, res) => {
+router.post("/", validar(true), auditoria("usuarios", "criar"), async (req, res) => {
     try {
         let conta = await criarConta(req.dados)
         await anotar(req, "criou utilizador", `utilizador ${conta.id}, nível ${req.dados.nivelId}`)
@@ -52,7 +53,7 @@ router.post("/", validar(true), async (req, res) => {
     }
 })
 
-router.put("/:id", validar(false), async (req, res) => {
+router.put("/:id", validar(false), auditoria("usuarios", "editar"), async (req, res) => {
     try {
         await alterarConta(req.contaId, req.dados, req.usuario.id)
         let { nivelId, bloqueado, senha } = req.dados
@@ -63,7 +64,7 @@ router.put("/:id", validar(false), async (req, res) => {
     }
 })
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", auditoria("usuarios", "apagar"), async (req, res) => {
     if (req.contaId === req.usuario.id) return res.status(400).json({ mensagem: "não podes eliminar a tua conta" })
     try {
         let eliminado = await eliminarUsuario(req.contaId)

@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const {
     listarClientes,
@@ -77,7 +78,7 @@ router.get("/:id/historico", permissao("clientes", "ver"), async (req, res) => {
     }
 })
 
-router.post("/", permissao("clientes", "criar"), async (req, res) => {
+router.post("/", permissao("clientes", "criar"), auditoria("clientes", "criar"), async (req, res) => {
     let { dados, erro } = lerCliente(req.body)
     if (erro) return res.status(400).json({ mensagem: erro })
     try {
@@ -87,7 +88,7 @@ router.post("/", permissao("clientes", "criar"), async (req, res) => {
     }
 })
 
-router.put("/:id", permissao("clientes", "editar"), async (req, res) => {
+router.put("/:id", permissao("clientes", "editar"), auditoria("clientes", "editar"), async (req, res) => {
     let { dados, erro } = lerCliente(req.body)
     if (erro) return res.status(400).json({ mensagem: erro })
     try {
@@ -99,7 +100,7 @@ router.put("/:id", permissao("clientes", "editar"), async (req, res) => {
     }
 })
 
-router.delete("/:id", permissao("clientes", "eliminar"), async (req, res) => {
+router.delete("/:id", permissao("clientes", "eliminar"), auditoria("clientes", "apagar"), async (req, res) => {
     try {
         let eliminado = await eliminarCliente(req.clienteId)
         if (!eliminado) return res.status(404).json({ mensagem: "cliente não encontrado" })

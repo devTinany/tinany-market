@@ -1,5 +1,5 @@
 -- cria as tabelas da loja numa base de dados vazia
--- ja inclui as migracoes ate 010_indices.sql, numa base nova nao e preciso corre-las
+-- ja inclui as migracoes ate 011_auditoria.sql, numa base nova nao e preciso corre-las
 -- feito com: npm run gerar-esquema
 --
 -- 1. criar a base:  create database mercado character set utf8mb4 collate utf8mb4_0900_ai_ci;
@@ -8,6 +8,24 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE TABLE `auditoria` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `usuario_id` int DEFAULT NULL,
+  `usuario_nome` varchar(100) DEFAULT NULL,
+  `acao` varchar(20) NOT NULL,
+  `tabela` varchar(50) NOT NULL,
+  `registo_id` int DEFAULT NULL,
+  `antes` json DEFAULT NULL,
+  `depois` json DEFAULT NULL,
+  `motivo` varchar(255) DEFAULT NULL,
+  `ip` varchar(45) DEFAULT NULL,
+  `criado_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_auditoria_registo` (`tabela`,`registo_id`),
+  KEY `idx_auditoria_data` (`criado_em`),
+  KEY `idx_auditoria_usuario` (`usuario_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `caixas` (
   `id` int NOT NULL AUTO_INCREMENT,

@@ -1,11 +1,12 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Bell, DatabaseBackup, Globe, LogOut, Palette, Shield, ShoppingCart, User, Users } from 'lucide-react'
+import { Bell, DatabaseBackup, Globe, History, LogOut, Palette, Shield, ShoppingCart, User, Users } from 'lucide-react'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import { useAuth } from '@/context/AuthContext'
 import { t } from '@/lib/idioma'
 import Aparencia from './Aparencia'
+import Auditoria from './Auditoria'
 import Checkout from './Checkout'
 import Contas from './Contas'
 import Copias from './Copias'
@@ -22,6 +23,7 @@ const seccoes = [
   { id: 'seguranca', nome: 'Segurança', icone: Shield, conteudo: Seguranca },
   { id: 'idioma', nome: 'Idioma e Região', icone: Globe, conteudo: Idioma },
   { id: 'utilizadores', nome: 'Utilizadores', icone: Users, conteudo: Contas, admin: true },
+  { id: 'auditoria', nome: 'Auditoria', icone: History, conteudo: Auditoria, admin: true },
   { id: 'copias', nome: 'Cópias de segurança', icone: DatabaseBackup, conteudo: Copias, admin: true },
 ]
 

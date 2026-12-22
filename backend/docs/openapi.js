@@ -85,6 +85,12 @@ const schemas = {
     }, ["nome", "tipo", "data_inicio", "data_fim"]),
     NomeDescricao: obj({ nome: texto(100), descricao: texto() }, ["nome"]),
     Fornecedor: obj({ nome: texto(150), contacto: texto(), email: texto() }, ["nome"]),
+    Auditoria: obj({
+        id: inteiro, usuario_id: { type: "integer", nullable: true }, usuario_nome: { type: "string", nullable: true, example: "Ana Costa" },
+        acao: { type: "string", example: "editar" }, tabela: { type: "string", example: "produtos" }, registo_id: { type: "integer", nullable: true, example: 12 },
+        antes: { type: "object", nullable: true, example: { preco: "1500.00" } }, depois: { type: "object", nullable: true, example: { preco: "1350.00" } },
+        motivo: { type: "string", nullable: true }, ip: { type: "string", nullable: true }, criado_em: { type: "string", format: "date-time" }
+    }),
     Paginado: obj({ total: inteiro, pagina: inteiro, limite: inteiro, totalPaginas: inteiro })
 }
 
@@ -309,6 +315,20 @@ const paths = {
         get: rota("WhatsApp", "Confirmação do webhook pela Meta", { publica: true, parametros: [query("hub.mode", texto()), query("hub.verify_token", texto()), query("hub.challenge", texto())], erros: [403] }),
         post: rota("WhatsApp", "Mensagens que chegam do WhatsApp", { publica: true, descricao: "Só aceita pedidos com a assinatura certa da Meta (cabeçalho `X-Hub-Signature-256`). Dá 404 se o WhatsApp não estiver ligado.", erros: [400, 401, 404] })
     },
+
+    // auditoria
+    "/auditoria": { get: rota("Auditoria", "Quem mudou o quê e quando", {
+        quem: admin,
+        descricao: "Cada mudança importante (preços, stock, contas, permissões, vendas canceladas, caixa) fica guardada com o valor de antes e o de depois. Só se pode ler: não há forma de mudar nem apagar o registo. As senhas nunca aparecem, só que foram alteradas.",
+        parametros: [
+            query("tabela", { type: "string", enum: ["produtos", "categorias", "fornecedores", "clientes", "usuarios", "permissoes", "configuracoes_loja", "promocoes", "vendas", "encomendas", "caixas", "movimentos_caixa"] }),
+            query("registo_id", inteiro, "o histórico de uma linha só, por exemplo de um produto"),
+            query("usuario_id", inteiro, "só o que uma pessoa fez"),
+            query("acao", texto(20)), query("inicio", { type: "string", format: "date" }), query("fim", { type: "string", format: "date" }),
+            query("pagina", { type: "integer", minimum: 1, default: 1 }), query("limite", { type: "integer", minimum: 1, maximum: 100, default: 20 })
+        ],
+        resposta: { allOf: [ref("Paginado"), obj({ registos: lista(ref("Auditoria")) })] }, erros: [400]
+    }) },
 
     // copias
     "/copias": {

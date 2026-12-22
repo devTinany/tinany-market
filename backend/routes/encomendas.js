@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const {
     criarEncomenda,
@@ -77,7 +78,7 @@ router.get("/:id", permissao("vendas", "ver"), async (req, res) => {
     }
 })
 
-router.put("/:id/estado", permissao("vendas", "criar"), async (req, res) => {
+router.put("/:id/estado", permissao("vendas", "criar"), auditoria("encomendas", "editar", { motivo: (req) => req.body?.observacoes }), async (req, res) => {
     let { estado } = req.body || {}
     let observacoes = texto(req.body?.observacoes)
     if (!estados.includes(estado)) return res.status(400).json({ mensagem: "estado inválido" })
@@ -91,7 +92,7 @@ router.put("/:id/estado", permissao("vendas", "criar"), async (req, res) => {
     }
 })
 
-router.post("/:id/entregar", permissao("vendas", "criar"), async (req, res) => {
+router.post("/:id/entregar", permissao("vendas", "criar"), auditoria("encomendas", "entregar"), async (req, res) => {
     try {
         let venda = await entregarEncomenda(req.encomendaId, req.usuario.id)
         res.status(200).json({ mensagem: "encomenda entregue", venda })

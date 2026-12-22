@@ -27,6 +27,7 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - Portuguese, English and French, with the receipt in the seller's language
 - Messages to customers through WhatsApp and internal team chat
 - Accounts with access levels (admin, manager, cashier, operator)
+- Audit log: who changed prices, stock, accounts, permissions or the cash register, with the value before and after
 - Login locked after 5 attempts and password recovery by email
 - Automatic database backups
 

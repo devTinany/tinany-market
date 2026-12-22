@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const { dataValida } = require("../servicos/validar")
 const {
@@ -81,7 +82,7 @@ router.get("/ativas", async (req, res) => {
     }
 })
 
-router.post("/", verificarAdmin, validar, async (req, res) => {
+router.post("/", verificarAdmin, validar, auditoria("promocoes", "criar"), async (req, res) => {
     try {
         res.status(201).json({ mensagem: "promoção criada", promocao: await criarPromocao(req.dados) })
     } catch (erro) {
@@ -89,7 +90,7 @@ router.post("/", verificarAdmin, validar, async (req, res) => {
     }
 })
 
-router.put("/:id", verificarAdmin, validar, async (req, res) => {
+router.put("/:id", verificarAdmin, validar, auditoria("promocoes", "editar"), async (req, res) => {
     try {
         let atualizada = await atualizarPromocao(req.promocaoId, req.dados)
         if (!atualizada) return res.status(404).json({ mensagem: "promoção não encontrada" })
@@ -99,7 +100,7 @@ router.put("/:id", verificarAdmin, validar, async (req, res) => {
     }
 })
 
-router.put("/:id/toggle", verificarAdmin, async (req, res) => {
+router.put("/:id/toggle", verificarAdmin, auditoria("promocoes", "editar"), async (req, res) => {
     let { ativa } = req.body || {}
     if (typeof ativa !== "boolean") return res.status(400).json({ mensagem: "dados inválidos" })
     try {
@@ -111,7 +112,7 @@ router.put("/:id/toggle", verificarAdmin, async (req, res) => {
     }
 })
 
-router.delete("/:id", verificarAdmin, async (req, res) => {
+router.delete("/:id", verificarAdmin, auditoria("promocoes", "apagar"), async (req, res) => {
     try {
         let eliminada = await eliminarPromocao(req.promocaoId)
         if (!eliminada) return res.status(404).json({ mensagem: "promoção não encontrada" })

@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const permissao = require("../middleware/permissao")
+const auditoria = require("../middleware/auditoria")
 const { processarPagamento, obterPagamentosVenda } = require("../servicos/pagamentoService")
 const { gerarReciboTexto, gerarReciboPDF } = require("../servicos/reciboService")
 const { lerLoja } = require("../servicos/lojaService")
@@ -87,7 +88,7 @@ router.post("/:id/pagar", permissao("vendas", "criar"), async (req, res) => {
     }
 })
 
-router.post("/:id/cancelar", permissao("vendas", "cancelar"), async (req, res) => {
+router.post("/:id/cancelar", permissao("vendas", "cancelar"), auditoria("vendas", "cancelar"), async (req, res) => {
     let { motivo } = req.body || {}
     if (typeof motivo !== "string" || motivo.trim() === "" || motivo.length > 255) {
         return res.status(400).json({ mensagem: "escreve o motivo do cancelamento" })

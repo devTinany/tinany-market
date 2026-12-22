@@ -27,6 +27,7 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - Português, inglês e francês, com o recibo no idioma de quem vende
 - Mensagens aos clientes pelo WhatsApp e chat interno da equipa
 - Contas com níveis de acesso (admin, gerente, caixa, operador)
+- Auditoria: quem mudou preços, stock, contas, permissões ou o caixa, com o valor de antes e o de depois
 - Login com bloqueio após 5 tentativas e recuperação de senha por email
 - Cópias de segurança automáticas da base de dados
 

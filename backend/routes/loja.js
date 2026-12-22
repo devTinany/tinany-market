@@ -1,6 +1,7 @@
 const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
+const auditoria = require("../middleware/auditoria")
 const { responderErro } = require("../servicos/erros")
 const { lerLoja, guardarLoja } = require("../servicos/lojaService")
 const { taxas } = require("../servicos/ivaService")
@@ -28,7 +29,7 @@ const outros = {
     imprimir_sozinho: ligadoOuNao
 }
 
-router.put("/", verificarAdmin, async (req, res) => {
+router.put("/", verificarAdmin, auditoria("configuracoes_loja", "editar", { onde: () => 1 }), async (req, res) => {
     let c = req.body || {}
     let dados = Object.fromEntries(Object.keys(maximos).map(campo => [campo, texto(c[campo])]))
     if (!dados.nome) return res.status(400).json({ mensagem: "escreve o nome da loja" })

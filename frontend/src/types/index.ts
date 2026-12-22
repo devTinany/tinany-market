@@ -513,3 +513,25 @@ export interface ResultadoChat {
   anexo_nome: string | null
   criada_em: string
 }
+
+export interface RegistoAuditoria {
+  id: number
+  usuario_id: number | null
+  usuario_nome: string | null
+  acao: string
+  tabela: string
+  registo_id: number | null
+  antes: Record<string, unknown> | null
+  depois: Record<string, unknown> | null
+  motivo: string | null
+  ip: string | null
+  criado_em: string
+}
+
+export interface PaginaAuditoria {
+  registos: RegistoAuditoria[]
+  total: number
+  pagina: number
+  limite: number
+  totalPaginas: number
+}

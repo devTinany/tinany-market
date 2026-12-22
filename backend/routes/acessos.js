@@ -2,6 +2,7 @@ const express = require("express")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const verificarPermissaoMiddleware = require("../middleware/permissao")
+const auditoria = require("../middleware/auditoria")
 const {
     listarPermissoesNivel,
     minhasPermissoes,
@@ -42,7 +43,10 @@ router.get("/niveis-acesso/:id/permissoes", verificarToken, verificarAdmin, veri
     }
 })
 
-router.put("/permissoes", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), async (req, res) => {
+// a permissao e achada pelo nivel, modulo e acao
+const umaPermissao = (req) => ({ nivel_acesso_id: req.body?.nivel_acesso_id, modulo: req.body?.modulo, acao: req.body?.acao })
+
+router.put("/permissoes", verificarToken, verificarAdmin, verificarPermissaoMiddleware('usuarios', 'gerir'), auditoria("permissoes", "editar", { onde: umaPermissao }), async (req, res) => {
     let { nivel_acesso_id, modulo, acao, permitido } = req.body
     
     if (!nivel_acesso_id || !modulo || !acao) {

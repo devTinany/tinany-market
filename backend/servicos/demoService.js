@@ -6,6 +6,7 @@ const { escapeId } = require("mysql2")
 const conexao = require("../database/conexao")
 const { esquecerAcessos } = require("./memoria")
 const { entrarNaLoja } = require("./chatService")
+const { garantirTabela } = require("./auditoriaService")
 
 // modo de demonstracao: dados inventados que voltam ao inicio todas as noites
 const ficheiro = path.join(__dirname, "..", "database", "demonstracao.sql.gz")
@@ -52,10 +53,13 @@ async function reporDemonstracao() {
     let con = await conexao.getConnection()
     try {
         await criarEstado(con)
+        await garantirTabela()
         await con.query("set foreign_key_checks = 0")
         await con.beginTransaction()
         let contaDono = await lerDono(con)
         for (let frase of frases) await con.query(frase)
+        // as contas voltam ao inicio, por isso o que os visitantes fizeram deixa de fazer sentido
+        await con.query("delete from auditoria")
 
         // o ultimo dia dos dados passa a ser hoje
         let [[{ dias }]] = await con.query("select datediff(curdate(), ?) as dias", [base])
