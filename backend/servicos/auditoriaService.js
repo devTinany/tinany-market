@@ -10,7 +10,7 @@ const tabelas = [
 // nunca se guarda o valor, so que mudou
 const escondidos = ["senha"]
 // colunas que mudam sozinhas e so fazem barulho
-const ignorados = ["por_repor"]
+const ignorados = ["por_repor", "atualizado_em"]
 
 const garantirTabela = () => garantirMigracao("011_auditoria.sql")
 

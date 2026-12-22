@@ -13,7 +13,9 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - Os dados são inventados e voltam ao início todas as noites, por isso podes vender, abrir caixa e mexer à vontade.
 - O servidor grátis adormece quando ninguém o usa: a primeira entrada pode demorar até um minuto.
 
-![Painel](docs/screenshots/painel.png)
+![Uma venda do princípio ao fim: escolher os produtos, cobrar e ver o painel atualizar-se sozinho](docs/screenshots/venda.gif)
+
+*Uma venda do princípio ao fim: escolher os produtos, cobrar, e o painel atualiza-se sozinho.*
 
 ## Funcionalidades
 - Vendas com carrinho, descontos e pagamento dividido (dinheiro, cartão, transferência, Multicaixa Express)
@@ -35,8 +37,14 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 ## Capturas
 | | |
 |---|---|
-| ![Ecrã de vendas com o carrinho](docs/screenshots/vendas.png) | ![Vendas por categoria](docs/screenshots/vendas-produtos.png) |
-| ![Produtos](docs/screenshots/produtos.png) | |
+| ![Dashboard com a receita, o lucro e as vendas do dia](docs/screenshots/painel.png) | ![Carrinho com os produtos e o total](docs/screenshots/carrinho.png) |
+| **Dashboard** a atualizar-se a cada venda | **Carrinho** com produtos por categoria ou código de barras |
+| ![Fatura paga com os produtos e o pagamento](docs/screenshots/recibo.png) | ![Previsão de stock com os dias até acabar e quanto comprar](docs/screenshots/previsao.png) |
+| **Fatura** com recibo para imprimir ou descarregar | **Previsão de stock**: quando acaba e quanto comprar |
+| ![Relatórios de vendas com gráficos](docs/screenshots/relatorios.png) | ![Registo de auditoria com o valor de antes e de depois](docs/screenshots/auditoria.png) |
+| **Relatórios** por período e método de pagamento | **Auditoria**: quem mudou o quê, com o antes e o depois |
+| ![Documentação da API em Swagger](docs/screenshots/api.png) | |
+| **Documentação da API** em `/docs`, para experimentar cada rota | |
 
 ## Tecnologias
 - **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Recharts

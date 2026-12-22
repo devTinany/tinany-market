@@ -13,7 +13,9 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - The data is made up and goes back to the start every night, so feel free to make sales, open the cash register and change anything.
 - The free server sleeps when nobody uses it: the first sign-in can take up to a minute.
 
-![Dashboard](docs/screenshots/painel.png)
+![A sale from start to finish: picking the products, charging and the dashboard updating by itself](docs/screenshots/venda.gif)
+
+*A sale from start to finish: picking the products, charging, and the dashboard updates by itself.*
 
 ## Features
 - Sales with cart, discounts and split payment (cash, card, bank transfer, Multicaixa Express)
@@ -35,8 +37,14 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 ## Screenshots
 | | |
 |---|---|
-| ![Sales screen with the cart](docs/screenshots/vendas.png) | ![Sales by category](docs/screenshots/vendas-produtos.png) |
-| ![Products](docs/screenshots/produtos.png) | |
+| ![Dashboard with the day's revenue, profit and sales](docs/screenshots/painel.png) | ![Cart with the products and the total](docs/screenshots/carrinho.png) |
+| **Dashboard** updating on every sale | **Cart** with products by category or barcode |
+| ![Paid invoice with the products and the payment](docs/screenshots/recibo.png) | ![Stock forecast with the days until it runs out and how much to buy](docs/screenshots/previsao.png) |
+| **Invoice** with a receipt to print or download | **Stock forecast**: when it runs out and how much to buy |
+| ![Sales reports with charts](docs/screenshots/relatorios.png) | ![Audit log with the value before and after](docs/screenshots/auditoria.png) |
+| **Reports** by period and payment method | **Audit log**: who changed what, with before and after |
+| ![API documentation in Swagger](docs/screenshots/api.png) | |
+| **API documentation** at `/docs`, to try every route | |
 
 ## Technologies
 - **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Recharts
