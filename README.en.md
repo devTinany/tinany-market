@@ -1,5 +1,7 @@
 # Tinany Market - Point of Sale System
 
+[![Verificar](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml/badge.svg)](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml)
+
 [Versão em português](README.md)
 
 Web management system for supermarkets: sales, stock, cash register, customers and reports, with barcode scanner support and secure authentication.
@@ -42,6 +44,19 @@ Web management system for supermarkets: sales, stock, cash register, customers a
 - **Online demo:** Vercel (frontend), Render (backend) and TiDB Cloud (MySQL-compatible database)
 
 ## Running locally
+
+### With Docker (fastest)
+You only need Docker. One command starts the database, the API and the site, already filled with demo data:
+
+```bash
+git clone https://github.com/devTinany/tinany-market.git
+cd tinany-market
+docker compose up --build
+```
+
+Open http://localhost:4001 and sign in with `visitante@tinany.test` / `visitante2026`. To stop: `docker compose down` (add `-v` to also delete the database).
+
+### Without Docker
 You need Node.js 24 and MySQL 8.
 
 ```bash
@@ -62,6 +77,16 @@ cd ../frontend
 npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
+
+## Tests
+The tests use their own database (`tinany_teste`), created from scratch on every run, so the normal database is never touched.
+
+```bash
+cd backend
+npm test
+```
+
+They cover login and sessions, the permissions of each access level and sales (stock, cart and a sale that is never half saved). They also run on GitHub on every push, together with the frontend lint and build and a full Docker start.
 
 ## Try it with demo data
 The project ships with made-up data to see everything working: two years of sales, 54 products, customers, orders, promotions and accounts with different access levels.

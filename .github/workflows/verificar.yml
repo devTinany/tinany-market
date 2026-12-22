@@ -1,0 +1,80 @@
+name: Verificar
+
+# corre em cada envio e em cada pedido de alteracao
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Testes do backend
+    runs-on: ubuntu-latest
+    # base mysql so para os testes, apagada no fim
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: teste
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pteste"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: teste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ligar a loja inteira
+        run: docker compose up -d --build --wait
+      - name: Ver se o site e a api respondem
+        run: |
+          curl -fsS -o /dev/null http://localhost:4001
+          # a demonstracao enche a base uns segundos depois de ligar
+          for i in $(seq 1 40); do
+            docker compose logs backend | grep -q "Dados de demonstração repostos" && break
+            sleep 3
+          done
+          docker compose logs backend
+          curl -fsS -X POST http://localhost:4000/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"visitante@tinany.test","senha":"visitante2026"}' | grep -q token
+      - name: Desligar
+        if: always()
+        run: docker compose down -v

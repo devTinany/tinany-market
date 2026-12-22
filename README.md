@@ -1,5 +1,7 @@
 # Tinany Market - Sistema de Ponto de Venda
 
+[![Verificar](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml/badge.svg)](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml)
+
 [English version](README.en.md)
 
 Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e relatórios, com leitor de código de barras e autenticação segura.
@@ -42,6 +44,19 @@ Sistema web de gestão para supermercados: vendas, stock, caixa, clientes e rela
 - **Demonstração online:** Vercel (frontend), Render (backend) e TiDB Cloud (base de dados compatível com MySQL)
 
 ## Como correr localmente
+
+### Com Docker (o mais rápido)
+Só precisas do Docker. Um comando liga a base, a API e o site, já com dados de demonstração:
+
+```bash
+git clone https://github.com/devTinany/tinany-market.git
+cd tinany-market
+docker compose up --build
+```
+
+Abre http://localhost:4001 e entra com `visitante@tinany.test` / `visitante2026`. Para desligar: `docker compose down` (com `-v` apaga também a base).
+
+### Sem Docker
 Precisas de Node.js 24 e MySQL 8.
 
 ```bash
@@ -62,6 +77,16 @@ cd ../frontend
 npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
+
+## Testes
+Os testes usam uma base própria (`tinany_teste`), criada do zero em cada corrida, por isso a base normal não é tocada.
+
+```bash
+cd backend
+npm test
+```
+
+Cobrem o login e as sessões, as permissões de cada nível de acesso e as vendas (stock, carrinho e a venda que não fica gravada a meio). Correm também no GitHub em cada envio, junto com o lint e o build do frontend e um arranque completo com Docker.
 
 ## Experimentar com dados de demonstração
 O projeto traz dados inventados para ver tudo a funcionar: vendas de dois anos, 54 produtos, clientes, encomendas, promoções e contas de vários níveis.

@@ -1,0 +1,60 @@
+# a loja inteira com um comando: docker compose up
+# site em http://localhost:4001, api em http://localhost:4000
+# usa portas 4000 e 4001 para nao chocar com o npm run dev
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_SENHA:-raiz-local}
+      MYSQL_DATABASE: mercado
+      MYSQL_USER: loja
+      MYSQL_PASSWORD: ${DB_SENHA:-loja-local}
+    # na primeira vez cria as tabelas
+    volumes:
+      - ./backend/database/esquema.sql:/docker-entrypoint-initdb.d/esquema.sql:ro
+      - base:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_USER: loja
+      DB_PASSWORD: ${DB_SENHA:-loja-local}
+      DB_DATABASE: mercado
+      # so serve para experimentar no teu pc; num servidor a serio muda sempre
+      JWT_SECRET: ${JWT_SECRET:-so-para-experimentar-no-pc}
+      FRONTEND_URL: http://localhost:4001
+      # enche a base com dados inventados e cria a conta de visita
+      DEMO: ${DEMO:-1}
+      DEMO_VISITA: visitante@tinany.test
+    ports:
+      - "4000:3000"
+    volumes:
+      - imagens:/app/uploads
+      - anexos:/app/anexos
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+        NEXT_PUBLIC_DEMO_EMAIL: visitante@tinany.test
+        NEXT_PUBLIC_DEMO_SENHA: visitante2026
+    depends_on:
+      - backend
+    ports:
+      - "4001:3000"
+
+volumes:
+  base:
+  imagens:
+  anexos:
