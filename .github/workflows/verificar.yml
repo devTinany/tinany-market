@@ -74,15 +74,24 @@ jobs:
         run: |
           curl -fsS -o /dev/null http://localhost:4001
           curl -fsS http://localhost:4000/docs/ | grep -q "Tinany Market API"
-          # a demonstracao enche a base uns segundos depois de ligar
-          for i in $(seq 1 40); do
+          # a demonstracao enche a base uns segundos depois de ligar, as vezes demora mais
+          for i in $(seq 1 60); do
             docker compose logs backend | grep -q "Dados de demonstração repostos" && break
             sleep 3
           done
+          # poucas tentativas: o login bloqueia o ip depois de muitas erradas
+          entrou=nao
+          for i in $(seq 1 5); do
+            if curl -sS -X POST http://localhost:4000/login \
+              -H "Content-Type: application/json" \
+              -d '{"email":"visitante@tinany.test","senha":"visitante2026"}' | grep -q token; then
+              entrou=sim
+              break
+            fi
+            sleep 3
+          done
           docker compose logs backend
-          curl -fsS -X POST http://localhost:4000/login \
-            -H "Content-Type: application/json" \
-            -d '{"email":"visitante@tinany.test","senha":"visitante2026"}' | grep -q token
+          [ "$entrou" = sim ]
       - name: Ver as regras de seguranca
         run: |
           curl -fsSI http://localhost:4001 | grep -qi "content-security-policy: default-src 'self'"
