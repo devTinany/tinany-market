@@ -60,9 +60,6 @@ export default function PrevisaoStock({ verCusto }: { verCusto: boolean }) {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-gray-600">
-        {t('Conta com as vendas dos últimos {n} dias, com mais peso na última semana. A sugestão chega para os dias escolhidos e ainda deixa o stock mínimo.', { n: dados?.janela_dias ?? 28 })}
-      </p>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-medium text-gray-600">{t('Comprar para')}</p>
