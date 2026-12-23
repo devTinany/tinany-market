@@ -9,5 +9,6 @@ module.exports = mysql.createPool({
     connectTimeout: 30000,
     database: process.env.DB_DATABASE,
     connectionLimit: 4,
-    ssl: process.env.DB_SSL === "1" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined
+    ssl: process.env.DB_SSL === "1" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
+    allowPublicKeyRetrieval: process.env.DB_CHAVE_PUBLICA === "1"
 })

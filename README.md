@@ -121,6 +121,7 @@ Depois entra com a conta de visita: `visitante@tinany.test` / `visitante2026`.
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | Ligação ao MySQL |
 | `DB_SSL` | `1` para bases na nuvem que só aceitam ligações cifradas |
+| `DB_CHAVE_PUBLICA` | `1` só quando a base está na mesma rede fechada e a ligação não é cifrada (o Docker já liga isto) |
 | `JWT_SECRET` | Chave para assinar as sessões |
 | `FRONTEND_URL` | Endereço do site, o único autorizado a usar a API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de emails de recuperação de senha |

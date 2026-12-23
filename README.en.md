@@ -121,6 +121,7 @@ Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection |
 | `DB_SSL` | `1` for cloud databases that only accept encrypted connections |
+| `DB_CHAVE_PUBLICA` | `1` only when the database is on the same closed network and the connection is not encrypted (Docker already sets it) |
 | `JWT_SECRET` | Key used to sign sessions |
 | `FRONTEND_URL` | Website address, the only one allowed to use the API |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Sending password recovery emails |

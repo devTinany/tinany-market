@@ -13,7 +13,9 @@ const conexao = mysql.createPool({
     connectionLimit: Number(process.env.DB_LIGACOES) || 10,
     queueLimit: 0,
     // bases na nuvem (TiDB, por exemplo) so aceitam ligacoes cifradas
-    ssl: process.env.DB_SSL === "1" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined
+    ssl: process.env.DB_SSL === "1" ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
+    // so no docker: a base esta na mesma rede fechada e a ligacao nao e cifrada
+    allowPublicKeyRetrieval: process.env.DB_CHAVE_PUBLICA === "1"
 })
 
 

@@ -30,6 +30,8 @@ services:
       DB_USER: loja
       DB_PASSWORD: ${DB_SENHA:-loja-local}
       DB_DATABASE: mercado
+      # o mysql pede a sua chave publica para conferir a senha; aqui a rede e so do docker
+      DB_CHAVE_PUBLICA: "1"
       # so serve para experimentar no teu pc; num servidor a serio muda sempre
       JWT_SECRET: ${JWT_SECRET:-so-para-experimentar-no-pc}
       FRONTEND_URL: http://localhost:4001
