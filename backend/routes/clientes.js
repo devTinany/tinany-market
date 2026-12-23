@@ -29,7 +29,7 @@ function lerCliente(corpo) {
         dados[campo] = valor.trim() || null
     }
     if (!dados.nome) return { erro: "o nome é obrigatório" }
-    if (dados.email && !/^\S+@\S+\.\S+$/.test(dados.email)) return { erro: "email inválido" }
+    if (dados.email && !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(dados.email)) return { erro: "email inválido" }
     return { dados }
 }
 

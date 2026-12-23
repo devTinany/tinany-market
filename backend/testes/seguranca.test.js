@@ -150,6 +150,33 @@ describe("dados maus", () => {
         let res = await com(caixa).put("/perfil/senha").send({ atual: "Senha123!", nova: "curta12" })
         expect(res.status).toBe(400)
     })
+    test("o email do cliente tem de ter forma de email", async () => {
+        for (let email of ["joao@mail", "joao@mail..ao", "jo ao@mail.ao", "@mail.ao"]) {
+            let res = await com(admin).post("/clientes").send({ nome: "Teste Email", email })
+            expect(res.status).toBe(400)
+        }
+        let res = await com(admin).post("/clientes").send({ nome: "Teste Email", email: "joao@mail.co.ao" })
+        expect(res.status).toBe(201)
+    })
+
+    test("o webhook so devolve um desafio que seja numero", async () => {
+        let antes = { ...process.env }
+        process.env.WHATSAPP_VERIFY_TOKEN = "chave-de-teste"
+        process.env.WHATSAPP_APP_SECRET = "segredo-de-teste"
+        try {
+            let base = "/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=chave-de-teste&hub.challenge="
+            let mau = await request(app).get(base + encodeURIComponent("<script>alert(1)</script>"))
+            expect(mau.status).toBe(403)
+            let bom = await request(app).get(base + "1158201444")
+            expect(bom.status).toBe(200)
+            expect(bom.text).toBe("1158201444")
+        } finally {
+            process.env.WHATSAPP_VERIFY_TOKEN = antes.WHATSAPP_VERIFY_TOKEN ?? ""
+            process.env.WHATSAPP_APP_SECRET = antes.WHATSAPP_APP_SECRET ?? ""
+            if (!antes.WHATSAPP_VERIFY_TOKEN) delete process.env.WHATSAPP_VERIFY_TOKEN
+            if (!antes.WHATSAPP_APP_SECRET) delete process.env.WHATSAPP_APP_SECRET
+        }
+    })
 })
 
 describe("limite de pedidos", () => {
@@ -161,5 +188,6 @@ describe("limite de pedidos", () => {
         let res = await request(mini).get("/")
         expect(res.status).toBe(429)
         expect(Number(res.headers["retry-after"])).toBeGreaterThan(0)
+        expect(res.body.mensagem).toBe("demasiados pedidos, espera um minuto")
     })
 })

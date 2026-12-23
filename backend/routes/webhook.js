@@ -18,8 +18,10 @@ router.use((req, res, next) => {
 // a Meta confirma o endereco uma vez
 router.get("/", (req, res) => {
     let certo = req.query["hub.mode"] === "subscribe" && igual(req.query["hub.verify_token"], process.env.WHATSAPP_VERIFY_TOKEN)
-    if (!certo) return res.sendStatus(403)
-    res.status(200).type("text/plain").send(String(req.query["hub.challenge"] || ""))
+    // o desafio da meta e um numero; outra coisa nao se devolve
+    let desafio = String(req.query["hub.challenge"] || "")
+    if (!certo || !/^\d{1,64}$/.test(desafio)) return res.sendStatus(403)
+    res.status(200).type("text/plain").send(desafio)
 })
 
 router.post("/", async (req, res) => {

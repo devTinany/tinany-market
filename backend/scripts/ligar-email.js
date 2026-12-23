@@ -9,7 +9,13 @@ const valido = (email) => /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)
 
 // muda as linhas que ja existem e junta as que faltam
 function guardarEnv(dados) {
-    let linhas = fs.existsSync(ficheiro) ? fs.readFileSync(ficheiro, "utf8").split(/\r?\n/) : []
+    let linhas = []
+    try {
+        linhas = fs.readFileSync(ficheiro, "utf8").split(/\r?\n/)
+    } catch (erro) {
+        // ainda nao ha .env: comeca vazio
+        if (erro.code !== "ENOENT") throw erro
+    }
     while (linhas.at(-1) === "") linhas.pop()
     for (let [nome, valor] of Object.entries(dados)) {
         let aspas = ["'", '"', "`"].find(a => !String(valor).includes(a))
