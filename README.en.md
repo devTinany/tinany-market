@@ -1,62 +1,59 @@
-# Tinany Market - Point of Sale System
+# Tinany Market
 
 [![Verificar](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml/badge.svg)](https://github.com/devTinany/tinany-market/actions/workflows/verificar.yml)
 
 [Versão em português](README.md)
 
-Web management system for supermarkets: sales, stock, cash register, customers and reports, with barcode scanner support and secure authentication.
+A point of sale system for supermarkets. It handles sales, stock, opening and closing the cash register, customers and the store's reports. It works with barcode scanners and receipt printers.
 
 ## Try it online
 
-**[tinany-market.vercel.app](https://tinany-market.vercel.app)**: click **Entrar como visitante** (sign in as a visitor).
+The system is running at [tinany-market.vercel.app](https://tinany-market.vercel.app). Just click "Entrar como visitante" (sign in as a visitor).
 
-- The data is made up and goes back to the start every night, so feel free to make sales, open the cash register and change anything.
-- The free server sleeps when nobody uses it: the first sign-in can take up to a minute.
+The data is made up and goes back to the start every night, so feel free to make sales, open the cash register and change anything. The server is free and sleeps when nobody uses it, so the first sign-in can take up to a minute.
 
 ![A sale from start to finish: picking the products, charging and the dashboard updating by itself](docs/screenshots/venda.gif)
 
-*A sale from start to finish: picking the products, charging, and the dashboard updates by itself.*
+A sale from start to finish: picking the products, charging, and the dashboard updates by itself.
 
-## Features
-- Sales with cart, discounts and split payment (cash, card, bank transfer, Multicaixa Express)
-- Barcode reading with USB or Bluetooth scanners
-- Stock control with entries, exits, adjustments and low stock alerts
-- Stock forecast: how many days each product still lasts and how much to buy
-- Opening and closing the cash register, with movements and summary
-- Customers with profile and purchase history, suppliers and categories
-- Orders and promotions
-- Dashboard and reports with charts, with the dashboard updating by itself on every sale
-- PDF receipts and 80 or 58 mm thermal printers, with VAT per product
-- Portuguese, English and French, with the receipt in the seller's language
-- Messages to customers through WhatsApp and internal team chat
-- Accounts with access levels (admin, manager, cashier, operator)
-- Audit log: who changed prices, stock, accounts, permissions or the cash register, with the value before and after
-- Login locked after 5 attempts and password recovery by email
-- Automatic database backups
+## What it does
+
+At the till, a sale goes through a cart, with discounts and payment split between cash, card, bank transfer and Multicaixa Express. Products come in through a USB or Bluetooth barcode scanner, or are picked on the screen. At the end the receipt comes out as a PDF or on an 80 or 58 mm thermal printer, with the VAT of each product.
+
+Stock keeps track of entries, exits and adjustments, and warns when a product is running low. There is also a forecast that says how many days each product will last and how much is worth buying.
+
+The cash register opens and closes with every movement recorded. There are customer profiles with their purchase history, suppliers, categories, orders and promotions.
+
+The dashboard shows revenue, profit and sales, and updates by itself on every sale. The reports have charts by period and by payment method.
+
+Everyone signs in with their own account, with an access level: admin, manager, cashier or operator. The system records who changed prices, stock, accounts, permissions or the cash register, with the value before and after. Login locks after 5 wrong attempts and passwords can be recovered by email.
+
+The system is in Portuguese, English and French, and the receipt comes out in the seller's language. It also has WhatsApp messages to customers, an internal team chat and automatic database backups.
 
 ## Screenshots
+
 | | |
 |---|---|
 | ![Dashboard with the day's revenue, profit and sales](docs/screenshots/painel.png) | ![Cart with the products and the total](docs/screenshots/carrinho.png) |
-| **Dashboard** updating on every sale | **Cart** with products by category or barcode |
+| The dashboard, updating on every sale | The cart, with products by category or by barcode |
 | ![Paid invoice with the products and the payment](docs/screenshots/recibo.png) | ![Stock forecast with the days until it runs out and how much to buy](docs/screenshots/previsao.png) |
-| **Invoice** with a receipt to print or download | **Stock forecast**: when it runs out and how much to buy |
+| The invoice, with a receipt to print or download | The stock forecast: when it runs out and how much to buy |
 | ![Sales reports with charts](docs/screenshots/relatorios.png) | ![Audit log with the value before and after](docs/screenshots/auditoria.png) |
-| **Reports** by period and payment method | **Audit log**: who changed what, with before and after |
+| Reports by period and payment method | The audit log: who changed what, with before and after |
 | ![API documentation in Swagger](docs/screenshots/api.png) | |
-| **API documentation** at `/docs`, to try every route | |
+| The API documentation, where every route can be tried | |
 
 ## Technologies
-- **Frontend:** Next.js 16, React 19, Tailwind CSS 4, Recharts
-- **Backend:** Node.js 24, Express 5, JWT, bcrypt, Nodemailer, PDFKit
-- **Database:** MySQL 8
-- **Server:** Nginx and systemd (templates in the `servidor/` folder)
-- **Online demo:** Vercel (frontend), Render (backend) and TiDB Cloud (MySQL-compatible database)
 
-## Running locally
+The site is built with Next.js 16, React 19 and Tailwind CSS 4, with charts in Recharts. The API is built with Node.js 24 and Express 5, using JWT for sessions, bcrypt for passwords, Nodemailer for emails and PDFKit for receipts. The database is MySQL 8.
 
-### With Docker (fastest)
-You only need Docker. One command starts the database, the API and the site, already filled with demo data:
+To host it on your own server there are Nginx and systemd templates in the `servidor/` folder. The online demo uses Vercel for the site, Render for the API and TiDB Cloud for the database.
+
+## Running it on your computer
+
+### With Docker
+
+This is the fastest way: you only need Docker. This command starts the database, the API and the site, already filled with demo data.
 
 ```bash
 git clone https://github.com/devTinany/tinany-market.git
@@ -64,16 +61,17 @@ cd tinany-market
 docker compose up --build
 ```
 
-Open http://localhost:4001 and sign in with `visitante@tinany.test` / `visitante2026`. To stop: `docker compose down` (add `-v` to also delete the database).
+Then open http://localhost:4001 and sign in with the email visitante@tinany.test and the password visitante2026. To stop it, use `docker compose down`. Adding `-v` also deletes the database.
 
 ### Without Docker
+
 You need Node.js 24 and MySQL 8.
 
 ```bash
 git clone https://github.com/devTinany/tinany-market.git
 cd tinany-market
 
-# Backend
+# API
 cd backend
 cp ../servidor/env.exemplo .env   # fill in the values
 npm install
@@ -82,31 +80,35 @@ mysql -u root -p mercado < database/esquema.sql   # creates the tables
 npm run criar-admin                # creates the first account
 npm start                          # http://localhost:3000
 
-# Frontend
+# Site
 cd ../frontend
 npm install
 npm run dev -- -p 3001             # http://localhost:3001
 ```
 
 ## API documentation
-Every API route is described on a page where you can try it in the browser: what it receives, what it returns and who can use it.
 
-- Online: https://tinany-market-api.onrender.com/docs
-- Locally: http://localhost:3000/docs (or http://localhost:4000/docs with Docker)
+Every API route is described on a page where you can try it in the browser. It shows what each route receives, what it returns and who can use it.
 
-To try it, open `POST /login`, click *Try it out* and *Execute* (the demo account is already filled in), copy the `token` and paste it in **Authorize**. A test makes sure no new route is left out of the documentation.
+The online page is at https://tinany-market-api.onrender.com/docs. On your computer it is at http://localhost:3000/docs, or http://localhost:4000/docs if you use Docker.
+
+To try it, open the login route, click "Try it out" and then "Execute". The visitor account is already filled in. Copy the token that comes back and paste it in "Authorize". A test makes sure no new route is left out of this page.
 
 ## Tests
-The tests use their own database (`tinany_teste`), created from scratch on every run, so the normal database is never touched.
+
+The tests use a database of their own, created from scratch on every run, so the normal database is never touched.
 
 ```bash
 cd backend
 npm test
 ```
 
-They cover login and sessions, the permissions of each access level, sales (stock, cart and a sale that is never half saved) and security: every private route requested without a session, forged tokens, bad SQL and files, headers and the rate limit. They also run on GitHub on every push, together with the frontend lint and build, `npm audit`, CodeQL analysis and a full Docker start.
+They cover login and sessions, the permissions of each access level, sales and security. For sales, they check the stock, the cart and that a sale is never saved halfway. For security, they request every private route without a session and try forged tokens, malicious SQL and files, and too many requests.
 
-## Try it with demo data
+The tests also run on GitHub on every push. In the same check, the site is built and linted, the libraries are checked for known flaws, CodeQL analyses the code and the whole store starts up with Docker.
+
+## Demo data
+
 The project ships with made-up data to see everything working: two years of sales, 54 products, customers, orders, promotions and accounts with different access levels.
 
 ```bash
@@ -114,10 +116,11 @@ cd backend
 npm run demonstracao   # deletes the database data and loads the demo data
 ```
 
-Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`.
+Then sign in with the visitor account: visitante@tinany.test, password visitante2026.
 
 ## Environment variables
-| Variable | Description |
+
+| Variable | What it is for |
 |---|---|
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE` | MySQL connection |
 | `DB_SSL` | `1` for cloud databases that only accept encrypted connections |
@@ -128,49 +131,60 @@ Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`
 | `BREVO_API_KEY` | Sends the emails through the Brevo API, for servers that block SMTP |
 | `COPIAS_EXTRA` | Extra folder to keep the backups |
 | `PROXY` | `1` when the API is behind a proxy (nginx, for example), to count requests by the real IP |
-| `LIMITE_PEDIDOS` | Requests per minute each IP can make (600 by default) |
-| `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Demo site: resets the data every night, visitor account and password of the other accounts |
-| `DEMO_DONO`, `DEMO_DONO_NOME` | Owner admin account on the demo, kept from one night to the next with its own password |
-| `NEXT_PUBLIC_API_URL` | API address, in the frontend |
-| `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Shows the "Sign in as a visitor" button on the login page |
+| `LIMITE_PEDIDOS` | Requests per minute each IP can make (600 if not set) |
+| `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Demo mode: resets the data every night and sets the visitor account and the password of the other accounts |
+| `DEMO_DONO`, `DEMO_DONO_NOME` | The owner's admin account on the demo, which keeps its password from one night to the next |
+| `NEXT_PUBLIC_API_URL` | API address, used by the site |
+| `NEXT_PUBLIC_DEMO_EMAIL`, `NEXT_PUBLIC_DEMO_SENHA` | Show the "Sign in as a visitor" button on the login page |
 
-## Structure
+## Folders
+
 ```
 backend/    API, business rules and database access
   routes/     routes per module
   servicos/   business rules
   database/   connection, esquema.sql, demo data and SQL migrations
   scripts/    create admin, new password, set up email, restore backups, generate schema, demo
-frontend/   Web interface (Next.js)
-servidor/   Templates to host the system on a Linux server
+frontend/   site (Next.js)
+servidor/   templates to host the system on a Linux server
 ```
 
-## Technical decisions
-- **Login lockout per account and per IP:** 5 attempts per account and 50 per IP within 15 minutes, to stop brute force attacks without locking out other users.
-- **CORS restricted to the site's domain**, so other websites cannot use the API.
-- **Barcode scanner works as a keyboard**, with no drivers and compatible with any cheap scanner.
-- **Sales run inside transactions:** if one step fails, the stock, the sale and the cash register go back to how they were.
-- **Sales and payments that are never repeated (idempotency):** each request carries a unique key in the `Idempotency-Key` header. If the connection drops and the cashier clicks again, the server returns the sale it already saved, instead of saving it twice and taking the stock twice.
-- **Real-time dashboard with server-sent events:** the server tells open screens that a sale happened or the stock changed, and each screen fetches the numbers again with its own permissions. The notice carries no data, so nobody sees what they are not allowed to. If the connection drops, it reconnects by itself.
-- **Stock forecast with no black box:** the average daily sales of the last 28 days, with more weight on the last week. From that comes how many days the product lasts and how much to buy for the chosen days without going below the minimum stock. Cancelled sales do not count and each forecast says if its confidence is high, medium or low.
-- **Read-only audit log:** every change to a price, stock, account, permission or cash register keeps who made it and the value before and after. Passwords never go into the log.
-- **Cost saved with each sale**, so report profits do not change when the cost price changes.
-- **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.
+## How I solved some things
+
+Login locks for 15 minutes after 5 wrong attempts on the same account, or 50 from the same IP. This stops people guessing passwords without locking out other users. Other websites also cannot use the API from the browser, because it only accepts the site's address.
+
+The barcode scanner works as a keyboard. It needs no drivers and any cheap scanner will do.
+
+Every sale is saved inside a transaction: if one step fails, the stock, the sale and the cash register go back to how they were. On top of that, each sale request carries a unique key. If the connection drops and the cashier clicks again, the server returns the sale it already saved, instead of saving it twice and taking the stock twice.
+
+The dashboard updates in real time. When a sale happens or the stock changes, the server tells the open screens, and each screen asks for the numbers again with its own permissions. The notice carries no data, so nobody sees what they are not allowed to. If the connection drops, it reconnects by itself.
+
+The stock forecast is not a black box. It uses the average daily sales of the last 28 days, with more weight on the last week, and from that works out how many days the product lasts and how much to buy without going below the minimum stock. Cancelled sales do not count, and each forecast says whether its confidence is high, medium or low.
+
+Through the system, the audit log can only be read: nobody can delete or change it. It keeps who made each change and the value before and after, but never passwords.
+
+Each sale keeps the cost price of that moment, so the profit in the reports does not change when a product's cost changes.
+
+In demo mode, the data goes back to the start every night, with the dates moved to the current day. The visitor account cannot change accounts, passwords or backups.
 
 ## Security
-What is in place and how to report a flaw without making it public: [SECURITY.md](SECURITY.md).
 
-- bcrypt passwords, 1-hour revocable sessions and HS256-only tokens.
-- Permissions checked on the server on every route, and a test that requests every private route without a session.
-- Always parameterised SQL, content-checked files and a per-IP rate limit.
-- Content-Security-Policy and security headers on the site and the API.
-- `npm audit`, CodeQL and Dependabot on GitHub.
+Passwords are stored with bcrypt, and sessions last one hour and can be ended at any time. Permissions are checked on the server for every route, and a test requests every private route without a session to make sure none is left open.
 
-## Next steps
-- [ ] Run the real store on its own server, with a domain and HTTPS
-- [ ] Login with Google account
+Database queries always use parameters, uploaded files are checked by their content and each IP has a request limit. The site and the API send security rules to the browser, such as the Content-Security-Policy. On GitHub, the code and the libraries are analysed on every push.
+
+What is in place, and how to report a flaw privately, is explained in [SECURITY.md](SECURITY.md).
+
+## Versions
+
+The current version is 1.0.0. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+## What I want to do next
+
+I want to run the system in a real store, on its own server with a domain and HTTPS, and allow signing in with a Google account.
 
 ## Author
-**Garciano Tinany** - Full-Stack Developer
+
+Garciano Tinany, full-stack developer.
 
 [LinkedIn](https://www.linkedin.com/in/garciano-tinany-03b624430/) · [Email](mailto:devtinany@gmail.com)

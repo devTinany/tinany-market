@@ -707,7 +707,6 @@ export const textos: Record<string, [string, string]> = {
   'atualizado às {hora}': ['updated at {hora}', 'mis à jour à {hora}'],
   'Os números atualizam-se sozinhos quando há uma venda': ['The numbers update by themselves when there is a sale', 'Les chiffres se mettent à jour tout seuls à chaque vente'],
   'Previsão': ['Forecast', 'Prévision'],
-  'Conta com as vendas dos últimos {n} dias, com mais peso na última semana. A sugestão chega para os dias escolhidos e ainda deixa o stock mínimo.': ['Based on sales from the last {n} days, with more weight on the last week. The suggestion covers the chosen days and still leaves the minimum stock.', 'Basé sur les ventes des {n} derniers jours, avec plus de poids sur la dernière semaine. La suggestion couvre les jours choisis et laisse encore le stock minimum.'],
   'Comprar para': ['Buy for', 'Acheter pour'],
   '7 dias': ['7 days', '7 jours'],
   '14 dias': ['14 days', '14 jours'],

@@ -53,8 +53,6 @@ Para experimentar, usa o site de demonstração ou a tua própria cópia com Doc
 - O limite de pedidos e as tentativas de login ficam na memória do servidor: com vários servidores, cada um conta à parte.
 - O CSP do site ainda permite `'unsafe-inline'` nos scripts, porque o Next.js mete scripts na página.
 
----
-
 ## Security policy
 
 **Reporting:** please do not open a public issue. Use **Report a vulnerability** in this repository's **Security** tab, so the report stays private. Say what you found, how to reproduce it and what an attacker could do. You will get an answer within a week. Test on the demo site or on your own Docker copy, and do not try to take the server down or touch accounts that are not yours.
