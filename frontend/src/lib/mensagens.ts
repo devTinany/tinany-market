@@ -24,7 +24,7 @@ export const mensagens: Record<string, [string, string]> = {
   'id do produto inválido': ['invalid product id', 'identifiant du produit invalide'],
   'categoria já existe': ['this category already exists', 'cette catégorie existe déjà'],
   'as observações são demasiado longas': ['the notes are too long', 'les observations sont trop longues'],
-  'a senha deve ter entre 6 e 72 caracteres': ['the password must have between 6 and 72 characters', 'le mot de passe doit avoir entre 6 et 72 caractères'],
+  'a senha deve ter entre 8 e 72 caracteres': ['the password must have between 8 and 72 characters', 'le mot de passe doit avoir entre 8 et 72 caractères'],
   'a imagem tem de ser JPG, PNG ou WEBP': ['the image must be JPG, PNG or WEBP', 'l\'image doit être en JPG, PNG ou WEBP'],
   'email inválido': ['invalid email', 'email invalide'],
   'Não é possível eliminar: existem produtos associados.': ['Cannot delete: there are products linked to it.', 'Impossible de supprimer : des produits y sont associés.'],

@@ -4,14 +4,28 @@ const cors = require("cors")
 const swagger = require("swagger-ui-express")
 const { pasta } = require("./servicos/imagemService")
 const documentacao = require("./docs/openapi")
+const limitarPedidos = require("./middleware/limite")
 
 const app = express()
 app.disable("x-powered-by")
 // atras de um proxy (nginx, por exemplo) o ip verdadeiro vem no cabecalho
 if (process.env.PROXY === "1") app.set("trust proxy", 1)
 
+// a api so devolve json e ficheiros: o navegador nao precisa de correr nada vindo daqui
+const politica = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+// a pagina /docs precisa dos seus scripts e estilos
+const politicaDocs = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+
 app.use((req, res, next) => {
-    res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" })
+    res.set({
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": req.path.startsWith("/docs") ? politicaDocs : politica,
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()"
+    })
     next()
 })
 
@@ -19,9 +33,10 @@ app.use((req, res, next) => {
 const origens = [process.env.FRONTEND_URL?.replace(/\/$/, "")].filter(Boolean)
 if (process.env.NODE_ENV !== "production") origens.push(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/)
 app.use(cors({ origin: origens, maxAge: 600 }))
+app.use(limitarPedidos())
 // a assinatura do whatsapp confere-se com o texto original, antes do json
 app.use("/whatsapp/webhook", express.raw({ type: "*/*" }), require("./routes/webhook"))
-app.use(express.json())
+app.use(express.json({ limit: "100kb" }))
 
 app.use("/", require("./routes/login"))
 app.use("/usuarios", require("./routes/usuarios"))

@@ -6,6 +6,10 @@ if (!process.env.JWT_SECRET) {
     console.error("falta o JWT_SECRET no .env")
     process.exit(1)
 }
+// uma chave curta adivinha-se depressa
+if (process.env.JWT_SECRET.length < 32) {
+    console.warn("aviso: o JWT_SECRET devia ter pelo menos 32 caracteres")
+}
 
 const app = require("./app")
 

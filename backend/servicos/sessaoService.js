@@ -3,19 +3,22 @@ const jwt = require("jsonwebtoken")
 const conexao = require("../database/conexao")
 const { lembrar, esquecerAcessos } = require("./memoria")
 
+// so aceita tokens assinados com este algoritmo, nunca o que vem escrito no token
+const algoritmo = "HS256"
+
 async function criarSessao(usuarioId, navegador) {
     // as que passaram de 1 hora ja nao servem
     await conexao.query("delete from sessoes where criada_em < now() - interval 1 hour")
     let id = crypto.randomUUID()
     await conexao.query("insert into sessoes (id, usuario_id, navegador) values (?, ?, ?)", [id, usuarioId, navegador?.slice(0, 255) || null])
-    return jwt.sign({ id: usuarioId, sessao: id }, process.env.JWT_SECRET, { expiresIn: "1h" })
+    return jwt.sign({ id: usuarioId, sessao: id }, process.env.JWT_SECRET, { expiresIn: "1h", algorithm: algoritmo })
 }
 
 // devolve a conta da sessao, ou undefined se ja foi terminada
 async function lerSessao(token) {
     let dados
     try {
-        dados = jwt.verify(token, process.env.JWT_SECRET)
+        dados = jwt.verify(token, process.env.JWT_SECRET, { algorithms: [algoritmo] })
     } catch {
         return undefined
     }

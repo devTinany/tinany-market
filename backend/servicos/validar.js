@@ -2,7 +2,7 @@
 const texto = (v) => (typeof v === "string" ? v.trim() : "")
 const emailValido = (v) => v.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 // o bcrypt so le os primeiros 72 bytes
-const senhaValida = (v) => typeof v === "string" && v.length >= 6 && Buffer.byteLength(v) <= 72
+const senhaValida = (v) => typeof v === "string" && v.length >= 8 && Buffer.byteLength(v) <= 72
 
 function dataValida(d) {
     if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false

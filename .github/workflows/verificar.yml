@@ -5,6 +5,10 @@ on:
   push:
   pull_request:
 
+# o token do github so precisa de ler o codigo
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Testes do backend
@@ -37,6 +41,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      # falha se uma biblioteca que vai para o servidor tiver uma falha grave conhecida
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
 
   frontend:
@@ -53,6 +59,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run build
 
@@ -76,6 +83,11 @@ jobs:
           curl -fsS -X POST http://localhost:4000/login \
             -H "Content-Type: application/json" \
             -d '{"email":"visitante@tinany.test","senha":"visitante2026"}' | grep -q token
+      - name: Ver as regras de seguranca
+        run: |
+          curl -fsSI http://localhost:4001 | grep -qi "content-security-policy: default-src 'self'"
+          curl -fsSI http://localhost:4001 | grep -qi "x-frame-options: deny"
+          curl -sSI http://localhost:4000/produtos | grep -qi "content-security-policy: default-src 'none'"
       - name: Desligar
         if: always()
         run: docker compose down -v

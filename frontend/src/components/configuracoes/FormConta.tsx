@@ -55,7 +55,7 @@ export default function FormConta({ conta, niveis, onGuardada }: FormContaProps)
     <form onSubmit={guardar} className="space-y-4">
       <Campo rotulo={t('Nome')} {...campo('nome')} maxLength={100} required />
       <Campo rotulo={t('Email')} type="email" {...campo('email')} maxLength={150} autoComplete="off" required />
-      <CampoSenha rotulo={conta ? t('Senha nova (vazio para manter)') : t('Senha (mínimo 6 caracteres)')} {...campo('senha')} minLength={6} maxLength={72} autoComplete="new-password" required={!conta} />
+      <CampoSenha rotulo={conta ? t('Senha nova (vazio para manter)') : t('Senha (mínimo 8 caracteres)')} {...campo('senha')} minLength={8} maxLength={72} autoComplete="new-password" required={!conta} />
       {!propria && (
         <div>
           <Selecao rotulo={t('Nível')} {...campo('nivel')} required opcoes={niveis.map((n) => ({ valor: n.id, texto: t(n.nome) }))} />

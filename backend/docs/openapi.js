@@ -121,7 +121,7 @@ const paths = {
         corpo: obj({ email: texto() }, ["email"]), erros: [400, 429]
     }) },
     "/nova-senha": { post: rota("Entrada", "Mudar a senha com o código do link recebido", {
-        publica: true, corpo: obj({ codigo: texto(), senha: { type: "string", minLength: 6, maxLength: 72 } }, ["codigo", "senha"]), erros: [400]
+        publica: true, corpo: obj({ codigo: texto(), senha: { type: "string", minLength: 8, maxLength: 72 } }, ["codigo", "senha"]), erros: [400]
     }) },
 
     // acessos
@@ -138,7 +138,7 @@ const paths = {
     // utilizadores e perfil
     "/usuarios": {
         get: rota("Utilizadores", "Listar as contas", { quem: admin }),
-        post: rota("Utilizadores", "Criar uma conta", { quem: admin, codigo: 201, corpo: obj({ nome: texto(100), email: texto(), senha: { type: "string", minLength: 6, maxLength: 72 }, nivel_acesso_id: inteiro }, ["nome", "email", "senha", "nivel_acesso_id"]), erros: [400, 409] })
+        post: rota("Utilizadores", "Criar uma conta", { quem: admin, codigo: 201, corpo: obj({ nome: texto(100), email: texto(), senha: { type: "string", minLength: 8, maxLength: 72 }, nivel_acesso_id: inteiro }, ["nome", "email", "senha", "nivel_acesso_id"]), erros: [400, 409] })
     },
     "/usuarios/{id}": {
         put: rota("Utilizadores", "Mudar uma conta ou bloqueá-la", { id: true, quem: admin, descricao: "A senha é opcional na edição.", corpo: obj({ nome: texto(100), email: texto(), senha: texto(72), nivel_acesso_id: inteiro, bloqueado: sim }, ["nome", "email", "nivel_acesso_id", "bloqueado"]), erros: [400, 404, 409] }),
@@ -153,7 +153,7 @@ const paths = {
         delete: rota("Perfil", "Tirar a minha foto")
     },
     "/perfil/preferencias": { put: rota("Perfil", "Guardar preferências (tema, idioma e outras)", { corpo: { type: "object" }, erros: [400] }) },
-    "/perfil/senha": { put: rota("Perfil", "Mudar a minha senha", { descricao: "Termina as outras sessões abertas.", corpo: obj({ atual: texto(), nova: { type: "string", minLength: 6, maxLength: 72 } }, ["atual", "nova"]), erros: [400] }) },
+    "/perfil/senha": { put: rota("Perfil", "Mudar a minha senha", { descricao: "Termina as outras sessões abertas.", corpo: obj({ atual: texto(), nova: { type: "string", minLength: 8, maxLength: 72 } }, ["atual", "nova"]), erros: [400] }) },
     "/perfil/sessoes": {
         get: rota("Perfil", "Ver onde tenho sessões abertas"),
         delete: rota("Perfil", "Terminar todas as outras sessões")

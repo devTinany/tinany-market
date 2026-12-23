@@ -31,11 +31,11 @@ function NovaSenha() {
   }
 
   return (
-    <CaixaEntrada titulo={t('Nova Senha')} texto={t('Escolhe uma senha com pelo menos 6 caracteres')}>
+    <CaixaEntrada titulo={t('Nova Senha')} texto={t('Escolhe uma senha com pelo menos 8 caracteres')}>
       <Aviso>{erro}</Aviso>
       {pronto ? <Aviso bom>{t('Senha alterada. Já podes entrar com a nova.')}</Aviso> : (
         <form onSubmit={guardar} className="flex flex-col gap-3">
-          <input type="password" aria-label={t('Senha nova')} placeholder={t('Senha nova')} autoComplete="new-password" minLength={6} maxLength={72} value={senha} onChange={(e) => setSenha(e.target.value)} required className={classeCampo} />
+          <input type="password" aria-label={t('Senha nova')} placeholder={t('Senha nova')} autoComplete="new-password" minLength={8} maxLength={72} value={senha} onChange={(e) => setSenha(e.target.value)} required className={classeCampo} />
           <input type="password" aria-label={t('Repetir a senha')} placeholder={t('Repetir a senha')} autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} required className={classeCampo} />
           <button type="submit" disabled={ocupado} className={classeBotao}>{ocupado ? t('A guardar...') : t('Guardar senha')}</button>
         </form>

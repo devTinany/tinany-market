@@ -104,7 +104,7 @@ cd backend
 npm test
 ```
 
-They cover login and sessions, the permissions of each access level and sales (stock, cart and a sale that is never half saved). They also run on GitHub on every push, together with the frontend lint and build and a full Docker start.
+They cover login and sessions, the permissions of each access level, sales (stock, cart and a sale that is never half saved) and security: every private route requested without a session, forged tokens, bad SQL and files, headers and the rate limit. They also run on GitHub on every push, together with the frontend lint and build, `npm audit`, CodeQL analysis and a full Docker start.
 
 ## Try it with demo data
 The project ships with made-up data to see everything working: two years of sales, 54 products, customers, orders, promotions and accounts with different access levels.
@@ -126,6 +126,8 @@ Then sign in with the visitor account: `visitante@tinany.test` / `visitante2026`
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Sending password recovery emails |
 | `BREVO_API_KEY` | Sends the emails through the Brevo API, for servers that block SMTP |
 | `COPIAS_EXTRA` | Extra folder to keep the backups |
+| `PROXY` | `1` when the API is behind a proxy (nginx, for example), to count requests by the real IP |
+| `LIMITE_PEDIDOS` | Requests per minute each IP can make (600 by default) |
 | `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Demo site: resets the data every night, visitor account and password of the other accounts |
 | `DEMO_DONO`, `DEMO_DONO_NOME` | Owner admin account on the demo, kept from one night to the next with its own password |
 | `NEXT_PUBLIC_API_URL` | API address, in the frontend |
@@ -153,6 +155,15 @@ servidor/   Templates to host the system on a Linux server
 - **Read-only audit log:** every change to a price, stock, account, permission or cash register keeps who made it and the value before and after. Passwords never go into the log.
 - **Cost saved with each sale**, so report profits do not change when the cost price changes.
 - **Demo mode:** the data goes back to the start every night, with the dates moved to the current day, and the visitor account cannot change accounts, passwords or backups.
+
+## Security
+What is in place and how to report a flaw without making it public: [SECURITY.md](SECURITY.md).
+
+- bcrypt passwords, 1-hour revocable sessions and HS256-only tokens.
+- Permissions checked on the server on every route, and a test that requests every private route without a session.
+- Always parameterised SQL, content-checked files and a per-IP rate limit.
+- Content-Security-Policy and security headers on the site and the API.
+- `npm audit`, CodeQL and Dependabot on GitHub.
 
 ## Next steps
 - [ ] Run the real store on its own server, with a domain and HTTPS

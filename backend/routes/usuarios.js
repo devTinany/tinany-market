@@ -25,7 +25,7 @@ const validar = (nova) => (req, res, next) => {
     let email = texto(c.email)
     if (!nome || nome.length > 100) return erro("escreve um nome até 100 caracteres")
     if (!emailValido(email)) return erro("email inválido")
-    if ((nova || c.senha) && !senhaValida(c.senha)) return erro("a senha deve ter entre 6 e 72 caracteres")
+    if ((nova || c.senha) && !senhaValida(c.senha)) return erro("a senha deve ter entre 8 e 72 caracteres")
     if (!Number.isInteger(c.nivel_acesso_id)) return erro("escolhe o nível")
     if (!nova && typeof c.bloqueado !== "boolean") return erro("dados inválidos")
     req.dados = { nome, email, senha: c.senha || null, nivelId: c.nivel_acesso_id, bloqueado: c.bloqueado }

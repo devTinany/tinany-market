@@ -58,7 +58,7 @@ router.post("/recuperar-senha", (req, res) => {
 router.post("/nova-senha", async (req, res) => {
     let { codigo, senha } = req.body || {}
     if (typeof codigo !== "string" || !/^[0-9a-f]{64}$/.test(codigo)) return res.status(400).json({ mensagem: "este link já não é válido, pede outro" })
-    if (!senhaValida(senha)) return res.status(400).json({ mensagem: "a senha deve ter entre 6 e 72 caracteres" })
+    if (!senhaValida(senha)) return res.status(400).json({ mensagem: "a senha deve ter entre 8 e 72 caracteres" })
     try {
         await usarRecuperacao(codigo, senha)
         res.status(200).json({ mensagem: "senha alterada" })

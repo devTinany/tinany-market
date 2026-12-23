@@ -104,7 +104,7 @@ cd backend
 npm test
 ```
 
-Cobrem o login e as sessões, as permissões de cada nível de acesso e as vendas (stock, carrinho e a venda que não fica gravada a meio). Correm também no GitHub em cada envio, junto com o lint e o build do frontend e um arranque completo com Docker.
+Cobrem o login e as sessões, as permissões de cada nível de acesso, as vendas (stock, carrinho e a venda que não fica gravada a meio) e a segurança: cada rota privada pedida sem sessão, tokens falsificados, SQL e ficheiros maus, cabeçalhos e limite de pedidos. Correm também no GitHub em cada envio, junto com o lint e o build do frontend, o `npm audit`, a análise do CodeQL e um arranque completo com Docker.
 
 ## Experimentar com dados de demonstração
 O projeto traz dados inventados para ver tudo a funcionar: vendas de dois anos, 54 produtos, clientes, encomendas, promoções e contas de vários níveis.
@@ -126,6 +126,8 @@ Depois entra com a conta de visita: `visitante@tinany.test` / `visitante2026`.
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Envio de emails de recuperação de senha |
 | `BREVO_API_KEY` | Envia os emails pela API do Brevo, para servidores que bloqueiam o SMTP |
 | `COPIAS_EXTRA` | Pasta extra para guardar as cópias de segurança |
+| `PROXY` | `1` quando a API está atrás de um proxy (nginx, por exemplo), para contar os pedidos pelo IP verdadeiro |
+| `LIMITE_PEDIDOS` | Pedidos por minuto que cada IP pode fazer (por omissão 600) |
 | `DEMO`, `DEMO_VISITA`, `DEMO_SENHA` | Site de demonstração: repõe os dados todas as noites, conta de visita e senha das outras contas |
 | `DEMO_DONO`, `DEMO_DONO_NOME` | Conta admin do dono na demonstração, que fica de uma noite para a outra com a sua senha |
 | `NEXT_PUBLIC_API_URL` | Endereço da API, no frontend |
@@ -153,6 +155,15 @@ servidor/   Modelos para alojar o sistema num servidor Linux
 - **Registo de auditoria só de leitura:** cada mudança de preço, stock, conta, permissão ou caixa fica com quem a fez, o valor de antes e o de depois. As senhas nunca entram no registo.
 - **Custo guardado em cada venda**, para o lucro dos relatórios não mudar quando o preço de custo muda.
 - **Modo de demonstração:** os dados voltam ao início todas as noites, com as datas acertadas ao dia de hoje, e a conta de visita não pode mexer em contas, senhas nem cópias de segurança.
+
+## Segurança
+O que está feito e como avisar de uma falha sem a tornar pública: [SECURITY.md](SECURITY.md).
+
+- Senhas com bcrypt, sessões de 1 hora que se podem terminar e tokens só com HS256.
+- Permissões confirmadas no servidor em todas as rotas, e um teste que pede cada rota privada sem sessão.
+- SQL sempre com parâmetros, ficheiros confirmados pelo conteúdo e limite de pedidos por IP.
+- Content-Security-Policy e cabeçalhos de segurança no site e na API.
+- `npm audit`, CodeQL e Dependabot no GitHub.
 
 ## Próximos passos
 - [ ] Pôr a loja real a funcionar num servidor próprio, com domínio e HTTPS
