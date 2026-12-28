@@ -14,6 +14,12 @@ function obterCarrinho(usuarioId) {
     return carrinhos[usuarioId]
 }
 
+// pelo id, ou pelo codigo de barras quando vem do leitor
+async function buscarProduto(valor, campo = "id") {
+    let [produtos] = await conexao.query("select id, nome, preco, estoque, imagem, categoria_id from produtos where ?? = ?", [campo, valor])
+    return produtos[0]
+}
+
 async function calcularTotais(carrinho) {
     let promocoes = await listarPromocoesAtivas()
     for (let item of carrinho.itens) {
@@ -123,6 +129,7 @@ async function fecharCarrinho(usuarioId, totalVisto, gravar) {
 module.exports = {
     fecharCarrinho,
     obterCarrinho,
+    buscarProduto,
     atualizarPrecos,
     adicionarItem,
     removerItem,

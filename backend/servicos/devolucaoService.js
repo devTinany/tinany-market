@@ -35,74 +35,94 @@ async function devolverPagamentos(con, vendaId, valor) {
     return dinheiro
 }
 
+async function lerVendaPaga(con, vendaId) {
+    let [[venda]] = await con.query("select * from vendas where id = ? for update", [vendaId])
+    if (!venda) throw erroPedido("venda não encontrada", 404)
+    if (venda.status !== "paga") throw erroPedido("só se devolvem produtos de uma venda paga")
+    return venda
+}
+
+function verificarPedidos(itens, devolver) {
+    for (let [id, quantidade] of devolver) {
+        let item = itens.find(i => i.id === id)
+        if (!item) throw erroPedido("esse produto não está nesta venda")
+        if (quantidade > item.quantidade) throw erroPedido(`só há ${item.quantidade} para devolver`)
+    }
+    if (itens.every(i => devolver.get(i.id) === i.quantidade)) throw erroPedido("para devolver tudo, cancela a venda")
+}
+
+async function reporStock(con, venda, item, quantidade, usuarioId) {
+    let [[produto]] = await con.query("select estoque from produtos where id = ? for update", [item.produto_id])
+    await mudarStock(con, item.produto_id, produto.estoque, quantidade, "entrada", `Devolução da venda ${venda.numero_venda}`, usuarioId)
+}
+
+// tira as unidades da linha da venda, ou a linha toda quando nao sobra nada
+async function tirarDaVenda(con, item, quantidade, valor) {
+    item.quantidade -= quantidade
+    if (item.quantidade === 0) return con.query("delete from itens_venda where id = ?", [item.id])
+
+    item.subtotal = Math.round(item.quantidade * centimos(item.preco_unitario)) / 100
+    if (item.a_pagar !== null) item.a_pagar = (centimos(item.a_pagar) - valor) / 100
+    await con.query("update itens_venda set quantidade = ?, subtotal = ?, a_pagar = ? where id = ?", [item.quantidade, item.subtotal, item.a_pagar, item.id])
+}
+
+// devolve o novo total da venda
+async function acertarVenda(con, venda, itens, valor, custoDevolvido) {
+    let ficam = itens.filter(i => i.quantidade > 0)
+    let total = (centimos(venda.total) - valor) / 100
+    // o desconto e sempre a diferenca entre os produtos e o total
+    let desconto = Math.max(0, ficam.reduce((acc, i) => acc + centimos(i.subtotal), 0) - centimos(total)) / 100
+    let totalIva = resumoIva(ficam).reduce((acc, i) => acc + i.iva, 0)
+    let custo = venda.custo === null ? null : Number(venda.custo) - custoDevolvido
+    await con.query("update vendas set total = ?, desconto = ?, custo = ?, total_iva = ? where id = ?", [total, desconto, custo, totalIva, venda.id])
+    return total
+}
+
+async function tirarDoCaixa(con, venda, dinheiro, usuarioId) {
+    if (dinheiro === 0) return
+    let caixa = await bloquearCaixa(con, "usuario_id", usuarioId)
+    if (!caixa) throw erroPedido("abre o caixa para devolver o dinheiro desta venda")
+    await gravarMovimento(con, caixa, "saida", dinheiro / 100, `Devolução da venda ${venda.numero_venda}`)
+}
+
+async function tirarPontos(con, venda, total, valor) {
+    if (!venda.cliente_id) return
+    await con.query(
+        "update clientes set pontos = greatest(0, pontos - ?), total_compras = greatest(0, total_compras - ?) where id = ?",
+        [pontosDaVenda(venda.total) - pontosDaVenda(total), valor / 100, venda.cliente_id]
+    )
+}
+
 // pedidos: [{ item_id, quantidade }]
 async function devolverItens(vendaId, pedidos, motivo, voltaAoStock, usuarioId) {
     await Promise.all([garantirTabela(), validades.garantirTabela()])
     return transacao(async (con) => {
-        let [[venda]] = await con.query("select * from vendas where id = ? for update", [vendaId])
-        if (!venda) throw erroPedido("venda não encontrada", 404)
-        if (venda.status !== "paga") throw erroPedido("só se devolvem produtos de uma venda paga")
-
+        let venda = await lerVendaPaga(con, vendaId)
         let [itens] = await con.query("select * from itens_venda where venda_id = ? order by produto_id, id for update", [vendaId])
         let devolver = new Map(pedidos.map(p => [p.item_id, p.quantidade]))
-        for (let [id, quantidade] of devolver) {
-            let item = itens.find(i => i.id === id)
-            if (!item) throw erroPedido("esse produto não está nesta venda")
-            if (quantidade > item.quantidade) throw erroPedido(`só há ${item.quantidade} para devolver`)
-        }
-        if (itens.every(i => devolver.get(i.id) === i.quantidade)) throw erroPedido("para devolver tudo, cancela a venda")
+        verificarPedidos(itens, devolver)
 
         let valor = 0
-        let custo = Number(venda.custo)
+        let custo = 0
         for (let item of itens) {
             let quantidade = devolver.get(item.id)
             if (!quantidade) continue
             let parte = valorDevolvido(item, quantidade, venda)
             valor += parte
-            custo -= Number(item.preco_custo) * quantidade
+            custo += Number(item.preco_custo) * quantidade
 
-            if (voltaAoStock) {
-                let [[produto]] = await con.query("select estoque from produtos where id = ? for update", [item.produto_id])
-                await mudarStock(con, item.produto_id, produto.estoque, quantidade, "entrada", `Devolução da venda ${venda.numero_venda}`, usuarioId)
-            }
+            if (voltaAoStock) await reporStock(con, venda, item, quantidade, usuarioId)
             await con.query(
                 "insert into devolucoes (venda_id, produto_id, quantidade, valor, voltou_ao_stock, motivo, usuario_id) values (?, ?, ?, ?, ?, ?, ?)",
                 [vendaId, item.produto_id, quantidade, parte / 100, voltaAoStock ? 1 : 0, motivo, usuarioId]
             )
-
-            item.quantidade -= quantidade
-            if (item.quantidade === 0) {
-                await con.query("delete from itens_venda where id = ?", [item.id])
-                continue
-            }
-            item.subtotal = Math.round(item.quantidade * centimos(item.preco_unitario)) / 100
-            if (item.a_pagar !== null) item.a_pagar = (centimos(item.a_pagar) - parte) / 100
-            await con.query("update itens_venda set quantidade = ?, subtotal = ?, a_pagar = ? where id = ?", [item.quantidade, item.subtotal, item.a_pagar, item.id])
+            await tirarDaVenda(con, item, quantidade, parte)
         }
 
-        let ficam = itens.filter(i => i.quantidade > 0)
-        let total = (centimos(venda.total) - valor) / 100
-        // o desconto e sempre a diferenca entre os produtos e o total
-        let desconto = Math.max(0, ficam.reduce((acc, i) => acc + centimos(i.subtotal), 0) - centimos(total)) / 100
-        let totalIva = resumoIva(ficam).reduce((acc, i) => acc + i.iva, 0)
-        await con.query(
-            "update vendas set total = ?, desconto = ?, custo = ?, total_iva = ? where id = ?",
-            [total, desconto, venda.custo === null ? null : custo, totalIva, vendaId]
-        )
-
+        let total = await acertarVenda(con, venda, itens, valor, custo)
         let dinheiro = await devolverPagamentos(con, vendaId, valor)
-        if (dinheiro > 0) {
-            let caixa = await bloquearCaixa(con, "usuario_id", usuarioId)
-            if (!caixa) throw erroPedido("abre o caixa para devolver o dinheiro desta venda")
-            await gravarMovimento(con, caixa, "saida", dinheiro / 100, `Devolução da venda ${venda.numero_venda}`)
-        }
-
-        if (venda.cliente_id) {
-            await con.query(
-                "update clientes set pontos = greatest(0, pontos - ?), total_compras = greatest(0, total_compras - ?) where id = ?",
-                [pontosDaVenda(venda.total) - pontosDaVenda(total), valor / 100, venda.cliente_id]
-            )
-        }
+        await tirarDoCaixa(con, venda, dinheiro, usuarioId)
+        await tirarPontos(con, venda, total, valor)
         return { venda_id: vendaId, numero_venda: venda.numero_venda, valor: valor / 100, dinheiro: dinheiro / 100, total }
     })
 }

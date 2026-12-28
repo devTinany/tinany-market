@@ -10,6 +10,12 @@ async function listarCategorias() {
     return categorias
 }
 
+// so o id e o nome, para as listas de escolha
+async function listarNomes() {
+    let [categorias] = await conexao.query("select id, nome from categorias order by nome asc")
+    return categorias
+}
+
 async function criarCategoria(nome, descricao) {
     let [resultado] = await conexao.query(
         "insert into categorias (nome, descricao) values (?, ?)",
@@ -50,6 +56,7 @@ async function contarProdutosPorCategoria(categoriaId) {
 
 module.exports = {
     listarCategorias,
+    listarNomes,
     criarCategoria,
     alterarCategoria,
     eliminarCategoria,

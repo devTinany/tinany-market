@@ -1,5 +1,4 @@
 const express = require("express")
-const conexao = require("../database/conexao")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const carrinhoService = require("../servicos/carrinhoService")
@@ -19,12 +18,6 @@ router.use((req, res, next) => {
 
 const idValido = (id) => Number.isInteger(id) && id > 0
 
-// pelo id, ou pelo codigo de barras quando vem do leitor
-async function buscarProduto(valor, campo = "id") {
-    let [produtos] = await conexao.query("select id, nome, preco, estoque, imagem, categoria_id from produtos where ?? = ?", [campo, valor])
-    return produtos[0]
-}
-
 router.get("/", async (req, res) => {
     try {
         let { carrinho } = await carrinhoService.atualizarPrecos(req.usuario.id)
@@ -41,7 +34,7 @@ router.post("/adicionar", async (req, res) => {
     if (!idValido(quantidade)) return res.status(400).json({ mensagem: "quantidade inválida" })
 
     try {
-        let produto = comCodigo ? await buscarProduto(codigo_barras, "codigo_barras") : await buscarProduto(produto_id)
+        let produto = comCodigo ? await carrinhoService.buscarProduto(codigo_barras, "codigo_barras") : await carrinhoService.buscarProduto(produto_id)
         if (!produto) return res.status(404).json({ mensagem: comCodigo ? `nenhum produto com o código ${codigo_barras}` : "produto não encontrado" })
 
         let item = carrinhoService.obterCarrinho(req.usuario.id).itens.find(i => i.produto_id === produto.id)
@@ -63,7 +56,7 @@ router.put("/atualizar", async (req, res) => {
     }
     try {
         if (quantidade > 0) {
-            let produto = await buscarProduto(produto_id)
+            let produto = await carrinhoService.buscarProduto(produto_id)
             if (!produto) return res.status(404).json({ mensagem: "produto não encontrado" })
             if (quantidade > produto.estoque) {
                 return res.status(400).json({ mensagem: `stock insuficiente, disponível: ${produto.estoque}` })

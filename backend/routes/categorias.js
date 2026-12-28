@@ -1,10 +1,10 @@
 const express = require("express")
-const conexao = require("../database/conexao")
 const verificarToken = require("../middleware/auth")
 const verificarAdmin = require("../middleware/admin")
 const auditoria = require("../middleware/auditoria")
 const {
     listarCategorias,
+    listarNomes,
     criarCategoria,
     alterarCategoria,
     eliminarCategoria,
@@ -22,8 +22,7 @@ router.get("/", verificarToken, async (req, res) => {
 
 router.get("/lista", verificarToken, async (req, res) => {
     try {
-        let [categorias] = await conexao.query("select id, nome from categorias order by nome asc")
-        res.json(categorias)
+        res.json(await listarNomes())
     } catch (erro) { res.status(500).json({ mensagem: "erro" }) }
 })
 

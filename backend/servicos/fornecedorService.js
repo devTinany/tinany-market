@@ -9,6 +9,12 @@ async function listarFornecedores() {
     return fornecedores
 }
 
+// so o id e o nome, para as listas de escolha
+async function listarNomes() {
+    let [fornecedores] = await conexao.query("select id, nome from fornecedores order by nome asc")
+    return fornecedores
+}
+
 async function criarFornecedor(nome, contacto, email) {
     let [resultado] = await conexao.query(
         "INSERT INTO fornecedores (nome, contacto, email) VALUES (?, ?, ?)",
@@ -57,4 +63,4 @@ async function eliminarFornecedor(id) {
     return resultado.affectedRows > 0
 }
 
-module.exports = { listarFornecedores, criarFornecedor, alterarFornecedor, eliminarFornecedor }
+module.exports = { listarFornecedores, listarNomes, criarFornecedor, alterarFornecedor, eliminarFornecedor }
