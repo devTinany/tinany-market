@@ -15,11 +15,12 @@ import { useTelemovel } from '@/lib/telemovel'
 import { nomeMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
 import { buscarLoja } from '@/services/loja'
-import { buscarVenda, descarregarRecibo, imprimirRecibo } from '@/services/vendas'
+import { buscarVenda, cobrarVenda, descarregarRecibo, imprimirRecibo } from '@/services/vendas'
 import type { DetalheVenda } from '@/types'
 import Estado from './Estado'
 import FormCancelar from './FormCancelar'
 import FormCobrar from './FormCobrar'
+import FormDevolver from './FormDevolver'
 import VendaPaga from './VendaPaga'
 
 interface DetalheFaturaProps {
@@ -35,8 +36,9 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
   const [venda, setVenda] = useState<DetalheVenda | null>(null)
   const [versao, setVersao] = useState(0)
   const [erro, setErro] = useState('')
-  const [janela, setJanela] = useState<'cobrar' | 'cancelar' | 'paga' | null>(cobrarLogo ? 'cobrar' : null)
+  const [janela, setJanela] = useState<'cobrar' | 'cancelar' | 'devolver' | 'paga' | null>(cobrarLogo ? 'cobrar' : null)
   const [troco, setTroco] = useState<number | null>(null)
+  const [devolvido, setDevolvido] = useState<{ valor: number; dinheiro: number } | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -100,6 +102,13 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
         </p>
       )}
 
+      {devolvido && (
+        <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">
+          {t('Devolução registada. Dá ao cliente:')} <strong>{formatarKz(devolvido.valor)}</strong>
+          {devolvido.valor > devolvido.dinheiro && ` (${t('{valor} pelo meio com que pagou', { valor: formatarKz(devolvido.valor - devolvido.dinheiro) })})`}
+        </p>
+      )}
+
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {dados.map(([nome, valor]) => (
           <div key={nome}>
@@ -139,6 +148,20 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
         </div>
       )}
 
+      {venda.devolucoes?.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-bold text-gray-900">{t('Devolvido pelo cliente')}</h3>
+          <ul className="space-y-2 text-sm text-gray-700">
+            {venda.devolucoes.map((d) => (
+              <li key={d.id}>
+                <p className="flex justify-between gap-3"><span>{d.produto_nome} ({d.quantidade}x)</span><span className="whitespace-nowrap">{formatarKz(d.valor)}</span></p>
+                <p className="text-xs text-gray-600 break-words">{formatarData(d.criado_em)}, {d.motivo}{!d.voltou_ao_stock && ` (${t('não voltou ao stock')})`}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <Alerta>{erro}</Alerta>
       <div className="space-y-3">
         {venda.status === 'pendente' && pode('vendas.criar') && (
@@ -150,16 +173,22 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
             <Botao variante="claro" onClick={recibo} className="flex items-center justify-center gap-2"><Download size={16} /> {t('Descarregar recibo')}</Botao>
           </div>
         )}
+        {venda.status === 'paga' && pode('vendas.cancelar') && (venda.itens.length > 1 || venda.itens[0]?.quantidade > 1) && (
+          <Botao variante="claro" onClick={() => setJanela('devolver')} className="w-full">{t('Devolver produtos')}</Botao>
+        )}
         {venda.status !== 'cancelada' && pode('vendas.cancelar') && (
           <button type="button" onClick={() => setJanela('cancelar')} className="w-full px-5 py-3 text-sm font-semibold text-red-600 bg-white rounded-lg hover:bg-red-50">{t('Cancelar venda')}</button>
         )}
       </div>
 
       <Modal aberto={janela === 'cobrar' && venda.status === 'pendente'} titulo={t('Cobrar')} onFechar={() => setJanela((j) => (j === 'cobrar' ? null : j))}>
-        <FormCobrar venda={venda} onCobrada={cobrada} />
+        <FormCobrar total={venda.total} cobrar={(p) => cobrarVenda(venda.id, p)} onCobrada={cobrada} />
       </Modal>
       <Modal aberto={janela === 'paga'} titulo={t('Venda paga')} onFechar={() => setJanela(null)}>
         <VendaPaga numero={venda.numero_venda} total={venda.total} troco={troco ?? 0} erro={erro} onImprimir={imprimir} onDescarregar={recibo} />
+      </Modal>
+      <Modal aberto={janela === 'devolver'} titulo={t('Devolver produtos')} onFechar={() => setJanela(null)}>
+        <FormDevolver venda={venda} onDevolvido={(resultado) => { setDevolvido(resultado); setTroco(null); atualizar() }} />
       </Modal>
       <Modal aberto={janela === 'cancelar'} titulo={t('Cancelar venda')} onFechar={() => setJanela(null)}>
         <FormCancelar venda={venda} onCancelada={atualizar} />

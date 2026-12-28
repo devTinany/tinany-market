@@ -3,7 +3,8 @@ import type { AlertaStock, Conversa, Mensagem, ResumoNotificacoes } from '@/type
 
 export async function buscarResumo() {
   const { data } = await api.get<ResumoNotificacoes>('/notificacoes/resumo')
-  return data
+  // o servidor pode ainda ser de uma versao sem validades
+  return { ...data, validades: data.validades ?? 0 }
 }
 
 export async function listarAlertas() {

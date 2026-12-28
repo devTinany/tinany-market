@@ -4,21 +4,21 @@ const PDFDocument = require("pdfkit")
 const textos = {
     pt: {
         local: "pt-AO", tel: "tel", nif: "nif", numero: "recibo n", data: "data", vendedor: "vendedor", cliente: "cliente", nifCliente: "nif cliente",
-        qtd: "qtd", produto: "produto", preco: "preço", total: "total", subtotal: "subtotal", desconto: "desconto", pago: "pago", troco: "troco", taxa: "taxa", base: "base", iva: "iva",
+        qtd: "qtd", produto: "produto", preco: "preço", total: "total", subtotal: "subtotal", desconto: "desconto", pago: "pago", troco: "troco", devolvido: "devolvido", taxa: "taxa", base: "base", iva: "iva",
         metodos: { dinheiro: "dinheiro", cartao: "cartão", multicaixa: "multicaixa express", transferencia: "transferência" },
         avisos: { pendente: "POR PAGAR", cancelada: "VENDA CANCELADA" },
         obrigado: "Obrigado pela preferência!", volte: "volte sempre"
     },
     en: {
         local: "en-GB", tel: "tel", nif: "tax id", numero: "receipt no", data: "date", vendedor: "seller", cliente: "customer", nifCliente: "customer tax id",
-        qtd: "qty", produto: "product", preco: "price", total: "total", subtotal: "subtotal", desconto: "discount", pago: "paid", troco: "change", taxa: "rate", base: "net", iva: "vat",
+        qtd: "qty", produto: "product", preco: "price", total: "total", subtotal: "subtotal", desconto: "discount", pago: "paid", troco: "change", devolvido: "returned", taxa: "rate", base: "net", iva: "vat",
         metodos: { dinheiro: "cash", cartao: "card", multicaixa: "multicaixa express", transferencia: "bank transfer" },
         avisos: { pendente: "UNPAID", cancelada: "SALE CANCELLED" },
         obrigado: "Thank you for choosing us!", volte: "come back soon"
     },
     fr: {
         local: "fr-FR", tel: "tél", nif: "nif", numero: "reçu n", data: "date", vendedor: "vendeur", cliente: "client", nifCliente: "nif client",
-        qtd: "qté", produto: "produit", preco: "prix", total: "total", subtotal: "sous-total", desconto: "remise", pago: "payé", troco: "monnaie", taxa: "taux", base: "base", iva: "tva",
+        qtd: "qté", produto: "produit", preco: "prix", total: "total", subtotal: "sous-total", desconto: "remise", pago: "payé", troco: "monnaie", devolvido: "retourné", taxa: "taux", base: "base", iva: "tva",
         metodos: { dinheiro: "espèces", cartao: "carte", multicaixa: "multicaixa express", transferencia: "virement" },
         avisos: { pendente: "À PAYER", cancelada: "VENTE ANNULÉE" },
         obrigado: "Merci de votre confiance !", volte: "à bientôt"
@@ -55,6 +55,8 @@ function totaisVenda(venda, t) {
         let troco = somar(venda.pagamentos, "troco")
         if (troco > 0) linhas.push([t.troco, troco])
     }
+    // o total ja e so o que o cliente levou
+    if (venda.devolucoes?.length > 0) linhas.push([t.devolvido, somar(venda.devolucoes, "valor")])
     return linhas
 }
 

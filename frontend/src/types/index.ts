@@ -182,6 +182,37 @@ export interface DadosProduto {
   estoque_minimo: number
   categoria_id: number | null
   fornecedor_id: number | null
+  validade?: string
+}
+
+// uma linha do ficheiro do excel
+export interface LinhaProduto {
+  nome: string
+  codigo_barras?: string
+  preco: number
+  preco_custo?: number
+  iva?: number
+  estoque?: number
+  estoque_minimo?: number
+  categoria?: string
+  fornecedor?: string
+}
+
+export interface Validade {
+  id: number
+  produto_id: number
+  validade: string
+  // as que ainda devem estar na loja
+  restam: number
+  // abaixo de zero ja passou
+  dias: number
+}
+
+export interface AVencer extends Validade {
+  nome: string
+  imagem: string | null
+  estoque: number
+  estoque_minimo: number
 }
 
 export interface FiltrosProduto {
@@ -328,6 +359,7 @@ export interface DetalheVenda extends Venda {
   iva: TotalIva[]
   itens: { id: number; produto_nome: string; imagem: string | null; quantidade: number; subtotal: string }[]
   pagamentos: { id: number; metodo: Metodo; valor_pago: string; troco: string }[]
+  devolucoes: { id: number; produto_nome: string; quantidade: number; valor: string; voltou_ao_stock: number; motivo: string; criado_em: string; usuario_nome: string | null }[]
 }
 
 export interface FiltrosVenda {
@@ -373,6 +405,8 @@ export interface DetalheCaixa extends Caixa {
 
 export interface ResumoNotificacoes {
   stock: number
+  // lotes a acabar o prazo
+  validades: number
   mensagens: number
   // mensagens internas, da equipa
   chat: number

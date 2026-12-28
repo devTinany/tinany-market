@@ -18,9 +18,11 @@ A sale from start to finish: picking the products, charging, and the dashboard u
 
 ## What it does
 
-At the till, a sale goes through a cart, with discounts and payment split between cash, card, bank transfer and Multicaixa Express. Products come in through a USB or Bluetooth barcode scanner, or are picked on the screen. At the end the receipt comes out as a PDF or on an 80 or 58 mm thermal printer, with the VAT of each product.
+At the till, a sale goes through a cart, with discounts and payment split between cash, card, bank transfer and Multicaixa Express. Products come in through a USB or Bluetooth barcode scanner, through the phone camera, or are picked on the screen. At the end the receipt comes out as a PDF or on an 80 or 58 mm thermal printer, with the VAT of each product. If the customer returns only part of it, those products are returned without cancelling the sale.
 
-Stock keeps track of entries, exits and adjustments, and warns when a product is running low. There is also a forecast that says how many days each product will last and how much is worth buying.
+If the internet fails, selling goes on. The sales are kept on the device and sent when the connection is back, and never go in twice.
+
+Stock keeps track of entries, exits and adjustments, and warns when a product is running low. Each entry can carry an expiry date, and whatever is about to expire shows up in the alerts 7 days before. Products can be imported from and exported to Excel. There is also a forecast that says how many days each product will last and how much is worth buying.
 
 The cash register opens and closes with every movement recorded. There are customer profiles with their purchase history, suppliers, categories, orders and promotions.
 
@@ -105,20 +107,34 @@ cd backend
 npm test
 ```
 
-There are 208 tests, split like this:
+There are 244 tests, split like this:
 
 | Group | Tests | What they check |
 |---|---|---|
-| Security | 137 | Every private route refuses requests without a session; forged tokens, malicious SQL and files, and too many requests are blocked |
+| Security | 145 | Every private route refuses requests without a session; forged tokens, malicious SQL and files, and too many requests are blocked |
 | Stock forecast | 13 | The sales average, the days left and how much to buy, with more weight on the last week |
 | Audit log | 10 | Every change is recorded with the value before and after, and passwords are never stored |
 | Password recovery | 10 | The emailed code works once, expires and stops working after several wrong attempts |
+| Returns | 8 | Cash, stock, VAT and points stay right when the customer returns only part of a sale |
 | Idempotency | 8 | The same sale sent twice, even at the same time, is only saved once |
 | Login | 8 | Logging in, logging out and the account locked after 5 wrong attempts |
 | Real time | 7 | The dashboard is told about every sale, without receiving the sale's data |
+| Expiry dates | 7 | What expires first goes out first and the alert shows up in time |
+| Offline sales | 7 | Each sale goes in only once, with the right time and price |
+| Product import | 6 | A wrong row does not spoil the others and existing stock does not change |
 | Permissions | 6 | Each access level only does what it is allowed to, and denied attempts are recorded |
 | Sales | 5 | Nothing is sold beyond the stock and a sale is never saved halfway |
 | Documentation | 4 | Every API route is in Swagger, and only those |
+
+Another 7 tests open the site in a browser and use it like a person would: logging in, selling, returning, importing a file, scanning a code with the camera and selling with the internet off.
+
+```bash
+cd frontend
+NEXT_PUBLIC_API_URL=http://localhost:3100 npm run build
+npm run e2e
+```
+
+They use Edge on Windows. On other systems run `npx playwright install chromium` first. In PowerShell the variable is set as `$env:NEXT_PUBLIC_API_URL="http://localhost:3100"`, on its own line.
 
 The tests also run on GitHub on every push. In the same check, the site is built and linted, the libraries are checked for known flaws, CodeQL analyses the code and the whole store starts up with Docker.
 

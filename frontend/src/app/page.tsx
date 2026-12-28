@@ -97,7 +97,7 @@ export default function LoginPage() {
         <p className="text-center mb-[10px] text-xs text-itext">{t('Por favor, faça login para continuar')}</p>
 
         {erro && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm text-center">
+          <div role="alert" className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded text-sm text-center">
             {erro}
           </div>
         )}

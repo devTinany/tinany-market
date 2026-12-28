@@ -5,7 +5,7 @@ const path = require("path")
 const mysql = require("mysql2/promise")
 const bcrypt = require("bcrypt")
 
-const BASE = "tinany_teste"
+const BASE = process.env.BASE_TESTE || "tinany_teste"
 
 module.exports = async () => {
     let con = await mysql.createConnection({

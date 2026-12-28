@@ -11,11 +11,13 @@ interface ConfirmarProps {
   aberto: boolean
   titulo: string
   texto: string
+  // o que diz o botao vermelho
+  botao?: string
   onConfirmar: () => Promise<void>
   onFechar: () => void
 }
 
-export default function Confirmar({ aberto, titulo, texto, onConfirmar, onFechar }: ConfirmarProps) {
+export default function Confirmar({ aberto, titulo, texto, botao = t('Eliminar'), onConfirmar, onFechar }: ConfirmarProps) {
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
@@ -44,7 +46,7 @@ export default function Confirmar({ aberto, titulo, texto, onConfirmar, onFechar
         <Alerta>{erro}</Alerta>
         <div className="flex justify-end gap-3 max-md:*:flex-1">
           <Botao variante="secundario" onClick={fechar}>{t('Cancelar')}</Botao>
-          <Botao variante="perigo" onClick={confirmar} disabled={ocupado}>{t('Eliminar')}</Botao>
+          <Botao variante="perigo" onClick={confirmar} disabled={ocupado}>{botao}</Botao>
         </div>
       </div>
     </Modal>

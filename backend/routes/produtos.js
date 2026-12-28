@@ -21,6 +21,9 @@ const {
 
 const { taxas } = require("../servicos/ivaService")
 const { preverStock } = require("../servicos/previsaoService")
+const validades = require("../servicos/validadeService")
+const importar = require("../servicos/importarService")
+const { responderErro } = require("../servicos/erros")
 const rotasImagem = require("./imagens")
 
 const router = express.Router()
@@ -34,6 +37,8 @@ function esconderCusto(req, produtos) {
 const idOuNulo = (v) => v === null || (Number.isInteger(v) && v > 0)
 const inteiro = (v) => Number.isInteger(v) && v >= 0 && v <= 1000000000
 const valor = (v) => typeof v === "number" && v >= 0 && v < 100000000
+
+const dataValida = (v) => typeof v === "string" && /^20\d{2}-\d{2}-\d{2}$/.test(v) && new Date(v + "T00:00Z").toJSON()?.startsWith(v)
 
 const codigoValido = (v) => typeof v === "string" && /^[A-Za-z0-9-]{4,30}$/.test(v)
 
@@ -60,6 +65,24 @@ const dadosMaus = (corpo) => corpo?.codigo_barras && !codigoValido(corpo.codigo_
     ? "o código de barras deve ter entre 4 e 30 letras ou números"
     : "dados do produto inválidos"
 
+// uma linha do ficheiro excel; diz o que esta mal para a pessoa saber o que corrigir
+function lerLinha(linha) {
+    let { nome, codigo_barras, preco, preco_custo, iva, estoque, estoque_minimo, categoria, fornecedor } = linha || {}
+    let nomeCerto = (v, max) => v === undefined || (typeof v === "string" && v.trim() !== "" && v.trim().length <= max)
+    if (!nome || !nomeCerto(nome, 150)) return { erro: "falta o nome, ou tem mais de 150 letras" }
+    if (codigo_barras && !codigoValido(codigo_barras)) return { erro: "o código de barras deve ter entre 4 e 30 letras ou números" }
+    if (!valor(preco) || preco === 0) return { erro: "o preço de venda está em falta ou errado" }
+    if (preco_custo !== undefined && !valor(preco_custo)) return { erro: "o preço de custo está errado" }
+    if (iva !== undefined && !taxas.includes(iva)) return { erro: "o IVA tem de ser 14, 7, 5 ou 0" }
+    if (estoque !== undefined && !inteiro(estoque)) return { erro: "o stock tem de ser um número inteiro" }
+    if (estoque_minimo !== undefined && !inteiro(estoque_minimo)) return { erro: "o stock mínimo tem de ser um número inteiro" }
+    if (!nomeCerto(categoria, 100)) return { erro: "a categoria tem mais de 100 letras" }
+    if (!nomeCerto(fornecedor, 150)) return { erro: "o fornecedor tem mais de 150 letras" }
+
+    let dados = { nome: nome.trim(), codigo_barras: codigo_barras || undefined, preco, preco_custo, iva, estoque, estoque_minimo, categoria: categoria?.trim(), fornecedor: fornecedor?.trim() }
+    return Object.fromEntries(Object.entries(dados).filter(([, v]) => v !== undefined))
+}
+
 function erroProduto(res, erro, mensagem) {
     if (erro.code === "ER_NO_REFERENCED_ROW_2") return res.status(400).json({ mensagem: "categoria ou fornecedor não existe" })
     if (erro.code === "ER_DUP_ENTRY") return res.status(409).json({ mensagem: "já existe um produto com esse código de barras" })
@@ -79,10 +102,12 @@ router.get("/", verificarToken, async (req, res) => {
 
 router.post("/", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "criar"), async (req, res) => {
     let dados = lerProduto(req.body)
+    let validade = req.body?.validade || undefined
     if (!dados || dados.estoque === undefined) return res.status(400).json({ mensagem: dadosMaus(req.body) })
+    if (validade && !dataValida(validade)) return res.status(400).json({ mensagem: "data de validade inválida" })
 
     try {
-        let produto = await criarProduto({ estoque_minimo: 5, ...dados }, req.usuario.id)
+        let produto = await criarProduto({ estoque_minimo: 5, ...dados, validade }, req.usuario.id)
         res.status(201).json({ mensagem: "produto criado com sucesso", produto })
     } catch (erro) {
         erroProduto(res, erro, "erro ao criar produto")
@@ -161,6 +186,75 @@ router.get("/previsao", verificarToken, async (req, res) => {
     }
 })
 
+// ate 200 linhas de cada vez; com experimentar so diz o que ia acontecer
+router.post("/importar", avisarDepois("stock"), verificarToken, verificarAdmin, async (req, res) => {
+    let { produtos, experimentar } = req.body || {}
+    if (!Array.isArray(produtos) || produtos.length === 0 || produtos.length > importar.LINHAS) {
+        return res.status(400).json({ mensagem: "dados inválidos" })
+    }
+    try {
+        let linhas = await importar.importarProdutos(produtos.map(lerLinha), { experimentar: experimentar === true, usuarioId: req.usuario.id, ip: req.ip })
+        res.status(200).json({ linhas })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao importar os produtos")
+    }
+})
+
+// o que acaba o prazo nos proximos dias, ou ja acabou
+router.get("/validades", verificarToken, async (req, res) => {
+    let dias = req.query.dias === undefined ? validades.DIAS_AVISO : Number(req.query.dias)
+    if (!Number.isInteger(dias) || dias < 0 || dias > 365) return res.status(400).json({ mensagem: "dados inválidos" })
+    try {
+        res.status(200).json(await validades.listarAVencer(dias))
+    } catch (erro) {
+        responderErro(res, erro, "erro ao ver as validades")
+    }
+})
+
+const lerIds = (req, res, next) => {
+    let ids = [req.params.id, req.params.validadeId ?? 1].map(Number)
+    if (!ids.every(n => Number.isInteger(n) && n > 0)) return res.status(400).json({ mensagem: "id inválido" })
+    next()
+}
+
+router.get("/:id/validades", verificarToken, lerIds, async (req, res) => {
+    try {
+        res.status(200).json(await validades.validadesDoProduto(Number(req.params.id)))
+    } catch (erro) {
+        responderErro(res, erro, "erro ao ver as validades")
+    }
+})
+
+router.post("/:id/validades", avisarDepois("stock"), verificarToken, verificarAdmin, lerIds, async (req, res) => {
+    let { quantidade, validade } = req.body || {}
+    if (!inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "quantidade inválida" })
+    if (!dataValida(validade)) return res.status(400).json({ mensagem: "data de validade inválida" })
+    try {
+        await validades.marcarValidade(Number(req.params.id), quantidade, validade)
+        res.status(201).json({ mensagem: "validade guardada" })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao guardar a validade")
+    }
+})
+
+router.post("/:id/validades/:validadeId/retirar", avisarDepois("stock"), verificarToken, verificarAdmin, lerIds, auditoria("produtos", "fora de validade"), async (req, res) => {
+    try {
+        res.status(200).json(await validades.retirarLote(Number(req.params.id), Number(req.params.validadeId), req.usuario.id))
+    } catch (erro) {
+        responderErro(res, erro, "erro ao retirar do stock")
+    }
+})
+
+router.delete("/:id/validades/:validadeId", avisarDepois("stock"), verificarToken, verificarAdmin, lerIds, async (req, res) => {
+    try {
+        let apagada = await validades.apagarLote(Number(req.params.id), Number(req.params.validadeId))
+        if (!apagada) return res.status(404).json({ mensagem: "essa validade já não existe" })
+        res.status(200).json({ mensagem: "validade apagada" })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao apagar a validade")
+    }
+})
+
 router.put("/:id/estoque-minimo", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "editar"), async (req, res) => {
     let id = Number(req.params.id)
     let { estoqueMinimo } = req.body
@@ -178,11 +272,12 @@ router.put("/:id/estoque-minimo", avisarDepois("stock"), verificarToken, verific
 
 router.post("/:id/entrada", avisarDepois("stock"), verificarToken, verificarAdmin, auditoria("produtos", "entrada de stock"), async (req, res) => {
     let id = Number(req.params.id)
-    let { quantidade, motivo } = req.body
+    let { quantidade, motivo, validade } = req.body
     if (Number.isNaN(id) || !inteiro(quantidade) || quantidade === 0) return res.status(400).json({ mensagem: "dados inválidos" })
+    if (validade && !dataValida(validade)) return res.status(400).json({ mensagem: "data de validade inválida" })
 
     try {
-        let produto = await entradaEstoque(id, quantidade, motivo, req.usuario.id)
+        let produto = await entradaEstoque(id, quantidade, motivo, req.usuario.id, validade)
         if (produto === null) return res.status(404).json({ mensagem: "produto não encontrado" })
         res.status(200).json({ mensagem: "estoque atualizado com sucesso", produto })
     } catch (erro) {

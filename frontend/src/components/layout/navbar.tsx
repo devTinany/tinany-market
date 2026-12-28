@@ -8,13 +8,14 @@ import { estaAtivo, menuItems, otherItems } from './sidebar'
 import Pesquisa from '@/components/dashboard/pesquisa'
 
 export default function Navbar() {
-  const { stock, mensagens, chat, total, aTocar } = useNotificacoes()
+  const { stock, validades, mensagens, chat, total, aTocar } = useNotificacoes()
   const router = useRouter()
   const pathname = usePathname()
   const pagina = t([...menuItems, ...otherItems].find((item) => estaAtivo(item.href, pathname))?.name ?? 'Dashboard')
   const novas = mensagens + chat
   const aviso = [
     stock > 0 && contar(stock, '{n} produto com stock baixo', '{n} produtos com stock baixo'),
+    validades > 0 && contar(validades, '{n} produto a acabar o prazo', '{n} produtos a acabar o prazo'),
     novas > 0 && contar(novas, '{n} mensagem nova', '{n} mensagens novas'),
   ].filter(Boolean).join(', ') || t('Sem notificações')
 

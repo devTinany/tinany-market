@@ -7,6 +7,8 @@ import Cartao from '@/components/ui/Cartao'
 import Foto from '@/components/ui/Foto'
 import Paginacao from '@/components/ui/Paginacao'
 import { useVendas } from '@/context/vendas'
+import { ouLocal, useRede } from '@/lib/rede'
+import { pesquisarGuardados } from '@/lib/semRede'
 import { formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
@@ -21,6 +23,7 @@ interface GrelhaProdutosProps {
 // quem usa deve mudar a key quando mudam os filtros, para voltar a pagina 1
 export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProps) {
   const { carrinho, erro: erroCarrinho, adicionar, pode } = useVendas()
+  const rede = useRede()
   const [pagina, setPagina] = useState(1)
   const [dados, setDados] = useState<PaginaProdutos | null>(null)
   const [erro, setErro] = useState('')
@@ -28,7 +31,8 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
   useEffect(() => {
     let ativo = true
     const espera = setTimeout(() => {
-      pesquisarProdutos({ nome, categoria_id: categoriaId, situacao: '', ordenar: 'nome_asc', pagina, limite: 24 })
+      const filtros = { nome, categoria_id: categoriaId, situacao: '', ordenar: 'nome_asc', pagina, limite: 24 }
+      ouLocal(() => pesquisarProdutos(filtros), () => pesquisarGuardados(filtros))
         .then((d) => { if (ativo) { setDados(d); setErro('') } })
         .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar os produtos.')))
     }, 200)
@@ -36,7 +40,7 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
       ativo = false
       clearTimeout(espera)
     }
-  }, [nome, categoriaId, pagina])
+  }, [nome, categoriaId, pagina, rede])
 
   if (erro) return <Alerta>{erro}</Alerta>
   if (!dados) return <Carregando />

@@ -8,9 +8,16 @@ const pendentes = new Map<string, { chave: string; dados: string; desde: number 
 const validade = 2 * 60 * 1000
 
 // funciona tambem em http na rede da loja, onde o crypto.randomUUID nao existe
-function novaChave() {
+export function novaChave() {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// a chave de um pedido que ficou sem resposta, para outro tomar conta dele
+export function tirarPendente(operacao: string) {
+  const chave = pendentes.get(operacao)?.chave ?? null
+  pendentes.delete(operacao)
+  return chave
 }
 
 const semResposta = (erro: unknown) => axios.isAxiosError(erro) && !erro.response

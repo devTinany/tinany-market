@@ -3,9 +3,15 @@
 ## Por lançar
 
 - Desenho próprio para telemóvel em todas as páginas, com menu em baixo
-- Leitura do código de barras com a câmara, nos navegadores que o permitem
+- Leitura do código de barras com a câmara do telemóvel, a vender e ao criar um produto, também no iPhone
+- Vender sem internet: as vendas ficam no aparelho e são enviadas quando a ligação voltar
+- Devolver só alguns produtos de uma venda
+- Datas de validade, com aviso 7 dias antes
+- Importar e exportar os produtos em Excel
+- Testes automáticos do site num navegador
 - Recuperação de senha com um código de 6 números, em vez de um link
 - Corrigido: as conversas do chat não abriam em inglês e francês
+- Corrigido: ao fechar uma janela aberta por cima de outra, fechavam as duas
 
 ## 1.0.0, de 23/12/2026
 

@@ -1,5 +1,5 @@
 -- cria as tabelas da loja numa base de dados vazia
--- ja inclui as migracoes ate 013_codigo_recuperacao.sql, numa base nova nao e preciso corre-las
+-- ja inclui as migracoes ate 016_vendas_sem_rede.sql, numa base nova nao e preciso corre-las
 -- feito com: npm run gerar-esquema
 --
 -- 1. criar a base:  create database mercado character set utf8mb4 collate utf8mb4_0900_ai_ci;
@@ -125,6 +125,25 @@ CREATE TABLE `conversas_membros` (
   KEY `idx_membros_usuario` (`usuario_id`),
   CONSTRAINT `membros_conversa` FOREIGN KEY (`conversa_id`) REFERENCES `conversas` (`id`) ON DELETE CASCADE,
   CONSTRAINT `membros_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `devolucoes` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `venda_id` int NOT NULL,
+  `produto_id` int NOT NULL,
+  `quantidade` int NOT NULL,
+  `valor` decimal(10,2) NOT NULL,
+  `voltou_ao_stock` tinyint(1) NOT NULL DEFAULT '1',
+  `motivo` varchar(255) NOT NULL,
+  `usuario_id` int DEFAULT NULL,
+  `criado_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_devolucoes_venda` (`venda_id`),
+  KEY `idx_devolucoes_produto` (`produto_id`),
+  KEY `devolucoes_usuario` (`usuario_id`),
+  CONSTRAINT `devolucoes_produto` FOREIGN KEY (`produto_id`) REFERENCES `produtos` (`id`),
+  CONSTRAINT `devolucoes_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `devolucoes_venda` FOREIGN KEY (`venda_id`) REFERENCES `vendas` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `encomendas` (
@@ -411,6 +430,18 @@ CREATE TABLE `usuarios` (
   CONSTRAINT `fk_usuario_nivel` FOREIGN KEY (`nivel_acesso_id`) REFERENCES `niveis_acesso` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `validades` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `produto_id` int NOT NULL,
+  `validade` date NOT NULL,
+  `quantidade` int NOT NULL,
+  `criado_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `produto_validade` (`produto_id`,`validade`),
+  KEY `idx_validades_data` (`validade`),
+  CONSTRAINT `validades_produto` FOREIGN KEY (`produto_id`) REFERENCES `produtos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `vendas` (
   `id` int NOT NULL AUTO_INCREMENT,
   `numero_venda` varchar(50) NOT NULL,
@@ -431,6 +462,16 @@ CREATE TABLE `vendas` (
   KEY `idx_vendas_relatorio` (`status`,`data_venda`,`usuario_id`,`cliente_id`,`total`,`desconto`,`custo`,`total_iva`),
   CONSTRAINT `vendas_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`),
   CONSTRAINT `vendas_ibfk_2` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `vendas_sem_rede` (
+  `usuario_id` int NOT NULL,
+  `chave` varchar(64) NOT NULL,
+  `venda_id` int DEFAULT NULL,
+  `recebida_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`usuario_id`,`chave`),
+  KEY `vendas_sem_rede_venda` (`venda_id`),
+  CONSTRAINT `vendas_sem_rede_venda` FOREIGN KEY (`venda_id`) REFERENCES `vendas` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

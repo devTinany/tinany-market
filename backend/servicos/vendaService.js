@@ -8,9 +8,9 @@ const { partilhar } = require("./memoria")
 const { lerLoja } = require("./lojaService")
 const { novoNumero } = require("./numeracao")
 const { erroPedido } = require("./erros")
-
-// 1 ponto a cada 1000 Kz
-const pontosDaVenda = (total) => Math.floor(Number(total) / 1000)
+const { mudarStock, pontosDaVenda } = require("./stockVenda")
+const { devolucoesDaVenda } = require("./devolucaoService")
+const validades = require("./validadeService")
 
 function finalizarVenda(usuarioId, clienteId, totalVisto) {
     return carrinhoService.fecharCarrinho(usuarioId, totalVisto, (carrinho) =>
@@ -19,7 +19,8 @@ function finalizarVenda(usuarioId, clienteId, totalVisto) {
 }
 
 // tambem serve para as encomendas entregues
-async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, desconto }) {
+// jaSaiu: a venda fez-se sem internet e o cliente ja levou os produtos, por isso nao se recusa por falta de stock
+async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, desconto }, { jaSaiu = false } = {}) {
     // sempre pela mesma ordem, para duas vendas nao se bloquearem uma a outra
     let itens = [...linhas].sort((a, b) => a.produto_id - b.produto_id)
     let aPagar = repartirDesconto(itens, desconto)
@@ -37,12 +38,16 @@ async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, de
     )
 
     let vendidos = []
+    let faltas = []
     for (let [i, item] of itens.entries()) {
         let [produtos] = await con.query("select estoque, preco_custo, iva from produtos where id = ? for update", [item.produto_id])
-        if (produtos.length === 0 || produtos[0].estoque < item.quantidade) {
+        if (produtos.length === 0 || (!jaSaiu && produtos[0].estoque < item.quantidade)) {
             throw erroPedido(`stock insuficiente para ${item.nome}, disponível: ${produtos[0]?.estoque ?? 0}`)
         }
-        await mudarStock(con, item.produto_id, produtos[0].estoque, -item.quantidade, "venda", `Venda ${numeroVenda}`, usuarioId)
+        // o stock nunca fica abaixo de zero
+        let tirar = Math.min(item.quantidade, Math.max(0, produtos[0].estoque))
+        if (tirar < item.quantidade) faltas.push({ nome: item.nome, faltaram: item.quantidade - tirar })
+        if (tirar > 0) await mudarStock(con, item.produto_id, produtos[0].estoque, -tirar, "venda", `Venda ${numeroVenda}`, usuarioId)
         let iva = loja.iva_ligado ? produtos[0].iva ?? loja.iva : null
         await con.query(
             `insert into itens_venda (venda_id, produto_id, quantidade, preco_unitario, preco_custo, iva, subtotal, a_pagar)
@@ -64,55 +69,49 @@ async function gravarVenda(con, usuarioId, clienteId, { itens: linhas, total, de
         )
     }
 
-    return { venda_id: venda.insertId, numero_venda: numeroVenda, total }
-}
-
-async function mudarStock(con, produtoId, anterior, diferenca, tipo, motivo, usuarioId) {
-    await con.query("update produtos set estoque = ? where id = ?", [anterior + diferenca, produtoId])
-    await con.query(
-        `insert into movimentacoes_estoque
-         (produto_id, tipo, quantidade, estoque_anterior, estoque_novo, motivo, usuario_id) values (?, ?, ?, ?, ?, ?, ?)`,
-        [produtoId, tipo, Math.abs(diferenca), anterior, anterior + diferenca, motivo, usuarioId]
-    )
+    return { venda_id: venda.insertId, numero_venda: numeroVenda, total, ...(jaSaiu && { faltas }) }
 }
 
 async function cancelarVenda(vendaId, usuarioId) {
-    return transacao(async (con) => {
-        let [vendas] = await con.query("select * from vendas where id = ? for update", [vendaId])
-        if (vendas.length === 0) throw erroPedido("venda não encontrada", 404)
-        let venda = vendas[0]
-        if (venda.status === "cancelada") throw erroPedido("esta venda já foi cancelada")
+    await validades.garantirTabela()
+    return transacao((con) => cancelarNaTransacao(con, vendaId, usuarioId))
+}
 
-        // o dinheiro devolvido sai do caixa de quem cancela
-        let [[{ dinheiro }]] = await con.query(
-            "select coalesce(sum(valor_pago - troco), 0) as dinheiro from pagamentos where venda_id = ? and metodo = 'dinheiro'",
-            [vendaId]
+async function cancelarNaTransacao(con, vendaId, usuarioId) {
+    let [vendas] = await con.query("select * from vendas where id = ? for update", [vendaId])
+    if (vendas.length === 0) throw erroPedido("venda não encontrada", 404)
+    let venda = vendas[0]
+    if (venda.status === "cancelada") throw erroPedido("esta venda já foi cancelada")
+
+    // o dinheiro devolvido sai do caixa de quem cancela
+    let [[{ dinheiro }]] = await con.query(
+        "select coalesce(sum(valor_pago - troco), 0) as dinheiro from pagamentos where venda_id = ? and metodo = 'dinheiro'",
+        [vendaId]
+    )
+    if (Number(dinheiro) > 0) {
+        let caixa = await bloquearCaixa(con, "usuario_id", usuarioId)
+        if (!caixa) throw erroPedido("abre o caixa para devolver o dinheiro desta venda")
+        await gravarMovimento(con, caixa, "saida", Number(dinheiro), `Devolução da venda ${venda.numero_venda}`)
+    }
+
+    if (venda.cliente_id) {
+        await con.query(
+            "update clientes set pontos = greatest(0, pontos - ?), total_compras = greatest(0, total_compras - ?) where id = ?",
+            [pontosDaVenda(venda.total), venda.total, venda.cliente_id]
         )
-        if (Number(dinheiro) > 0) {
-            let caixa = await bloquearCaixa(con, "usuario_id", usuarioId)
-            if (!caixa) throw erroPedido("abre o caixa para devolver o dinheiro desta venda")
-            await gravarMovimento(con, caixa, "saida", Number(dinheiro), `Devolução da venda ${venda.numero_venda}`)
-        }
+    }
 
-        if (venda.cliente_id) {
-            await con.query(
-                "update clientes set pontos = greatest(0, pontos - ?), total_compras = greatest(0, total_compras - ?) where id = ?",
-                [pontosDaVenda(venda.total), venda.total, venda.cliente_id]
-            )
-        }
+    let [itens] = await con.query(
+        "select produto_id, sum(quantidade) as quantidade from itens_venda where venda_id = ? group by produto_id order by produto_id",
+        [vendaId]
+    )
+    for (let item of itens) {
+        let [produtos] = await con.query("select estoque from produtos where id = ? for update", [item.produto_id])
+        await mudarStock(con, item.produto_id, produtos[0].estoque, Number(item.quantidade), "entrada", `Cancelamento da venda ${venda.numero_venda}`, usuarioId)
+    }
 
-        let [itens] = await con.query(
-            "select produto_id, sum(quantidade) as quantidade from itens_venda where venda_id = ? group by produto_id order by produto_id",
-            [vendaId]
-        )
-        for (let item of itens) {
-            let [produtos] = await con.query("select estoque from produtos where id = ? for update", [item.produto_id])
-            await mudarStock(con, item.produto_id, produtos[0].estoque, Number(item.quantidade), "entrada", `Cancelamento da venda ${venda.numero_venda}`, usuarioId)
-        }
-
-        await con.query("update vendas set status = 'cancelada' where id = ?", [vendaId])
-        return { venda_id: vendaId, numero_venda: venda.numero_venda, dinheiro_devolvido: Number(dinheiro) }
-    })
+    await con.query("update vendas set status = 'cancelada' where id = ?", [vendaId])
+    return { venda_id: vendaId, numero_venda: venda.numero_venda, dinheiro_devolvido: Number(dinheiro) }
 }
 
 // sem o custo, que so o admin ve
@@ -181,8 +180,9 @@ async function verDetalhesVenda(vendaId) {
         ...vendas[0], itens, subtotal,
         desconto: Number(vendas[0].desconto),
         iva: resumoIva(itens),
-        pagamentos: await obterPagamentosVenda(vendaId)
+        pagamentos: await obterPagamentosVenda(vendaId),
+        devolucoes: await devolucoesDaVenda(vendaId)
     }
 }
 
-module.exports = { finalizarVenda, gravarVenda, cancelarVenda, listarVendas, verDetalhesVenda, colunas }
+module.exports = { finalizarVenda, gravarVenda, cancelarVenda, cancelarNaTransacao, listarVendas, verDetalhesVenda, colunas }

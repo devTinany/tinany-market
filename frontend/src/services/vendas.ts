@@ -9,8 +9,8 @@ export async function buscarCarrinho() {
   return data
 }
 
-export async function adicionarAoCarrinho(produto_id: number) {
-  const { data } = await api.post<RespostaCarrinho>('/carrinho/adicionar', { produto_id, quantidade: 1 })
+export async function adicionarAoCarrinho(produto_id: number, quantidade = 1) {
+  const { data } = await api.post<RespostaCarrinho>('/carrinho/adicionar', { produto_id, quantidade })
   return data.carrinho
 }
 
@@ -56,6 +56,13 @@ export async function cobrarVenda(id: number, pagamentos: { metodo: Metodo; valo
 
 export async function cancelarVenda(id: number, motivo: string) {
   await api.post(`/vendas/${id}/cancelar`, { motivo })
+}
+
+// devolve quanto se da ao cliente, e quanto disso sai do caixa
+export async function devolverProdutos(id: number, itens: { item_id: number; quantidade: number }[], motivo: string, volta_ao_stock: boolean) {
+  const corpo = { itens, motivo, volta_ao_stock }
+  const { data } = await pedidoUnico(`devolver:${id}`, corpo, (headers) => api.post<{ resultado: { valor: number; dinheiro: number } }>(`/vendas/${id}/devolver`, corpo, { headers }))
+  return data.resultado
 }
 
 async function buscarRecibo(id: number) {

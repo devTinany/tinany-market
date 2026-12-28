@@ -11,6 +11,7 @@ const lista = (items) => ({ type: "array", items })
 const obj = (properties, required) => ({ type: "object", properties, ...(required && { required }) })
 
 const id = { name: "id", in: "path", required: true, schema: { type: "integer", minimum: 1 } }
+const validadeId = { name: "validadeId", in: "path", required: true, schema: { type: "integer", minimum: 1 } }
 const query = (name, schema, description) => ({ name, in: "query", schema, ...(description && { description }) })
 const paginas = [query("pagina", { type: "integer", minimum: 1, default: 1 }), query("limite", { type: "integer", minimum: 1, maximum: 100, default: 10 })]
 
@@ -68,8 +69,18 @@ const schemas = {
         nome: texto(150), codigo_barras: { type: "string", pattern: "^[A-Za-z0-9-]{4,30}$" }, preco: { type: "number", exclusiveMinimum: 0 },
         preco_custo: { type: "number", nullable: true }, iva: { type: "integer", enum: [14, 7, 5, 0], nullable: true },
         estoque: { type: "integer", minimum: 0 }, estoque_minimo: { type: "integer", minimum: 0 },
-        categoria_id: { type: "integer", nullable: true }, fornecedor_id: { type: "integer", nullable: true }
+        categoria_id: { type: "integer", nullable: true }, fornecedor_id: { type: "integer", nullable: true },
+        validade: { type: "string", format: "date", description: "só ao criar: quando acaba o prazo deste stock" }
     }, ["nome", "preco", "estoque"]),
+    Validade: obj({
+        id: inteiro, produto_id: inteiro, validade: { type: "string", format: "date" }, quantidade: { type: "integer", description: "quantas entraram com esta data" },
+        restam: { type: "integer", description: "quantas ainda devem estar na loja" }, dias: { type: "integer", example: 3, description: "dias que faltam; abaixo de zero já passou" }
+    }),
+    LinhaImportar: obj({
+        nome: texto(150), codigo_barras: { type: "string", pattern: "^[A-Za-z0-9-]{4,30}$" }, preco: { type: "number", exclusiveMinimum: 0 }, preco_custo: numero,
+        iva: { type: "integer", enum: [14, 7, 5, 0] }, estoque: { type: "integer", minimum: 0, description: "só conta para os produtos novos" }, estoque_minimo: { type: "integer", minimum: 0 },
+        categoria: texto(100), fornecedor: texto(150)
+    }, ["nome", "preco"]),
     Carrinho: obj({
         itens: lista(obj({ produto_id: inteiro, nome: texto(), quantidade: inteiro, preco_unitario: numero, subtotal: numero })),
         desconto: numero, total: numero
@@ -190,8 +201,24 @@ const paths = {
     }) },
     "/produtos/sem-estoque": { get: rota("Produtos", "Produtos esgotados", { resposta: lista(ref("Produto")) }) },
     "/produtos/estoque-baixo": { get: rota("Produtos", "Produtos abaixo do stock mínimo", { resposta: lista(ref("Produto")) }) },
+    "/produtos/importar": { post: rota("Produtos", "Criar e mudar muitos produtos de uma vez (Excel)", {
+        quem: admin,
+        descricao: "Cada linha procura o produto pelo código de barras e, sem ele, pelo nome. Se existir muda, se não existir cria, e as categorias e fornecedores que faltarem são criados. O stock dos produtos que já existem não muda. Com `experimentar` a verdadeiro só diz o que ia acontecer. Uma linha errada não impede as outras.",
+        corpo: obj({ experimentar: sim, produtos: { ...lista(ref("LinhaImportar")), minItems: 1, maxItems: 200 } }, ["produtos"]),
+        resposta: obj({ linhas: lista(obj({ estado: { type: "string", enum: ["novo", "mudar", "igual", "erro"] }, mensagem: texto() })) }), erros: [400]
+    }) },
+    "/produtos/validades": { get: rota("Validades", "O que passa do prazo nos próximos dias, ou já passou", {
+        descricao: "Parte-se do princípio de que se vende primeiro o que acaba mais cedo.",
+        parametros: [query("dias", { type: "integer", minimum: 0, maximum: 365, default: 7 })], resposta: lista(ref("Validade")), erros: [400]
+    }) },
+    "/produtos/{id}/validades": {
+        get: rota("Validades", "Validades de um produto", { id: true, resposta: lista(ref("Validade")), erros: [400, 404] }),
+        post: rota("Validades", "Pôr a data em unidades que já estão na loja", { id: true, quem: admin, codigo: 201, corpo: obj({ quantidade: { type: "integer", minimum: 1 }, validade: { type: "string", format: "date" } }, ["quantidade", "validade"]), erros: [400, 404] })
+    },
+    "/produtos/{id}/validades/{validadeId}": { delete: rota("Validades", "Apagar a data, sem mexer no stock", { id: true, quem: admin, parametros: [validadeId], erros: [400, 404] }) },
+    "/produtos/{id}/validades/{validadeId}/retirar": { post: rota("Validades", "Tirar do stock o que passou do prazo", { id: true, quem: admin, parametros: [validadeId], resposta: obj({ retiradas: inteiro, estoque: inteiro }), erros: [400, 404] }) },
     "/produtos/{id}/estoque-minimo": { put: rota("Produtos", "Mudar o stock mínimo", { id: true, quem: admin, corpo: obj({ estoqueMinimo: { type: "integer", minimum: 0 } }, ["estoqueMinimo"]), erros: [400, 404] }) },
-    "/produtos/{id}/entrada": { post: rota("Stock", "Entrada de stock (chegou mercadoria)", { id: true, quem: admin, corpo: obj({ quantidade: { type: "integer", minimum: 1 }, motivo: texto() }, ["quantidade"]), erros: [400, 404] }) },
+    "/produtos/{id}/entrada": { post: rota("Stock", "Entrada de stock (chegou mercadoria)", { id: true, quem: admin, corpo: obj({ quantidade: { type: "integer", minimum: 1 }, motivo: texto(), validade: { type: "string", format: "date" } }, ["quantidade"]), erros: [400, 404] }) },
     "/produtos/{id}/saida": { post: rota("Stock", "Saída de stock (quebra, validade)", { id: true, quem: admin, corpo: obj({ quantidade: { type: "integer", minimum: 1 }, motivo: texto() }, ["quantidade"]), erros: [400, 404] }) },
     "/produtos/{id}/ajuste": { post: rota("Stock", "Acertar o stock depois de contar", { id: true, quem: admin, corpo: obj({ quantidadeFinal: { type: "integer", minimum: 0 }, motivo: texto() }, ["quantidadeFinal"]), erros: [400, 404] }) },
     "/produtos/{id}/historico": { get: rota("Stock", "Movimentos de stock de um produto", { id: true }) },
@@ -267,6 +294,23 @@ const paths = {
         corpo: obj({ pagamentos: { ...lista(ref("Pagamento")), minItems: 1, maxItems: 10 } }, ["pagamentos"]), erros: [400, 404, 409]
     }) },
     "/vendas/{id}/cancelar": { post: rota("Vendas", "Cancelar uma venda e devolver o stock", { id: true, quem: pode("vendas", "cancelar"), corpo: obj({ motivo: texto() }, ["motivo"]), erros: [400, 404, 409] }) },
+    "/vendas/{id}/devolver": { post: rota("Vendas", "Devolver só alguns produtos de uma venda paga", { idempotente: true,
+        id: true, quem: pode("vendas", "cancelar"),
+        descricao: "A venda fica só com o que o cliente levou. Devolve-se o que foi pago por esses produtos, já com os descontos; o dinheiro sai do caixa aberto de quem faz a devolução. Com `volta_ao_stock` a falso o produto não volta à prateleira (estragado, por exemplo). Para devolver tudo, cancela-se a venda.",
+        corpo: obj({ itens: lista(obj({ item_id: inteiro, quantidade: { type: "integer", minimum: 1 } }, ["item_id", "quantidade"])), motivo: texto(255), volta_ao_stock: { ...sim, default: true } }, ["itens", "motivo"]),
+        resposta: obj({ mensagem: texto(), resultado: obj({ venda_id: inteiro, numero_venda: texto(), valor: { type: "number", description: "o que se devolve ao cliente" }, dinheiro: { type: "number", description: "a parte que sai do caixa" }, total: numero }) }), erros: [400, 404]
+    }) },
+    "/vendas/sem-rede": { post: rota("Vendas", "Guardar uma venda feita sem internet", {
+        quem: pode("vendas", "criar"), codigo: 201,
+        descricao: "A venda já foi paga no aparelho, por isso não se recusa por falta de stock: o stock fica a zero e a resposta diz o que faltou. O preço tem de ser o atual ou um que o produto teve nos últimos dias. A `chave` fica guardada para sempre: se a venda chegar outra vez, devolve a que já existe com 200.",
+        corpo: obj({
+            chave: { type: "string", pattern: "^[A-Za-z0-9_-]{16,64}$" }, chave_finalizar: { type: "string", nullable: true, description: "a chave do pedido de fechar a venda que ficou sem resposta, se houve" },
+            feita_em: { type: "string", format: "date-time" }, cliente_id: { type: "integer", nullable: true },
+            itens: { ...lista(obj({ produto_id: inteiro, quantidade: { type: "integer", minimum: 1 }, preco_unitario: numero }, ["produto_id", "quantidade", "preco_unitario"])), minItems: 1, maxItems: 200 },
+            pagamentos: { ...lista(ref("Pagamento")), minItems: 1, maxItems: 10 }
+        }, ["chave", "feita_em", "itens", "pagamentos"]),
+        resposta: obj({ mensagem: texto(), venda: obj({ venda_id: inteiro, numero_venda: texto(), total: numero, faltas: lista(obj({ nome: texto(), faltaram: inteiro })) }) }), erros: [400, 409]
+    }) },
     "/vendas/{id}/pagamentos": { get: rota("Vendas", "Pagamentos de uma venda", { id: true, quem: pode("vendas", "ver"), erros: [400] }) },
     "/vendas/{id}/recibo": { get: rota("Vendas", "Recibo em texto", { id: true, quem: pode("vendas", "ver"), erros: [400, 404] }) },
     "/vendas/{id}/recibo/pdf": { get: rota("Vendas", "Recibo em PDF", { id: true, quem: pode("vendas", "ver"), devolve: "Ficheiro PDF", erros: [400, 404] }) },
@@ -309,7 +353,7 @@ const paths = {
         descricao: "Quem não tem a permissão de relatórios só vê as próprias vendas. O lucro só aparece ao administrador.",
         parametros: [query("periodo", { type: "string", enum: ["Hoje", "Ontem", "Semana", "Mês"], default: "Hoje" })], erros: [400]
     }) },
-    "/notificacoes/resumo": { get: rota("Notificações", "Contagens para o sino (stock baixo, mensagens)") },
+    "/notificacoes/resumo": { get: rota("Notificações", "Contagens para o sino (stock baixo, validades, mensagens)") },
     "/notificacoes/alertas": { get: rota("Notificações", "Alertas de stock", { quem: pode("produtos", "ver") }) },
 
     // conversa interna

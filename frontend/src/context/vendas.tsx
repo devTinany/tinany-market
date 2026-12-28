@@ -1,6 +1,8 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ouLocal, ouvirRede, temRede } from '@/lib/rede'
+import * as local from '@/lib/semRede'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
 import { meuCaixa } from '@/services/caixa'
@@ -24,11 +26,32 @@ interface VendasContextType {
   retirar: (produtoId: number, tudo?: boolean) => void
   limpar: () => void
   finalizar: () => Promise<number | null>
+  // sem internet: o carrinho a cobrar, e a venda que fica guardada no aparelho
+  prepararSemRede: () => Carrinho
+  venderSemRede: (carrinho: Carrinho, pagamentos: local.Pagamento[]) => number
   encomendar: (dados: Omit<DadosEncomenda, 'total'>) => Promise<number>
   atualizarCaixa: () => Promise<void>
 }
 
 const VendasContext = createContext<VendasContextType | undefined>(undefined)
+
+// leva para o servidor o carrinho que se mexeu sem internet; devolve o que nao entrou
+async function levarCarrinho() {
+  const guardado = local.carrinhoGuardado()
+  if (!guardado) return ''
+  let erro = ''
+  await vendas.limparCarrinho()
+  for (const item of guardado.itens) {
+    try {
+      await vendas.adicionarAoCarrinho(item.produto_id, item.quantidade)
+    } catch (e) {
+      if (!temRede()) throw e
+      erro = `${item.nome}: ${mensagemErro(e, 'Não foi possível adicionar o produto.')}`
+    }
+  }
+  local.esquecerCarrinho()
+  return erro
+}
 
 export function VendasProvider({ children }: { children: ReactNode }) {
   const [carrinho, setCarrinho] = useState(vazio)
@@ -44,11 +67,16 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     setCarrinho(novo)
   }
 
+  function guardarLocal(novo: Carrinho) {
+    local.guardarCarrinho(novo)
+    return novo
+  }
+
   // um pedido de cada vez, para os cliques rapidos nao se trocarem
-  function executar(pedido: () => Promise<Carrinho>) {
+  function executar(pedido: () => Promise<Carrinho>, semRede: (carrinho: Carrinho) => Carrinho) {
     fila.current = fila.current.then(async () => {
       try {
-        guardar(await pedido())
+        guardar(await ouLocal(pedido, () => guardarLocal(semRede(local.semPromocoes(atual.current)))))
         setErro('')
       } catch (e) {
         setErro(mensagemErro(e, 'Não foi possível atualizar o carrinho.'))
@@ -56,23 +84,55 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  // ao abrir, e sempre que a internet cai ou volta
   useEffect(() => {
     let ativo = true
-    Promise.all([vendas.buscarCarrinho(), meuCaixa(), minhasPermissoes()])
-      .then(([c, cx, p]) => {
+    const carregar = () => {
+      fila.current = fila.current.then(async () => {
         if (!ativo) return
-        guardar(c)
-        setCaixa(cx)
-        setPermissoes(p)
+        try {
+          const [c, cx, p, aviso] = await ouLocal(
+            async () => {
+              const aviso = await levarCarrinho()
+              const [c, cx, p] = await Promise.all([vendas.buscarCarrinho(), meuCaixa(), minhasPermissoes()])
+              local.guardarConta(p, cx)
+              local.atualizarGuardada()
+              return [c, cx, p, aviso] as const
+            },
+            () => {
+              const conta = local.contaGuardada()
+              return [local.carrinhoGuardado() ?? local.semPromocoes(atual.current), conta.caixa, conta.permissoes, ''] as const
+            },
+          )
+          if (!ativo) return
+          guardar(c)
+          setCaixa(cx)
+          setPermissoes(p)
+          setErro(aviso)
+        } catch (e) {
+          if (ativo) setErro(mensagemErro(e, 'Não foi possível carregar a venda.'))
+        }
       })
-      .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar a venda.')))
-    return () => { ativo = false }
+    }
+    carregar()
+    const parar = ouvirRede(carregar)
+    return () => {
+      ativo = false
+      parar()
+    }
   }, [])
 
   // entra na mesma fila dos cliques; o erro vai para quem leu o codigo
   const lerCodigo = useCallback((codigo: string) => {
     const pedido = fila.current.then(async () => {
-      const { nome, carrinho } = await vendas.adicionarPorCodigo(codigo)
+      const { nome, carrinho } = await ouLocal(
+        () => vendas.adicionarPorCodigo(codigo),
+        () => {
+          const lido = local.porNoCarrinho(atual.current, (p) => p.codigo_barras === codigo, `nenhum produto com o código ${codigo}`)
+          guardarLocal(lido.carrinho)
+          return lido
+        },
+      )
       guardar(carrinho)
       setErro('')
       return nome
@@ -82,14 +142,25 @@ export function VendasProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function atualizarCaixa() {
-    setCaixa(await meuCaixa())
+    const novo = await meuCaixa()
+    setCaixa(novo)
+    local.guardarConta(permissoes, novo)
   }
 
   function retirar(produtoId: number, tudo = false) {
-    executar(async () => {
+    const ficam = () => {
       const item = atual.current.itens.find((i) => i.produto_id === produtoId)
-      return vendas.mudarQuantidade(produtoId, tudo || !item ? 0 : item.quantidade - 1)
+      return tudo || !item ? 0 : item.quantidade - 1
+    }
+    executar(() => vendas.mudarQuantidade(produtoId, ficam()), ({ itens }) => {
+      const quantidade = ficam()
+      return local.semPromocoes({ itens: itens.map((i) => (i.produto_id === produtoId ? { ...i, quantidade } : i)).filter((i) => i.quantidade > 0) })
     })
+  }
+
+  function limpar() {
+    setCliente(null)
+    executar(vendas.limparCarrinho, () => vazio)
   }
 
   async function fechar(gravar: (total: number) => Promise<number>) {
@@ -102,7 +173,7 @@ export function VendasProvider({ children }: { children: ReactNode }) {
       return id
     } catch (e) {
       // mostra os precos e o stock de agora
-      await vendas.buscarCarrinho().then(guardar).catch(() => {})
+      if (temRede()) await vendas.buscarCarrinho().then(guardar).catch(() => {})
       throw e
     }
   }
@@ -112,9 +183,18 @@ export function VendasProvider({ children }: { children: ReactNode }) {
     try {
       return await fechar((total) => vendas.finalizarVenda(cliente?.id ?? null, total, atual.current.itens))
     } catch (e) {
-      setErro(mensagemErro(e, 'Não foi possível finalizar a venda.'))
+      // sem internet a venda segue pelo aparelho
+      setErro(temRede() ? mensagemErro(e, 'Não foi possível finalizar a venda.') : '')
       return null
     }
+  }
+
+  function venderSemRede(vendido: Carrinho, pagamentos: local.Pagamento[]) {
+    const troco = local.guardarVenda(vendido, cliente?.id ?? null, pagamentos)
+    limpar()
+    // a internet pode ter voltado enquanto se cobrava
+    if (temRede()) local.enviarVendas(false)
+    return troco
   }
 
   return (
@@ -126,11 +206,13 @@ export function VendasProvider({ children }: { children: ReactNode }) {
         erro,
         pode: (permissao) => permissoes.includes(permissao),
         escolherCliente: setCliente,
-        adicionar: (id) => executar(() => vendas.adicionarAoCarrinho(id)),
+        adicionar: (id) => executar(() => vendas.adicionarAoCarrinho(id), (c) => local.porNoCarrinho(c, (p) => p.id === id, 'produto não encontrado').carrinho),
         lerCodigo,
         retirar,
-        limpar: () => { setCliente(null); executar(vendas.limparCarrinho) },
+        limpar,
         finalizar,
+        prepararSemRede: () => local.semPromocoes(atual.current),
+        venderSemRede,
         encomendar: (dados) => fechar((total) => criarEncomenda({ ...dados, total }, atual.current.itens)),
         atualizarCaixa,
       }}

@@ -9,10 +9,11 @@ import Selecao from '@/components/ui/Selecao'
 import { formatarData } from '@/lib/formatos'
 import { t, traduzirServidor } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
-import { historicoProduto, moverStock } from '@/services/produtos'
-import type { MovimentoStock, Produto } from '@/types'
+import { historicoProduto, marcarValidade, moverStock, validadesProduto } from '@/services/produtos'
+import type { MovimentoStock, Produto, Validade } from '@/types'
+import Validades from './Validades'
 
-type Tipo = 'entrada' | 'saida' | 'ajuste'
+type Tipo = 'entrada' | 'saida' | 'ajuste' | 'validade'
 
 const nomes = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', venda: 'Venda' }
 
@@ -25,6 +26,8 @@ interface StockProdutoProps {
 export default function StockProduto({ produto, podeEditar, onMudou }: StockProdutoProps) {
   const [estoque, setEstoque] = useState(produto.estoque)
   const [historico, setHistorico] = useState<MovimentoStock[] | null>(null)
+  const [validades, setValidades] = useState<Validade[]>([])
+  const [validade, setValidade] = useState('')
   const [versao, setVersao] = useState(0)
   const [tipo, setTipo] = useState<Tipo>('entrada')
   const [quantidade, setQuantidade] = useState('')
@@ -34,8 +37,14 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
 
   useEffect(() => {
     let ativo = true
-    historicoProduto(produto.id)
-      .then((dados) => ativo && setHistorico(dados))
+    Promise.all([historicoProduto(produto.id), validadesProduto(produto.id)])
+      .then(([movimentos, datas]) => {
+        if (!ativo) return
+        setHistorico(movimentos)
+        setValidades(datas)
+        // o movimento mais novo diz quanto ha agora
+        if (movimentos[0]?.estoque_novo != null) setEstoque(movimentos[0].estoque_novo)
+      })
       .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar o histórico.')))
     return () => { ativo = false }
   }, [produto.id, versao])
@@ -47,9 +56,11 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
 
     setOcupado(true)
     try {
-      setEstoque(await moverStock(produto.id, tipo, Number(quantidade), motivo))
+      if (tipo === 'validade') await marcarValidade(produto.id, Number(quantidade), validade)
+      else setEstoque(await moverStock(produto.id, tipo, Number(quantidade), motivo, tipo === 'entrada' ? validade : undefined))
       setQuantidade('')
       setMotivo('')
+      setValidade('')
       setVersao((v) => v + 1)
       onMudou()
     } catch (e) {
@@ -76,7 +87,7 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
               rotulo={t('Movimento')}
               value={tipo}
               onChange={(e) => setTipo(e.target.value as Tipo)}
-              opcoes={[{ valor: 'entrada', texto: t('Entrada') }, { valor: 'saida', texto: t('Saída') }, { valor: 'ajuste', texto: t('Ajuste') }]}
+              opcoes={[{ valor: 'entrada', texto: t('Entrada') }, { valor: 'saida', texto: t('Saída') }, { valor: 'ajuste', texto: t('Ajuste') }, { valor: 'validade', texto: t('Marcar validade') }]}
             />
             <Campo
               rotulo={tipo === 'ajuste' ? t('Quantidade contada') : t('Quantidade')}
@@ -88,11 +99,17 @@ export default function StockProduto({ produto, podeEditar, onMudou }: StockProd
               required
             />
           </div>
-          <Campo rotulo={t('Motivo (opcional)')} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} />
-          <Botao type="submit" disabled={ocupado} className="w-full">{t('Registar movimento')}</Botao>
+          {tipo === 'validade' && <p className="text-sm text-gray-700">{t('Põe a data em unidades que já estão na loja. O stock não muda.')}</p>}
+          {(tipo === 'entrada' || tipo === 'validade') && (
+            <Campo rotulo={tipo === 'validade' ? t('Validade') : t('Validade (opcional)')} type="date" value={validade} onChange={(e) => setValidade(e.target.value)} max="2099-12-31" required={tipo === 'validade'} />
+          )}
+          {tipo !== 'validade' && <Campo rotulo={t('Motivo (opcional)')} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} />}
+          <Botao type="submit" disabled={ocupado} className="w-full">{tipo === 'validade' ? t('Guardar validade') : t('Registar movimento')}</Botao>
         </form>
       )}
       <Alerta>{erro}</Alerta>
+
+      <Validades validades={validades} podeEditar={podeEditar} onMudou={() => { setVersao((v) => v + 1); onMudou() }} />
 
       <div>
         <h3 className="text-sm font-semibold text-gray-900 mb-2">{t('Histórico')}</h3>

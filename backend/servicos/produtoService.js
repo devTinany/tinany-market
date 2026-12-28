@@ -1,6 +1,8 @@
 const conexao = require("../database/conexao")
 const transacao = require("../database/transacao")
 const { apagarFicheiro } = require("./imagemService")
+const validades = require("./validadeService")
+const devolucoes = require("./devolucaoService")
  
 async function carregarProdutos() {
     let [produtos] = await conexao.query(`
@@ -20,11 +22,13 @@ async function registarMovimento(con, produtoId, tipo, quantidade, anterior, nov
     )
 }
 
-async function criarProduto(dados, usuarioId) {
+async function criarProduto({ validade, ...dados }, usuarioId) {
+    await validades.garantirTabela()
     return transacao(async (con) => {
         let [resultado] = await con.query("INSERT INTO produtos SET ?", [dados])
         if (dados.estoque > 0) {
             await registarMovimento(con, resultado.insertId, "entrada", dados.estoque, 0, dados.estoque, "Stock inicial", usuarioId)
+            if (validade) await validades.juntarLote(con, resultado.insertId, dados.estoque, validade)
         }
         return { id: resultado.insertId, ...dados }
     })
@@ -32,10 +36,12 @@ async function criarProduto(dados, usuarioId) {
 
 // so muda os campos que vierem em dados
 async function alterarProduto(id, dados, usuarioId) {
+    await validades.garantirTabela()
     return transacao(async (con) => {
         let [produtos] = await con.query("SELECT estoque FROM produtos WHERE id = ? FOR UPDATE", [id])
         if (produtos.length === 0) return null
 
+        if (dados.estoque > produtos[0].estoque) await validades.acertarLotes(con, id, produtos[0].estoque)
         await con.query("UPDATE produtos SET ? WHERE id = ?", [dados, id])
 
         let anterior = produtos[0].estoque
@@ -47,14 +53,15 @@ async function alterarProduto(id, dados, usuarioId) {
 }
 
 async function eliminarProduto(id) {
+    await devolucoes.garantirTabela()
     let imagem = await transacao(async (con) => {
         let [produtos] = await con.query("SELECT imagem FROM produtos WHERE id = ? FOR UPDATE", [id])
         if (produtos.length === 0) return null
 
         let [[usado]] = await con.query(
-            `SELECT EXISTS(SELECT 1 FROM itens_venda WHERE produto_id = ?) AS vendas,
+            `SELECT EXISTS(SELECT 1 FROM itens_venda WHERE produto_id = ?) OR EXISTS(SELECT 1 FROM devolucoes WHERE produto_id = ?) AS vendas,
                     EXISTS(SELECT 1 FROM itens_encomenda WHERE produto_id = ?) AS encomendas`,
-            [id, id]
+            [id, id, id]
         )
         if (usado.vendas || usado.encomendas) {
             let erro = new Error("não é possível eliminar: o produto já tem vendas ou encomendas")
@@ -72,7 +79,8 @@ async function eliminarProduto(id) {
     return true
 }
 
-async function entradaEstoque(id, quantidade, motivo, usuarioId) {
+async function entradaEstoque(id, quantidade, motivo, usuarioId, validade) {
+    await validades.garantirTabela()
     return transacao(async (con) => {
         let [produtos] = await con.query("SELECT estoque FROM produtos WHERE id = ? FOR UPDATE", [id])
         if (produtos.length === 0) {
@@ -82,6 +90,8 @@ async function entradaEstoque(id, quantidade, motivo, usuarioId) {
         let estoqueAnterior = produtos[0].estoque
         let estoqueNovo = estoqueAnterior + quantidade
 
+        await validades.acertarLotes(con, id, estoqueAnterior)
+        if (validade) await validades.juntarLote(con, id, quantidade, validade)
         await con.query("UPDATE produtos SET estoque = ? WHERE id = ?", [estoqueNovo, id])
 
         await con.query(
@@ -134,6 +144,7 @@ async function saidaEstoque(id, quantidade, motivo, usuarioId) {
 }
 
 async function ajusteEstoque(id, quantidadeFinal, motivo, usuarioId) {
+    await validades.garantirTabela()
     return transacao(async (con) => {
         let [produtos] = await con.query("SELECT estoque FROM produtos WHERE id = ? FOR UPDATE", [id])
         if (produtos.length === 0) {
@@ -143,6 +154,7 @@ async function ajusteEstoque(id, quantidadeFinal, motivo, usuarioId) {
         let estoqueAnterior = produtos[0].estoque
         let diferenca = quantidadeFinal - estoqueAnterior
 
+        if (diferenca > 0) await validades.acertarLotes(con, id, estoqueAnterior)
         await con.query("UPDATE produtos SET estoque = ? WHERE id = ?", [quantidadeFinal, id])
 
         await con.query(
@@ -278,6 +290,7 @@ async function contarProdutos(filtros) {
 
 
 module.exports = {
+    registarMovimento,
     carregarProdutos,
     criarProduto,
     alterarProduto,

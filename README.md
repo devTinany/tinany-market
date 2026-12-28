@@ -18,9 +18,11 @@ Uma venda do princípio ao fim: escolher os produtos, cobrar, e o painel atualiz
 
 ## O que o sistema faz
 
-No caixa, a venda faz-se com um carrinho, com descontos e com o pagamento dividido entre dinheiro, cartão, transferência e Multicaixa Express. Os produtos entram pelo leitor de código de barras, USB ou Bluetooth, ou escolhem-se no ecrã. No fim sai o recibo em PDF ou na impressora térmica de 80 ou 58 mm, com o IVA de cada produto.
+No caixa, a venda faz-se com um carrinho, com descontos e com o pagamento dividido entre dinheiro, cartão, transferência e Multicaixa Express. Os produtos entram pelo leitor de código de barras, USB ou Bluetooth, pela câmara do telemóvel, ou escolhem-se no ecrã. No fim sai o recibo em PDF ou na impressora térmica de 80 ou 58 mm, com o IVA de cada produto. Se o cliente devolver só uma parte, devolvem-se esses produtos sem cancelar a venda.
 
-O stock regista entradas, saídas e ajustes, e avisa quando um produto está a acabar. Há também uma previsão que diz quantos dias cada produto ainda dura e quanto convém comprar.
+Se a internet falhar, continua-se a vender. As vendas ficam guardadas no aparelho e são enviadas quando a ligação voltar, sem nunca entrarem duas vezes.
+
+O stock regista entradas, saídas e ajustes, e avisa quando um produto está a acabar. Cada entrada pode levar a data de validade, e o que está a passar do prazo aparece nos avisos 7 dias antes. Os produtos podem ser importados e exportados em Excel. Há também uma previsão que diz quantos dias cada produto ainda dura e quanto convém comprar.
 
 O caixa abre e fecha com o registo de todos os movimentos. Há fichas de clientes com o histórico de compras, fornecedores, categorias, encomendas e promoções.
 
@@ -105,20 +107,34 @@ cd backend
 npm test
 ```
 
-São 208 testes, divididos assim:
+São 244 testes, divididos assim:
 
 | Grupo | Testes | O que confirmam |
 |---|---|---|
-| Segurança | 137 | Cada rota privada recusa pedidos sem sessão; tokens falsificados, SQL e ficheiros maliciosos e pedidos a mais são travados |
+| Segurança | 145 | Cada rota privada recusa pedidos sem sessão; tokens falsificados, SQL e ficheiros maliciosos e pedidos a mais são travados |
 | Previsão de stock | 13 | A média de vendas, os dias até acabar e quanto comprar, com mais peso na última semana |
 | Auditoria | 10 | Cada mudança fica registada com o antes e o depois, sem nunca guardar senhas |
 | Recuperação de senha | 10 | O código do email serve uma vez, tem prazo e deixa de servir depois de várias tentativas erradas |
+| Devoluções | 8 | O dinheiro, o stock, o IVA e os pontos ficam certos quando o cliente devolve só uma parte |
 | Idempotência | 8 | A mesma venda enviada duas vezes, mesmo ao mesmo tempo, só fica gravada uma vez |
 | Login | 8 | Entrar, sair e a conta travada depois de 5 tentativas erradas |
 | Tempo real | 7 | O painel é avisado a cada venda, sem receber os dados da venda |
+| Validades | 7 | Sai primeiro o que acaba mais cedo e o aviso aparece a tempo |
+| Vendas sem internet | 7 | Cada venda entra uma só vez, com a hora e o preço certos |
+| Importar produtos | 6 | Uma linha errada não estraga as outras e o stock que já existe não muda |
 | Permissões | 6 | Cada nível de acesso só faz o que pode, e as tentativas negadas ficam registadas |
 | Vendas | 5 | Nunca se vende mais do que há em stock e uma venda nunca fica gravada a meio |
 | Documentação | 4 | Todas as rotas da API estão no Swagger, e só essas |
+
+Há mais 7 testes que abrem o site num navegador e o usam como uma pessoa: entrar, vender, devolver, importar um ficheiro, ler um código com a câmara e vender com a internet desligada.
+
+```bash
+cd frontend
+NEXT_PUBLIC_API_URL=http://localhost:3100 npm run build
+npm run e2e
+```
+
+Usam o Edge no Windows. Noutros sistemas corre primeiro `npx playwright install chromium`. No PowerShell a primeira variável escreve-se `$env:NEXT_PUBLIC_API_URL="http://localhost:3100"`, numa linha à parte.
 
 Os testes correm também no GitHub a cada envio. Na mesma verificação, o site é compilado e revisto, as bibliotecas são procuradas por falhas conhecidas, o CodeQL analisa o código e a loja inteira arranca com o Docker.
 

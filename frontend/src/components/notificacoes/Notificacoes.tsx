@@ -16,7 +16,7 @@ const separadores = ['Alertas', 'Mensagens', 'WhatsApp', 'Encomendas', 'PromoÃ§Ã
 export default function Notificacoes() {
   const router = useRouter()
   const parametros = useSearchParams()
-  const { stock, mensagens, chat } = useNotificacoes()
+  const { stock, validades, mensagens, chat } = useNotificacoes()
   const separador = separadores.find((s) => s === parametros.get('ver')) ?? 'Alertas'
   const noChat = separador === 'Mensagens'
   const aConversar = noChat && Boolean(parametros.get('conversa'))
@@ -30,7 +30,7 @@ export default function Notificacoes() {
         <Separadores
           itens={separadores}
           ativo={separador}
-          avisos={{ Alertas: stock, Mensagens: chat, WhatsApp: mensagens }}
+          avisos={{ Alertas: stock + validades, Mensagens: chat, WhatsApp: mensagens }}
           onMudar={(s) => router.replace(`/dashboard/notificacoes?ver=${encodeURIComponent(s)}`, { scroll: false })}
         />
         </div>

@@ -7,6 +7,7 @@ const conexao = require("../database/conexao")
 const { esquecerAcessos } = require("./memoria")
 const { entrarNaLoja } = require("./chatService")
 const { garantirTabela } = require("./auditoriaService")
+const { garantirMigracao } = require("./migracaoService")
 const { avisar } = require("./eventosService")
 
 // modo de demonstracao: dados inventados que voltam ao inicio todas as noites
@@ -47,6 +48,18 @@ async function porDono(con, conta) {
     await entrarNaLoja(con, resultado.insertId)
 }
 
+// alguns produtos com a data a chegar ao fim, para se ver o aviso
+async function porValidades(con) {
+    let [produtos] = await con.query("select id, estoque from produtos where estoque >= 6 order by id limit 5")
+    let dias = [-1, 2, 5, 12, 40]
+    for (let [i, produto] of produtos.entries()) {
+        await con.query(
+            "insert into validades (produto_id, validade, quantidade) values (?, curdate() + interval ? day, ?)",
+            [produto.id, dias[i], Math.min(produto.estoque, 4 + i * 2)]
+        )
+    }
+}
+
 async function reporDemonstracao() {
     if (aRepor) return
     aRepor = true
@@ -55,12 +68,14 @@ async function reporDemonstracao() {
     try {
         await criarEstado(con)
         await garantirTabela()
+        for (let ficheiro of ["014_validades.sql", "015_devolucoes.sql", "016_vendas_sem_rede.sql"]) await garantirMigracao(ficheiro)
         await con.query("set foreign_key_checks = 0")
         await con.beginTransaction()
         let contaDono = await lerDono(con)
         for (let frase of frases) await con.query(frase)
         // as contas voltam ao inicio, por isso o que os visitantes fizeram deixa de fazer sentido
         await con.query("delete from auditoria")
+        for (let tabela of ["validades", "devolucoes", "vendas_sem_rede"]) await con.query("delete from ??", [tabela])
 
         // o ultimo dia dos dados passa a ser hoje
         let [[{ dias }]] = await con.query("select datediff(curdate(), ?) as dias", [base])
@@ -76,6 +91,8 @@ async function reporDemonstracao() {
                 await con.query(`update ${escapeId(tabela)} set ${mudar.join(", ")}`)
             }
         }
+
+        await porValidades(con)
 
         // as outras contas ficam com a senha que so o dono sabe
         await con.query("update usuarios set senha = ? where lower(email) <> ?", [await bcrypt.hash(senhaDemo(), 10), visita()])

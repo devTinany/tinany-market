@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { t, traduzirServidor } from '@/lib/idioma'
+import { ErroLocal, marcarRede } from '@/lib/rede'
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
@@ -14,8 +15,13 @@ api.interceptors.request.use((config) => {
 
 // sessao expirada volta ao login
 api.interceptors.response.use(
-  (resposta) => resposta,
+  (resposta) => {
+    marcarRede(true)
+    return resposta
+  },
   (erro) => {
+    if (erro.response) marcarRede(true)
+    else if (!axios.isCancel(erro)) marcarRede(false)
     if (erro.response?.status === 401 && erro.config?.url !== '/login') {
       localStorage.removeItem('token')
       localStorage.removeItem('usuario')
@@ -27,6 +33,7 @@ api.interceptors.response.use(
 )
 
 export function mensagemErro(erro: unknown, padrao: string) {
+  if (erro instanceof ErroLocal) return erro.message
   if (axios.isAxiosError(erro)) {
     if (!erro.response) return t('Sem ligação ao servidor.')
     const mensagem = traduzirServidor(erro.response.data?.mensagem)

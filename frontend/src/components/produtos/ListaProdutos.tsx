@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Boxes } from 'lucide-react'
+import { Boxes, Download, Upload } from 'lucide-react'
 import AcoesLinha from '@/components/ui/AcoesLinha'
 import Alerta from '@/components/ui/Alerta'
 import BotaoNovo from '@/components/ui/BotaoNovo'
@@ -17,13 +17,16 @@ import Paginacao from '@/components/ui/Paginacao'
 import PainelLateral from '@/components/ui/PainelLateral'
 import Selecao from '@/components/ui/Selecao'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
+import { descarregar, escreverExcel } from '@/lib/excel'
+import { linhasDosProdutos, titulos } from '@/lib/folhaProdutos'
 import { formatarKz } from '@/lib/formatos'
 import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
-import { eliminarProduto, pesquisarProdutos } from '@/services/produtos'
+import { eliminarProduto, listarProdutos, pesquisarProdutos } from '@/services/produtos'
 import type { Categoria, FiltrosProduto, Fornecedor, PaginaProdutos, Produto } from '@/types'
 import FichaProduto from './FichaProduto'
 import FormProduto from './FormProduto'
+import ImportarProdutos from './ImportarProdutos'
 import StockProduto from './StockProduto'
 
 function estadoStock(p: Produto) {
@@ -48,6 +51,8 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
   const [form, setForm] = useState<{ aberto: boolean; produto: Produto | null }>({ aberto: false, produto: null })
   const [ficha, setFicha] = useState<Produto | null>(null)
   const [stock, setStock] = useState<Produto | null>(null)
+  const [aImportar, setAImportar] = useState(false)
+  const [aExportar, setAExportar] = useState(false)
   const [aEliminar, setAEliminar] = useState<Produto | null>(null)
 
   useEffect(() => {
@@ -76,6 +81,19 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
 
   const filtrar = (campo: 'nome' | 'categoria_id' | 'situacao' | 'ordenar') => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setFiltros({ ...filtros, [campo]: e.target.value, pagina: 1 })
+
+  async function exportar() {
+    setAExportar(true)
+    try {
+      const produtos = (await listarProdutos()).sort((a, b) => a.nome.localeCompare(b.nome))
+      descarregar(escreverExcel(titulos(podeEditar), linhasDosProdutos(produtos, podeEditar), t('Produtos')), `produtos-${new Date().toLocaleDateString('sv')}.xlsx`)
+      setErro('')
+    } catch (e) {
+      setErro(mensagemErro(e, 'Não foi possível exportar os produtos.'))
+    } finally {
+      setAExportar(false)
+    }
+  }
 
   function atualizar() {
     setVersao((v) => v + 1)
@@ -140,6 +158,11 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
         {podeEditar && <BotaoNovo onClick={() => setForm({ aberto: true, produto: null })}>{t('Novo produto')}</BotaoNovo>}
       </div>
 
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-dourado">
+        {podeEditar && <button type="button" onClick={() => setAImportar(true)} className="flex items-center gap-2 py-1 hover:underline"><Upload size={16} aria-hidden /> {t('Importar do Excel')}</button>}
+        <button type="button" onClick={exportar} disabled={aExportar} className="flex items-center gap-2 py-1 hover:underline disabled:opacity-50"><Download size={16} aria-hidden /> {t('Exportar para Excel')}</button>
+      </div>
+
       <Alerta>{erro}</Alerta>
       {!dados && !erro && <Carregando />}
       {dados && (
@@ -182,6 +205,10 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
           fornecedores={fornecedores}
           onGuardado={() => { setForm({ aberto: false, produto: null }); atualizar() }}
         />
+      </Modal>
+
+      <Modal aberto={aImportar} titulo={t('Importar produtos')} onFechar={() => setAImportar(false)}>
+        <ImportarProdutos onImportado={atualizar} />
       </Modal>
 
       <PainelLateral aberto={stock !== null} titulo={t('Stock')} onFechar={() => setStock(null)}>

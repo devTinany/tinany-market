@@ -26,7 +26,8 @@ export default function Janela({ aberta, titulo, onFechar, children, className }
     <dialog
       ref={ref}
       aria-label={titulo}
-      onClose={onFechar}
+      // o react faz chegar aqui o fecho das janelas abertas por cima desta
+      onClose={(e) => e.target === e.currentTarget && onFechar()}
       onClick={(e) => e.target === e.currentTarget && onFechar()}
       className={`folha p-0 backdrop:bg-black/50 ${className}`}
     >

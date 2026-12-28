@@ -11,6 +11,8 @@ const { lerPreferencias } = require("../servicos/preferenciaService")
 const { registarLog } = require("../servicos/permissaoService")
 const { responderErro } = require("../servicos/erros")
 const { finalizarVenda, cancelarVenda, listarVendas, verDetalhesVenda } = require("../servicos/vendaService")
+const { devolverItens } = require("../servicos/devolucaoService")
+const { registarSemRede } = require("../servicos/semRedeService")
 
 const router = express.Router()
 
@@ -45,6 +47,35 @@ router.post("/finalizar", avisarDepois("vendas", "stock"), permissao("vendas", "
         res.status(201).json({ mensagem: "venda finalizada com sucesso", venda })
     } catch (erro) {
         responderErro(res, erro, "erro ao finalizar a venda")
+    }
+})
+
+const idCerto = (v) => Number.isInteger(v) && v > 0
+const quantidadeCerta = (v) => idCerto(v) && v <= 100000
+const chaveCerta = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(v)
+const semRepetidos = (lista, campo) => new Set(lista.map(i => i[campo])).size === lista.length
+
+// venda feita e paga enquanto o aparelho nao tinha internet
+// a chave garante que a mesma venda nunca entra duas vezes
+router.post("/sem-rede", avisarDepois("vendas", "stock", "caixa"), permissao("vendas", "criar"), async (req, res) => {
+    let { chave, chave_finalizar = null, feita_em, cliente_id = null, itens, pagamentos } = req.body || {}
+    let certos = chaveCerta(chave) && (chave_finalizar === null || chaveCerta(chave_finalizar)) &&
+        typeof feita_em === "string" && !Number.isNaN(Date.parse(feita_em)) && (cliente_id === null || idCerto(cliente_id)) &&
+        Array.isArray(itens) && itens.length > 0 && itens.length <= 200 && Array.isArray(pagamentos) && pagamentos.length > 0 && pagamentos.length <= 10 &&
+        itens.every(i => idCerto(i?.produto_id) && quantidadeCerta(i.quantidade) && typeof i.preco_unitario === "number" && i.preco_unitario > 0) &&
+        semRepetidos(itens, "produto_id")
+    if (!certos) return res.status(400).json({ mensagem: "dados inválidos" })
+
+    try {
+        let linhas = itens.map(({ produto_id, quantidade, preco_unitario }) => ({ produto_id, quantidade, preco_unitario }))
+        let venda = await registarSemRede(req.usuario.id, { chave, chave_finalizar, feita_em, cliente_id, itens: linhas, pagamentos })
+        if (!venda.repetida) {
+            let faltas = venda.faltas.map(f => `, faltavam ${f.faltaram} de ${f.nome} no stock`).join("")
+            await registarLog(req.usuario.id, "venda sem internet", "vendas", venda.numero_venda + faltas, req.ip, req.get("user-agent"))
+        }
+        res.status(venda.repetida ? 200 : 201).json({ mensagem: "venda guardada", venda })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao guardar a venda")
     }
 })
 
@@ -101,6 +132,25 @@ router.post("/:id/cancelar", avisarDepois("vendas", "stock"), permissao("vendas"
         res.status(200).json({ mensagem: "venda cancelada", resultado })
     } catch (erro) {
         responderErro(res, erro, "erro ao cancelar a venda")
+    }
+})
+
+// o cliente devolve so alguns produtos
+router.post("/:id/devolver", avisarDepois("vendas", "stock", "caixa"), permissao("vendas", "cancelar"), idempotencia(), auditoria("vendas", "devolver"), async (req, res) => {
+    let { itens, motivo, volta_ao_stock = true } = req.body || {}
+    if (typeof motivo !== "string" || motivo.trim() === "" || motivo.length > 255) {
+        return res.status(400).json({ mensagem: "escreve o motivo da devolução" })
+    }
+    if (!Array.isArray(itens) || itens.length === 0 || itens.length > 200 || typeof volta_ao_stock !== "boolean" ||
+        !itens.every(i => idCerto(i?.item_id) && quantidadeCerta(i.quantidade)) || !semRepetidos(itens, "item_id")) {
+        return res.status(400).json({ mensagem: "escolhe os produtos a devolver" })
+    }
+    try {
+        let resultado = await devolverItens(req.vendaId, itens, motivo.trim(), volta_ao_stock, req.usuario.id)
+        await registarLog(req.usuario.id, "devolveu produtos", "vendas", `${resultado.numero_venda}: ${motivo.trim()}`, req.ip, req.get("user-agent"))
+        res.status(200).json({ mensagem: "devolução registada", resultado })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao registar a devolução")
     }
 })
 

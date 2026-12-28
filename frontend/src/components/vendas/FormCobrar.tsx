@@ -9,14 +9,15 @@ import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Selecao from '@/components/ui/Selecao'
 import { useVendas } from '@/context/vendas'
+import { ouLocal, useRede } from '@/lib/rede'
+import { lojaGuardada, type Pagamento } from '@/lib/semRede'
 import { formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
 import { useTelemovel } from '@/lib/telemovel'
 import { nomeMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
 import { buscarLoja } from '@/services/loja'
-import { cobrarVenda } from '@/services/vendas'
-import type { DetalheVenda, Metodo } from '@/types'
+import type { Metodo } from '@/types'
 
 const centimos = (valor: string | number) => Math.round(Number(valor) * 100)
 
@@ -29,14 +30,17 @@ function notas(total: number) {
 }
 
 interface FormCobrarProps {
-  venda: DetalheVenda
+  total: string
+  // regista o pagamento e devolve o troco
+  cobrar: (pagamentos: Pagamento[]) => Promise<number>
   onCobrada: (troco: number) => void
 }
 
-export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
+export default function FormCobrar({ total, cobrar, onCobrada }: FormCobrarProps) {
   const { caixa, atualizarCaixa } = useVendas()
   const telemovel = useTelemovel()
-  const [linhas, setLinhas] = useState<{ metodo: Metodo; valor: string }[]>([{ metodo: 'dinheiro', valor: venda.total }])
+  const rede = useRede()
+  const [linhas, setLinhas] = useState<{ metodo: Metodo; valor: string }[]>([{ metodo: 'dinheiro', valor: total }])
   const [metodos, setMetodos] = useState<Metodo[] | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -44,21 +48,21 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
   // so os metodos ligados nas configuracoes
   useEffect(() => {
     let ativo = true
-    buscarLoja()
+    ouLocal<{ metodos: Metodo[] }>(buscarLoja, lojaGuardada)
       .then((loja) => {
         if (!ativo) return
         setMetodos(loja.metodos)
-        setLinhas([{ metodo: loja.metodos[0], valor: venda.total }])
+        setLinhas([{ metodo: loja.metodos[0], valor: total }])
       })
       .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar os métodos de pagamento.')))
     return () => { ativo = false }
-  }, [venda.total])
+  }, [total])
 
   if (caixa === null) {
     return (
       <div className="space-y-5">
-        <p className="text-sm text-gray-700">{t('O teu caixa está fechado. Abre o caixa para poderes cobrar esta venda.')}</p>
-        <Link href="/dashboard/vendas/caixa" className="block px-5 py-3 text-sm font-semibold text-center text-white rounded-lg bg-dour hover:bg-[#9a7420]">{t('Abrir caixa')}</Link>
+        <p className="text-sm text-gray-700">{rede ? t('O teu caixa está fechado. Abre o caixa para poderes cobrar esta venda.') : t('O teu caixa está fechado, e só se abre com internet.')}</p>
+        {rede && <Link href="/dashboard/vendas/caixa" className="block px-5 py-3 text-sm font-semibold text-center text-white rounded-lg bg-dour hover:bg-[#9a7420]">{t('Abrir caixa')}</Link>}
       </div>
     )
   }
@@ -68,18 +72,18 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
   const opcoes = metodos.map((m) => ({ valor: m, texto: nomeMetodo(m) }))
   const comBotoes = telemovel && linhas.length === 1
   const proximo = metodos.find((m) => !linhas.some((l) => l.metodo === m))
-  const falta = centimos(venda.total) - linhas.reduce((acc, l) => acc + centimos(l.valor), 0)
+  const falta = centimos(total) - linhas.reduce((acc, l) => acc + centimos(l.valor), 0)
 
   function mudar(indice: number, dados: Partial<{ metodo: Metodo; valor: string }>) {
     setLinhas(linhas.map((l, i) => (i === indice ? { ...l, ...dados } : l)))
   }
 
-  async function cobrar(e: React.FormEvent) {
+  async function confirmar(e: React.FormEvent) {
     e.preventDefault()
     setErro('')
     setOcupado(true)
     try {
-      const troco = await cobrarVenda(venda.id, linhas.map((l) => ({ metodo: l.metodo, valor_pago: Number(l.valor) })))
+      const troco = await cobrar(linhas.map((l) => ({ metodo: l.metodo, valor_pago: Number(l.valor) })))
       await atualizarCaixa().catch(() => {})
       onCobrada(troco)
     } catch (e) {
@@ -89,8 +93,8 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
   }
 
   return (
-    <form onSubmit={cobrar} className="space-y-5">
-      <p className="flex justify-between text-lg font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(venda.total)}</span></p>
+    <form onSubmit={confirmar} className="space-y-5">
+      <p className="flex justify-between text-lg font-bold text-gray-900"><span>{t('Total')}</span><span>{formatarKz(total)}</span></p>
       {comBotoes && (
         <div role="group" aria-label={t('Método')} className="grid grid-cols-2 gap-2">
           {metodos.map((m) => {
@@ -115,8 +119,8 @@ export default function FormCobrar({ venda, onCobrada }: FormCobrarProps) {
       ))}
       {comBotoes && linhas[0].metodo === 'dinheiro' && (
         <div className="fila">
-          <button type="button" onClick={() => mudar(0, { valor: venda.total })} className="ficha">{t('Certo')}</button>
-          {notas(Number(venda.total)).map((nota) => <button key={nota} type="button" onClick={() => mudar(0, { valor: String(nota) })} className="ficha">Kz {nota.toLocaleString('pt-PT', { useGrouping: 'always' })}</button>)}
+          <button type="button" onClick={() => mudar(0, { valor: total })} className="ficha">{t('Certo')}</button>
+          {notas(Number(total)).map((nota) => <button key={nota} type="button" onClick={() => mudar(0, { valor: String(nota) })} className="ficha">Kz {nota.toLocaleString('pt-PT', { useGrouping: 'always' })}</button>)}
         </div>
       )}
       {proximo && (

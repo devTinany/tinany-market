@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import MenuMovel from '@/components/layout/MenuMovel'
 import Sidebar from '@/components/layout/sidebar'
 import Navbar from '@/components/layout/navbar'
+import SemRede from '@/components/layout/SemRede'
 import Carregando from '@/components/ui/Carregando'
 import { useAuth } from '@/context/AuthContext'
 
@@ -59,6 +60,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <div className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-branco ${escuro ? 'tema-escuro' : ''}`}>
         <Navbar />
+        <SemRede />
 
         <Conteudo>{children}</Conteudo>
       </div>

@@ -8,9 +8,32 @@ import { t } from '@/lib/idioma'
 
 // ainda nao vem nos tipos do typescript
 interface Detetor { detect: (video: HTMLVideoElement) => Promise<{ rawValue: string }[]> }
-type ComDetetor = typeof window & { BarcodeDetector?: new (opcoes: { formats: string[] }) => Detetor }
+interface ClasseDetetor {
+  new (opcoes: { formats: string[] }): Detetor
+  getSupportedFormats: () => Promise<string[]>
+}
 
 const formatos = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
+
+// devolve uma funcao que procura um codigo na imagem de agora
+async function criarDetetor(): Promise<(video: HTMLVideoElement) => Promise<string | undefined>> {
+  const Nativo = (window as typeof window & { BarcodeDetector?: ClasseDetetor }).BarcodeDetector
+  const sabe = Nativo ? await Nativo.getSupportedFormats().catch(() => []) : []
+  if (Nativo && sabe.includes('ean_13')) {
+    const detetor = new Nativo({ formats: formatos.filter((f) => sabe.includes(f)) })
+    return async (video) => (await detetor.detect(video).catch(() => []))[0]?.rawValue
+  }
+  // o iphone nao sabe ler codigos sozinho: carrega um leitor, so quando e preciso
+  const { lerImagem } = await import('@/lib/leitorCodigos')
+  let anterior: string | undefined
+  return async (video) => {
+    const lido = lerImagem(video)
+    // so conta se sair igual duas vezes, para nao entrar um codigo mal lido
+    const certo = lido !== undefined && lido === anterior ? lido : undefined
+    if (lido) anterior = lido
+    return certo
+  }
+}
 
 function Leitor({ aoLer }: { aoLer: (codigo: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -25,20 +48,19 @@ function Leitor({ aoLer }: { aoLer: (codigo: string) => void }) {
     const parar = () => imagem?.getTracks().forEach((faixa) => faixa.stop())
 
     async function ligar() {
-      const Detetor = (window as ComDetetor).BarcodeDetector
       const ecra = video.current
-      if (!Detetor || !ecra) return
+      if (!ecra) return
       try {
-        imagem = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        imagem = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } })
         // fechou antes de a camara abrir
         if (!ativo) return parar()
         ecra.srcObject = imagem
         await ecra.play()
-        const detetor = new Detetor({ formats: formatos })
+        const detetar = await criarDetetor()
         const procurar = async () => {
-          const [lido] = await detetor.detect(ecra).catch(() => [])
+          const lido = await detetar(ecra)
           if (!ativo) return
-          if (lido) entregar(lido.rawValue)
+          if (lido) entregar(lido)
           else espera = setTimeout(procurar, 200)
         }
         procurar()
@@ -64,10 +86,10 @@ function Leitor({ aoLer }: { aoLer: (codigo: string) => void }) {
   )
 }
 
-// so aparece nos telemoveis que sabem ler codigos com a camara
+// so aparece no telemovel; a camara so existe em https
 export default function LerCamera({ aoLer }: { aoLer: (codigo: string) => void }) {
   const [aberta, setAberta] = useState(false)
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return null
+  if (!navigator.mediaDevices) return null
 
   return (
     <>
