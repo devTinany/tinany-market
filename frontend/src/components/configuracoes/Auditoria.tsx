@@ -102,7 +102,7 @@ export default function Auditoria() {
   return (
     <Seccao titulo={t('Auditoria')} texto={t('Quem mudou o quê e quando, com o valor de antes e o de depois. Este registo não se pode mudar nem apagar.')}>
       <Alerta>{erro}</Alerta>
-      <div className="p-6 space-y-5 bg-white rounded-xl">
+      <div className="caixa-movel entra p-6 space-y-5 bg-white rounded-xl">
         <div className="max-w-xs">
           <Selecao
             rotulo={t('Mostrar')}
@@ -118,6 +118,11 @@ export default function Auditoria() {
               linhas={dados.registos}
               chave={(r) => r.id}
               vazio={t('Ainda não há mudanças registadas')}
+              movel={(r) => ({
+                titulo: `${t(tabelas[r.tabela] ?? r.tabela)}${r.registo_id ? ` #${r.registo_id}` : ''}`,
+                nota: `${t(r.acao)}, ${r.usuario_nome ?? t('Conta apagada')}, ${formatarData(r.criado_em)}`,
+                extra: <><Mudancas registo={r} />{r.motivo && <span className="block">{t('Motivo: {motivo}', { motivo: r.motivo })}</span>}</>,
+              })}
               colunas={[
                 { titulo: t('Quando'), mostrar: (r) => <span className="whitespace-nowrap">{formatarData(r.criado_em)}</span> },
                 { titulo: t('Quem'), mostrar: (r) => <span className="font-semibold">{r.usuario_nome ?? t('Conta apagada')}</span> },

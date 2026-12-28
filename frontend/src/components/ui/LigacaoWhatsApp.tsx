@@ -23,7 +23,7 @@ export default function LigacaoWhatsApp({ telefone, texto, className = '', child
 
   return (
     <div className={className}>
-      <a href={link} onClick={abrir} className="flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white rounded-lg bg-verde hover:bg-[#15302e] transition-colors">
+      <a href={link} onClick={abrir} className="flex items-center justify-center gap-2 px-5 py-3 max-md:px-3 max-md:min-h-12 text-sm font-semibold text-white rounded-lg bg-verde hover:bg-[#15302e] transition-colors">
         <MessageCircle size={16} /> {children}
       </a>
       {web && <WhatsAppWeb link={web} />}

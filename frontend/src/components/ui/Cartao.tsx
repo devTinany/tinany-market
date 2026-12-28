@@ -9,7 +9,7 @@ interface CartaoProps {
 }
 
 export default function Cartao({ children, selecionado = false, onClick, desativado = false, className = '' }: CartaoProps) {
-  const estilo = `rounded-2xl p-5 ${selecionado ? 'bg-dour' : 'bg-cizento'} ${className}`
+  const estilo = `caixa-movel entra ${selecionado ? 'escolhida' : ''} rounded-2xl p-5 ${selecionado ? 'bg-dour' : 'bg-cizento'} ${className}`
 
   if (!onClick) return <div className={estilo}>{children}</div>
   return (

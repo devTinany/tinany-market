@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Eye } from 'lucide-react'
+import { Eye, Wallet } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
+import { Figura } from '@/components/ui/LinhaMovel'
 import Modal from '@/components/ui/Modal'
 import PainelLateral from '@/components/ui/PainelLateral'
 import Tabela from '@/components/ui/Tabela'
@@ -57,7 +58,7 @@ export default function CaixaPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t('Caixa')} caminho={[t('Vendas'), t('Caixa')]} voltar="/dashboard/vendas" />
       <div className="space-y-6">
         <Alerta>{erro || erroInicial}</Alerta>
@@ -89,6 +90,14 @@ export default function CaixaPage() {
               linhas={caixas}
               chave={(c) => c.id}
               vazio={t('Ainda não há caixas')}
+              movel={(c) => ({
+                figura: <Figura><Wallet size={20} aria-hidden /></Figura>,
+                titulo: formatarData(c.data_abertura),
+                nota: c.usuario_nome,
+                valor: c.valor_final === null ? t('Aberto') : formatarKz(c.valor_final),
+                porBaixo: c.valor_final === null ? undefined : t('Contado'),
+                onClick: () => ver(c.id),
+              })}
               colunas={[
                 { titulo: t('Abertura'), mostrar: (c) => <><span className="whitespace-nowrap">{formatarData(c.data_abertura)}</span><span className="block text-xs text-gray-600">{c.usuario_nome}</span></> },
                 { titulo: t('Estado'), mostrar: (c) => (c.status === 'aberto' ? t('Aberto') : t('Fechado')) },

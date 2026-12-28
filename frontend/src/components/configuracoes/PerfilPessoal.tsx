@@ -100,7 +100,7 @@ export default function PerfilPessoal() {
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-3 [&>*]:min-w-0">
-      <div className="p-6 space-y-5 bg-cizento rounded-xl">
+      <div className="caixa-movel entra p-6 space-y-5 bg-cizento rounded-xl">
         <div className="flex flex-col items-center text-center">
           <div className="relative">
             <div className="flex items-center justify-center overflow-hidden text-4xl font-bold text-white rounded-full w-28 h-28 bg-gradient-to-br from-verde to-[#2d5a57]">
@@ -131,7 +131,7 @@ export default function PerfilPessoal() {
         </dl>
       </div>
 
-      <form onSubmit={submeter} className="p-6 space-y-5 bg-white xl:col-span-2 rounded-xl">
+      <form onSubmit={submeter} className="caixa-movel entra p-6 space-y-5 bg-white xl:col-span-2 rounded-xl">
         <h2 className="text-lg font-bold text-gray-900">{t('Informações pessoais')}</h2>
         <div className="flex gap-6" role="radiogroup" aria-label={t('Género')}>
           {(['masculino', 'feminino'] as const).map((g) => (

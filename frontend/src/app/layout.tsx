@@ -40,6 +40,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  // o menu do telemovel vai ate ao fundo do ecra
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

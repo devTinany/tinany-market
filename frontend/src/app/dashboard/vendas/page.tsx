@@ -9,7 +9,9 @@ import Foto from '@/components/ui/Foto'
 import AcoesVenda from '@/components/vendas/AcoesVenda'
 import GrelhaProdutos from '@/components/vendas/GrelhaProdutos'
 import PesquisaVenda from '@/components/vendas/PesquisaVenda'
+import VenderMovel from '@/components/vendas/VenderMovel'
 import { contar, t } from '@/lib/idioma'
+import { useTelemovel } from '@/lib/telemovel'
 import { mensagemErro } from '@/services/api'
 import { listarCategorias } from '@/services/categorias'
 import { pesquisarProdutos } from '@/services/produtos'
@@ -22,6 +24,7 @@ interface Opcao {
 }
 
 export default function VendasPage() {
+  const telemovel = useTelemovel()
   const [categorias, setCategorias] = useState<Opcao[] | null>(null)
   const [pesquisa, setPesquisa] = useState('')
   const [erro, setErro] = useState('')
@@ -41,9 +44,10 @@ export default function VendasPage() {
   }, [])
 
   const termo = pesquisa.trim()
+  if (telemovel) return <VenderMovel categorias={categorias} erro={erro} />
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t('Categorias')} caminho={[t('Vendas'), t('Categorias')]} voltar="/dashboard"><AcoesVenda /></CabecalhoPagina>
       <div className="space-y-6">
         <PesquisaVenda rotulo={t('Pesquisar em todos os produtos')} valor={pesquisa} onMudar={setPesquisa} />

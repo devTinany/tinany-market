@@ -117,7 +117,7 @@ export default function ConversaAberta({ conversa, irPara, onVoltar, onMudou, on
 
   return (
     <section aria-label={conversa.nome} className="flex flex-col flex-1 min-w-0 min-h-0 bg-white">
-      <header className="flex items-center gap-3 p-3 border-b border-linha bg-cizento">
+      <header className="flex items-center gap-3 p-3 border-b border-linha bg-cizento max-md:pt-[calc(12px+env(safe-area-inset-top))]">
         <button type="button" onClick={onVoltar} aria-label={t('Voltar às conversas')} className="p-2 rounded-lg lg:hidden hover:bg-cizento-escuro"><ArrowLeft size={20} /></button>
         <Bola id={conversa.equipa ? id : outro?.id ?? 0} nome={conversa.nome} imagem={conversa.equipa ? null : outro?.imagem} online={conversa.membros.some((m) => m.online)} />
         <div className="flex-1 min-w-0">

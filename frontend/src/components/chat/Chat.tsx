@@ -47,7 +47,7 @@ export default function Chat() {
   const aoLer = useCallback(() => Promise.all([carregar(), atualizarSino()]), [carregar, atualizarSino])
 
   function abrir(id: number | null, irPara?: number) {
-    const destino = new URLSearchParams({ ver: t('Mensagens') })
+    const destino = new URLSearchParams({ ver: 'Mensagens' })
     if (id) destino.set('conversa', String(id))
     if (irPara) destino.set('mensagem', String(irPara))
     router.push(`/dashboard/notificacoes?${destino}`, { scroll: false })
@@ -58,7 +58,7 @@ export default function Chat() {
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-3">
       <Alerta>{erro}</Alerta>
-      <div className="flex flex-1 min-h-0 overflow-hidden border rounded-2xl border-linha">
+      <div className={`flex flex-1 min-h-0 overflow-hidden border rounded-2xl border-linha ${aberta ? 'max-md:border-0 max-md:rounded-none' : ''}`}>
         <ListaConversas
           conversas={conversas.filter((c) => c.equipa || c.ultima || c.id === escolhida)}
           escolhida={escolhida}

@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
-import { Pencil } from 'lucide-react'
+import { useParams, useRouter } from 'next/navigation'
+import { Pencil, Phone, ReceiptText, Trash2 } from 'lucide-react'
 import FormCliente from '@/components/clientes/FormCliente'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
+import Confirmar from '@/components/ui/Confirmar'
+import { Figura } from '@/components/ui/LinhaMovel'
 import Modal from '@/components/ui/Modal'
 import LigacaoWhatsApp from '@/components/ui/LigacaoWhatsApp'
 import Paginacao from '@/components/ui/Paginacao'
@@ -20,7 +22,7 @@ import { t } from '@/lib/idioma'
 import { saudacao } from '@/lib/whatsapp'
 import { mensagemErro } from '@/services/api'
 import { minhasPermissoes } from '@/services/auth'
-import { buscarCliente } from '@/services/clientes'
+import { buscarCliente, eliminarCliente } from '@/services/clientes'
 import { listarVendas } from '@/services/vendas'
 import type { Cliente, PaginaVendas } from '@/types'
 
@@ -29,7 +31,10 @@ export default function ClientePage() {
   const [cliente, setCliente] = useState<Cliente | null>(null)
   const [compras, setCompras] = useState<PaginaVendas | null>(null)
   const [pagina, setPagina] = useState(1)
+  const router = useRouter()
   const [podeEditar, setPodeEditar] = useState(false)
+  const [podeEliminar, setPodeEliminar] = useState(false)
+  const [eliminar, setEliminar] = useState(false)
   const [editar, setEditar] = useState(false)
   const [erro, setErro] = useState('')
 
@@ -40,6 +45,7 @@ export default function ClientePage() {
         if (!ativo) return
         setCliente(c)
         setPodeEditar(p.includes('clientes.editar'))
+        setPodeEliminar(p.includes('clientes.eliminar'))
       })
       .catch((e) => ativo && setErro(mensagemErro(e, 'Não foi possível carregar o cliente.')))
     return () => { ativo = false }
@@ -67,12 +73,13 @@ export default function ClientePage() {
   ]
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={cliente?.nome ?? t('Cliente')} caminho={[t('Clientes'), cliente?.nome ?? t('Ficha')]} voltar="/dashboard/clientes">
         {cliente && (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 max-md:w-full max-md:mb-4 max-md:gap-2 max-md:*:flex-1">
+            {cliente.telefone && <a href={`tel:${cliente.telefone.replace(/[^+\d]/g, '')}`} className="flex items-center justify-center gap-2 text-sm font-semibold text-gray-900 rounded-lg min-h-12 bg-cizento md:hidden"><Phone size={16} aria-hidden /> {t('Ligar')}</a>}
             <LigacaoWhatsApp telefone={cliente.telefone} texto={saudacao(cliente.nome)}>{t('WhatsApp')}</LigacaoWhatsApp>
-            {podeEditar && <Botao onClick={() => setEditar(true)} className="flex items-center gap-2"><Pencil size={16} /> {t('Editar')}</Botao>}
+            {podeEditar && <Botao onClick={() => setEditar(true)} className="flex items-center justify-center gap-2 max-md:!px-3"><Pencil size={16} /> {t('Editar')}</Botao>}
           </div>
         )}
       </CabecalhoPagina>
@@ -80,7 +87,7 @@ export default function ClientePage() {
         <Alerta>{erro}</Alerta>
         {!cliente && !erro && <Carregando />}
         {numeros && (
-          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-md:gap-2.5">
             {numeros.map(([nome, valor]) => (
               <Cartao key={nome}>
                 <dt className="text-xs text-gray-600">{nome}</dt>
@@ -111,6 +118,14 @@ export default function ClientePage() {
                     linhas={compras.vendas}
                     chave={(v) => v.id}
                     vazio={t('Ainda não há compras')}
+                    movel={(v) => ({
+                      figura: <Figura><ReceiptText size={20} aria-hidden /></Figura>,
+                      titulo: v.numero_venda,
+                      nota: formatarData(v.data_venda),
+                      valor: formatarKz(v.total),
+                      porBaixo: <Estado estado={v.status} />,
+                      href: `/dashboard/vendas/faturas?venda=${v.id}`,
+                    })}
                     colunas={[
                       { titulo: t('Venda'), mostrar: (v) => <Link href={`/dashboard/vendas/faturas?venda=${v.id}`} className="font-semibold hover:underline">{v.numero_venda}</Link> },
                       { titulo: t('Data'), mostrar: (v) => <span className="whitespace-nowrap">{formatarData(v.data_venda)}</span> },
@@ -126,6 +141,17 @@ export default function ClientePage() {
         )}
       </div>
 
+      {/* no computador elimina-se na lista */}
+      {cliente && podeEliminar && (
+        <button type="button" onClick={() => setEliminar(true)} className="flex items-center justify-center w-full gap-2 mt-4 font-semibold text-red-700 min-h-12 md:hidden"><Trash2 size={18} aria-hidden /> {t('Eliminar cliente')}</button>
+      )}
+      <Confirmar
+        aberto={eliminar}
+        titulo={t('Eliminar cliente')}
+        texto={t('Eliminar "{nome}"?', { nome: cliente?.nome ?? '' })}
+        onConfirmar={async () => { await eliminarCliente(id); router.replace('/dashboard/clientes') }}
+        onFechar={() => setEliminar(false)}
+      />
       <Modal aberto={editar} titulo={t('Editar cliente')} onFechar={() => setEditar(false)}>
         <FormCliente cliente={cliente} onGuardado={(novo) => { setCliente(novo); setEditar(false) }} />
       </Modal>

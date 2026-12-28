@@ -1,16 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Truck } from 'lucide-react'
 import AcoesLinha from '@/components/ui/AcoesLinha'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
+import BotaoNovo from '@/components/ui/BotaoNovo'
 import Campo from '@/components/ui/Campo'
 import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
+import { Figura } from '@/components/ui/LinhaMovel'
 import Modal from '@/components/ui/Modal'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
-import { t } from '@/lib/idioma'
+import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { eliminarFornecedor, guardarFornecedor } from '@/services/fornecedores'
 import type { Fornecedor } from '@/types'
@@ -75,10 +77,18 @@ export default function ListaFornecedores({ fornecedores, podeEditar, onMudou }:
   return (
     <section className="space-y-4">
       {podeEditar && (
-        <Botao onClick={() => setForm({ aberto: true, fornecedor: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Novo fornecedor')}</Botao>
+        <BotaoNovo onClick={() => setForm({ aberto: true, fornecedor: null })}>{t('Novo fornecedor')}</BotaoNovo>
       )}
       <Cartao>
-        <Tabela colunas={colunas} linhas={fornecedores} chave={(f) => f.id} vazio={t('Ainda não há fornecedores')} />
+        <Tabela colunas={colunas} linhas={fornecedores} chave={(f) => f.id} vazio={t('Ainda não há fornecedores')}
+          movel={(f) => ({
+            figura: <Figura><Truck size={20} aria-hidden /></Figura>,
+            titulo: f.nome,
+            nota: [f.contacto, f.email].filter(Boolean).join(', ') || t('Sem contacto'),
+            extra: contar(f.total_produtos, '{n} produto', '{n} produtos'),
+            porBaixo: podeEditar && <AcoesLinha nome={f.nome} onEditar={() => setForm({ aberto: true, fornecedor: f })} onEliminar={() => setAEliminar(f)} />,
+          })}
+        />
       </Cartao>
 
       <Modal aberto={form.aberto} titulo={form.fornecedor ? t('Editar fornecedor') : t('Novo fornecedor')} onFechar={() => setForm({ aberto: false, fornecedor: null })}>

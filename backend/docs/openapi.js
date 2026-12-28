@@ -116,11 +116,15 @@ const paths = {
         resposta: obj({ usuario: ref("Usuario"), token: { type: "string" } }), erros: [400, 403, 429]
     }) },
     "/logout": { post: rota("Entrada", "Sair e terminar esta sessão", { devolve: "Sessão terminada; o token deixa de servir" }) },
-    "/recuperar-senha": { post: rota("Entrada", "Pedir por email um link para mudar a senha", {
+    "/recuperar-senha": { post: rota("Entrada", "Pedir por email um código de 6 números para mudar a senha", {
         publica: true, descricao: "Responde sempre da mesma forma, exista ou não a conta, para não revelar quais emails estão registados. Dá 503 se o envio de emails não estiver ligado.",
         corpo: obj({ email: texto() }, ["email"]), erros: [400, 429]
     }) },
-    "/nova-senha": { post: rota("Entrada", "Mudar a senha com o código do link recebido", {
+    "/confirmar-codigo": { post: rota("Entrada", "Trocar o código recebido por email por uma chave", {
+        publica: true, descricao: "O código vale 10 minutos e aceita 5 tentativas. A chave devolvida usa-se em /nova-senha.",
+        corpo: obj({ email: texto(), codigo: texto(6) }, ["email", "codigo"]), resposta: obj({ chave: texto() }), erros: [400, 429]
+    }) },
+    "/nova-senha": { post: rota("Entrada", "Mudar a senha com a chave de /confirmar-codigo", {
         publica: true, corpo: obj({ codigo: texto(), senha: { type: "string", minLength: 8, maxLength: 72 } }, ["codigo", "senha"]), erros: [400]
     }) },
 

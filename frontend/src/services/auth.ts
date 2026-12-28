@@ -1,4 +1,3 @@
-import { traduzirServidor } from '@/lib/idioma'
 import api from './api'
 import type { RespostaLogin } from '@/types'
 
@@ -20,12 +19,16 @@ export function sair() {
   }
 }
 
-// devolve a mensagem para mostrar
 export async function pedirRecuperacao(email: string) {
-  const { data } = await api.post<{ mensagem: string }>('/recuperar-senha', { email })
-  return traduzirServidor(data.mensagem) ?? data.mensagem
+  await api.post('/recuperar-senha', { email })
 }
 
-export async function escolherNovaSenha(codigo: string, senha: string) {
-  await api.post('/nova-senha', { codigo, senha })
+// troca o codigo do email por uma chave que serve para mudar a senha
+export async function confirmarCodigo(email: string, codigo: string) {
+  const { data } = await api.post<{ chave: string }>('/confirmar-codigo', { email, codigo })
+  return data.chave
+}
+
+export async function escolherNovaSenha(chave: string, senha: string) {
+  await api.post('/nova-senha', { codigo: chave, senha })
 }

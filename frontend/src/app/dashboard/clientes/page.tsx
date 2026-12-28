@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import FormCliente from '@/components/clientes/FormCliente'
 import Alerta from '@/components/ui/Alerta'
-import Botao from '@/components/ui/Botao'
+import BotaoNovo from '@/components/ui/BotaoNovo'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
+import { Figura } from '@/components/ui/LinhaMovel'
 import Modal from '@/components/ui/Modal'
 import Paginacao from '@/components/ui/Paginacao'
 import Tabela, { type Coluna } from '@/components/ui/Tabela'
@@ -85,21 +86,30 @@ export default function ClientesPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t('Clientes')} caminho={[t('Clientes')]} voltar="/dashboard">
         {permissoes.includes('clientes.criar') && (
-          <Botao onClick={() => setForm({ aberto: true, cliente: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Novo cliente')}</Botao>
+          <BotaoNovo onClick={() => setForm({ aberto: true, cliente: null })}>{t('Novo cliente')}</BotaoNovo>
         )}
       </CabecalhoPagina>
       <div className="space-y-5">
-        <div className="max-w-md">
+        <div className="md:max-w-md">
           <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome, telefone, email ou NIF')} value={filtros.termo} onChange={(e) => setFiltros({ termo: e.target.value, pagina: 1 })} />
         </div>
         <Alerta>{erro}</Alerta>
         {!dados && !erro && <Carregando />}
         {dados && (
           <Cartao>
-            <Tabela colunas={colunas} linhas={dados.clientes} chave={(c) => c.id} vazio={t('Nenhum cliente encontrado')} />
+            <Tabela colunas={colunas} linhas={dados.clientes} chave={(c) => c.id} vazio={t('Nenhum cliente encontrado')}
+              movel={(c) => ({
+                figura: <Figura>{c.nome.charAt(0).toUpperCase()}</Figura>,
+                titulo: c.nome,
+                nota: `${c.telefone || c.email || t('Sem contacto')}, ${contar(c.pontos, '{n} ponto', '{n} pontos')}`,
+                valor: formatarKz(c.total_gasto),
+                porBaixo: contar(c.num_compras, '{n} compra', '{n} compras'),
+                href: `/dashboard/clientes/${c.id}`,
+              })}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
               <span>{contar(dados.total, '{n} cliente', '{n} clientes')}</span>
               <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />

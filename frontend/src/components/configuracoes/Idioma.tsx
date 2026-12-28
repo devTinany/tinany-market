@@ -11,7 +11,7 @@ export default function Idioma() {
 
   return (
     <Seccao titulo={t('Idioma e Região')} texto={t('Escolhe o idioma e como aparecem as datas e as horas. Só muda na tua conta.')}>
-      <form onSubmit={guardar} className="p-6 space-y-6 bg-white rounded-xl">
+      <form onSubmit={guardar} className="caixa-movel entra p-6 space-y-6 bg-white rounded-xl">
         <dl className="grid gap-4 sm:grid-cols-3">
           {fixos.map(([nome, valor]) => (
             <div key={nome}>

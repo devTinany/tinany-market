@@ -10,7 +10,7 @@ export default function Aparencia() {
 
   return (
     <Seccao titulo={t('Aparência')} texto={t('Escolhe como queres ver o sistema. Só muda na tua conta.')}>
-      <form onSubmit={guardar} className="p-6 space-y-6 bg-white rounded-xl">
+      <form onSubmit={guardar} className="caixa-movel entra p-6 space-y-6 bg-white rounded-xl">
         <Escolha
           titulo={t('Tema')}
           valor={form.tema}

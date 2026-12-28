@@ -20,7 +20,7 @@ export default function Notificacoes() {
 
   return (
     <Seccao titulo={t('Notificações')} texto={t('Escolhe os avisos que queres receber. Só muda na tua conta.')}>
-      <form onSubmit={async (e) => { await guardar(e); await atualizar() }} className="p-6 space-y-6 bg-white rounded-xl">
+      <form onSubmit={async (e) => { await guardar(e); await atualizar() }} className="caixa-movel entra p-6 space-y-6 bg-white rounded-xl">
         <ul className="divide-y divide-gray-200">
           {avisos.map(({ campo, nome, texto }) => (
             <li key={campo} className="flex items-center justify-between gap-4 py-4">

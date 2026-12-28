@@ -26,7 +26,9 @@ O caixa abre e fecha com o registo de todos os movimentos. Há fichas de cliente
 
 O painel mostra a receita, o lucro e as vendas, e atualiza-se sozinho a cada venda. Os relatórios têm gráficos por período e por método de pagamento.
 
-Cada pessoa entra com a sua conta, com um nível de acesso: admin, gerente, caixa ou operador. Fica registado quem mudou preços, stock, contas, permissões ou o caixa, com o valor de antes e o de depois. O login bloqueia depois de 5 tentativas erradas e a senha recupera-se por email.
+Cada pessoa entra com a sua conta, com um nível de acesso: admin, gerente, caixa ou operador. Fica registado quem mudou preços, stock, contas, permissões ou o caixa, com o valor de antes e o de depois. O login bloqueia depois de 5 tentativas erradas e a senha recupera-se com um código de 6 números enviado por email.
+
+No telemóvel o sistema tem um desenho próprio, com o menu em baixo e tudo o que existe no computador.
 
 O sistema está em português, inglês e francês, e o recibo sai na língua de quem vende. Tem ainda mensagens aos clientes pelo WhatsApp, um chat interno da equipa e cópias de segurança automáticas da base de dados.
 
@@ -103,13 +105,14 @@ cd backend
 npm test
 ```
 
-São 198 testes, divididos assim:
+São 208 testes, divididos assim:
 
 | Grupo | Testes | O que confirmam |
 |---|---|---|
 | Segurança | 137 | Cada rota privada recusa pedidos sem sessão; tokens falsificados, SQL e ficheiros maliciosos e pedidos a mais são travados |
 | Previsão de stock | 13 | A média de vendas, os dias até acabar e quanto comprar, com mais peso na última semana |
 | Auditoria | 10 | Cada mudança fica registada com o antes e o depois, sem nunca guardar senhas |
+| Recuperação de senha | 10 | O código do email serve uma vez, tem prazo e deixa de servir depois de várias tentativas erradas |
 | Idempotência | 8 | A mesma venda enviada duas vezes, mesmo ao mesmo tempo, só fica gravada uma vez |
 | Login | 8 | Entrar, sair e a conta travada depois de 5 tentativas erradas |
 | Tempo real | 7 | O painel é avisado a cada venda, sem receber os dados da venda |

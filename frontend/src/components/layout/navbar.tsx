@@ -1,17 +1,13 @@
 'use client'
 
-import { FiMenu, FiBell } from 'react-icons/fi'
+import { FiBell } from 'react-icons/fi'
 import { useNotificacoes } from '@/context/notificacao'
 import { usePathname, useRouter } from 'next/navigation'
 import { contar, t } from '@/lib/idioma'
 import { estaAtivo, menuItems, otherItems } from './sidebar'
 import Pesquisa from '@/components/dashboard/pesquisa'
 
-interface NavbarProps {
-  onMenuClick: () => void
-}
-
-export default function Navbar({ onMenuClick }: NavbarProps) {
+export default function Navbar() {
   const { stock, mensagens, chat, total, aTocar } = useNotificacoes()
   const router = useRouter()
   const pathname = usePathname()
@@ -23,18 +19,10 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
   ].filter(Boolean).join(', ') || t('Sem notificações')
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 md:px-6 shadow-sm relative">
-      <div className="flex items-center gap-4">
-        <button 
-          onClick={onMenuClick}
-          className="md:hidden p-2 hover:bg-gray-100 rounded-lg text-gray-600"
-        >
-          <FiMenu size={24} />
-        </button>
-        <h2 className="text-lg md:text-xl font-semibold text-gray-800">{pagina}</h2>
-      </div>
+    <header className="hidden h-16 bg-white border-b border-gray-200 md:flex items-center justify-between px-6 shadow-sm relative">
+      <h2 className="text-xl font-semibold text-gray-800">{pagina}</h2>
 
-      <div className="flex items-center gap-2 md:gap-4">
+      <div className="flex items-center gap-4">
         <button 
           onClick={() => router.push('/dashboard/notificacoes')}
           className={`relative p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer ${

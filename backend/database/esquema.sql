@@ -1,5 +1,5 @@
 -- cria as tabelas da loja numa base de dados vazia
--- ja inclui as migracoes ate 012_idempotencia.sql, numa base nova nao e preciso corre-las
+-- ja inclui as migracoes ate 013_codigo_recuperacao.sql, numa base nova nao e preciso corre-las
 -- feito com: npm run gerar-esquema
 --
 -- 1. criar a base:  create database mercado character set utf8mb4 collate utf8mb4_0900_ai_ci;
@@ -64,6 +64,15 @@ CREATE TABLE `clientes` (
   PRIMARY KEY (`id`),
   KEY `idx_clientes_nome` (`nome`),
   KEY `idx_clientes_criado` (`criado_em`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `codigos_recuperacao` (
+  `usuario_id` int NOT NULL,
+  `codigo` char(64) NOT NULL,
+  `tentativas` tinyint NOT NULL DEFAULT '0',
+  `criado_em` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`usuario_id`),
+  CONSTRAINT `codigos_recuperacao_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `configuracoes_loja` (

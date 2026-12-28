@@ -5,9 +5,9 @@ import { t } from '@/lib/idioma'
 
 export function Seccao({ titulo, texto, children }: { titulo: string; texto: string; children: ReactNode }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">{titulo}</h2>
+        <h2 className="text-2xl max-md:hidden font-bold text-gray-900">{titulo}</h2>
         <p className="mt-1 text-sm text-gray-600">{texto}</p>
       </div>
       {children}
@@ -43,14 +43,14 @@ export function Escolha<T extends string>({ titulo, valor, opcoes, onMudar }: Es
   return (
     <div role="group" aria-label={titulo}>
       <p className="mb-3 text-sm font-semibold text-gray-900">{titulo}</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className={`grid grid-cols-2 gap-3 max-md:gap-2 sm:grid-cols-3 ${opcoes.length === 3 ? 'max-md:grid-cols-3' : ''}`}>
         {opcoes.map((o) => (
           <button
             key={o.valor}
             type="button"
             aria-pressed={o.valor === valor}
             onClick={() => onMudar(o.valor)}
-            className={`flex flex-col items-center justify-center gap-2 p-4 text-sm font-medium rounded-lg border-2 transition-colors ${
+            className={`flex flex-col items-center justify-center gap-2 p-4 max-md:px-1.5 max-md:text-[13px] text-sm font-medium rounded-lg border-2 transition-colors ${
               o.valor === valor ? 'border-dour text-dourado' : 'border-gray-200 text-gray-700 hover:border-gray-300'
             }`}
           >

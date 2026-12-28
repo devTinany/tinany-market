@@ -10,7 +10,7 @@ interface FotoProps {
 // sem imagem mostra um icone
 export default function Foto({ imagem, tamanho }: FotoProps) {
   return (
-    <div style={{ width: tamanho, height: tamanho }} className="shrink-0 rounded-lg bg-white/70 flex items-center justify-center overflow-hidden">
+    <div style={{ width: tamanho, height: tamanho }} className="shrink-0 rounded-lg bg-white/70 max-md:bg-cizento flex items-center justify-center overflow-hidden">
       {imagem ? (
         <Image src={urlImagem(imagem)} alt="" width={tamanho} height={tamanho} unoptimized className="w-full h-full object-cover" />
       ) : (

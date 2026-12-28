@@ -42,7 +42,7 @@ export default function Confirmar({ aberto, titulo, texto, onConfirmar, onFechar
       <div className="space-y-5">
         <p className="text-sm text-gray-700">{texto}</p>
         <Alerta>{erro}</Alerta>
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3 max-md:*:flex-1">
           <Botao variante="secundario" onClick={fechar}>{t('Cancelar')}</Botao>
           <Botao variante="perigo" onClick={confirmar} disabled={ocupado}>{t('Eliminar')}</Botao>
         </div>

@@ -1,8 +1,9 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Bell, DatabaseBackup, Globe, History, LogOut, Palette, Shield, ShoppingCart, User, Users } from 'lucide-react'
+import { Bell, ChevronRight, DatabaseBackup, Globe, History, LogOut, Palette, Shield, ShoppingCart, User, Users } from 'lucide-react'
 import CabecalhoPagina from '@/components/ui/CabecalhoPagina'
+import LinhaMovel, { Figura } from '@/components/ui/LinhaMovel'
 import { useAuth } from '@/context/AuthContext'
 import { t } from '@/lib/idioma'
 import Aparencia from './Aparencia'
@@ -19,7 +20,7 @@ const seccoes = [
   { id: 'perfil', nome: 'Perfil', icone: User, conteudo: PerfilPessoal },
   { id: 'notificacoes', nome: 'Notificações', icone: Bell, conteudo: Notificacoes },
   { id: 'aparencia', nome: 'Aparência', icone: Palette, conteudo: Aparencia },
-  { id: 'checkout', nome: 'Configurações de Checkout', icone: ShoppingCart, conteudo: Checkout, admin: true },
+  { id: 'checkout', nome: 'Configurações de Checkout', curto: 'Pagamentos e recibo', icone: ShoppingCart, conteudo: Checkout, admin: true },
   { id: 'seguranca', nome: 'Segurança', icone: Shield, conteudo: Seguranca },
   { id: 'idioma', nome: 'Idioma e Região', icone: Globe, conteudo: Idioma },
   { id: 'utilizadores', nome: 'Utilizadores', icone: Users, conteudo: Contas, admin: true },
@@ -34,13 +35,35 @@ export default function Configuracoes() {
   const visiveis = seccoes.filter((s) => !s.admin || usuario?.tipo === 'admin')
   const atual = visiveis.find((s) => s.id === ver) ?? visiveis[0]
   const Conteudo = atual.conteudo
+  // no telemovel escolhe-se primeiro a seccao numa lista
+  const escolhida = visiveis.some((s) => s.id === ver)
+  const grupos = [
+    { titulo: '', lista: visiveis.filter((s) => !s.admin) },
+    { titulo: t('Só para o administrador'), lista: visiveis.filter((s) => s.admin) },
+  ].filter((g) => g.lista.length > 0)
 
   return (
-    <div className="p-6">
-      <CabecalhoPagina titulo={t('Configurações')} caminho={[t('Configurações'), t(atual.nome)]} voltar="/dashboard" />
+    <div className="px-4 pb-4 md:p-6">
+      <CabecalhoPagina titulo={t('Configurações')} caminho={[t('Configurações'), t(atual.nome)]} voltar="/dashboard" tituloMovel={escolhida ? t(atual.curto ?? atual.nome) : undefined} voltarMovel={escolhida ? '/dashboard/settings' : undefined} />
 
-      <div className="flex flex-col gap-6 md:flex-row">
-        <aside className="w-full p-2 md:w-64 bg-cizento rounded-xl h-fit">
+      {!escolhida && (
+        <div className="space-y-4 md:hidden">
+          {grupos.map((g) => (
+            <section key={g.titulo}>
+              {g.titulo && <h2 className="mb-2 font-bold text-gray-900">{g.titulo}</h2>}
+              <ul className="caixa-movel entra sem-margem">
+                {g.lista.map(({ id, nome, curto, icone: Icone }) => (
+                  <li key={id} className="px-3.5 border-linha not-last:border-b">
+                    <LinhaMovel figura={<Figura><Icone size={20} aria-hidden /></Figura>} titulo={t(curto ?? nome)} porBaixo={<ChevronRight size={20} aria-hidden />} href={`/dashboard/settings?ver=${id}`} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+      <div className={`flex flex-col gap-6 md:flex-row ${escolhida ? '' : 'max-md:hidden'}`}>
+        <aside className="hidden md:block p-2 w-64 bg-cizento rounded-xl h-fit">
           <nav className="space-y-1">
             {visiveis.map(({ id, nome, icone: Icone }) => (
               <button

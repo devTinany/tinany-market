@@ -19,18 +19,21 @@ export default function Notificacoes() {
   const { stock, mensagens, chat } = useNotificacoes()
   const separador = separadores.find((s) => s === parametros.get('ver')) ?? 'Alertas'
   const noChat = separador === 'Mensagens'
+  const aConversar = noChat && Boolean(parametros.get('conversa'))
 
   return (
-    <div className={noChat ? 'flex flex-col h-full min-h-[30rem] p-4 lg:p-6' : 'p-6'}>
+    <div className={noChat ? `flex flex-col h-full min-h-[30rem] lg:p-6 ${aConversar ? 'md:p-4' : 'px-4 pb-4 md:p-4'}` : 'px-4 pb-4 md:p-6'}>
       {/* no telemovel a conversa aberta fica com o ecra todo */}
-      <div className={`mb-6 ${noChat && parametros.get('conversa') ? 'hidden lg:block' : ''}`}>
+      <div className={aConversar ? 'hidden mb-6 lg:block' : 'mb-6 max-md:contents'}>
         <CabecalhoPagina titulo={t(separador)} caminho={[t('Notificações'), t(separador)]} voltar="/dashboard" />
+        <div className="max-md:mb-4">
         <Separadores
           itens={separadores}
           ativo={separador}
           avisos={{ Alertas: stock, Mensagens: chat, WhatsApp: mensagens }}
           onMudar={(s) => router.replace(`/dashboard/notificacoes?ver=${encodeURIComponent(s)}`, { scroll: false })}
         />
+        </div>
       </div>
       {separador === 'Alertas' && <Alertas />}
       {noChat && <Chat />}

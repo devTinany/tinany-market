@@ -1,16 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Calendar } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
-import { formatarKz } from '@/lib/formatos'
+import Filtros from '@/components/ui/Filtros'
+import { formatarDia, formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
+import { useTelemovel } from '@/lib/telemovel'
 import { mensagemErro } from '@/services/api'
 import { relatorioVendas } from '@/services/relatorios'
 import type { RelatorioVendas } from '@/types'
 import Indicador from './Indicador'
+import ReceitaMovel from './ReceitaMovel'
 import ResumoVendas, { notaLucro } from './ResumoVendas'
 import TabelasVendas from './TabelasVendas'
 
@@ -32,6 +36,7 @@ function intervalo(atalho: (typeof atalhos)[number]) {
 }
 
 export default function VistaVendas() {
+  const telemovel = useTelemovel()
   const [datas, setDatas] = useState(() => intervalo('Este mês'))
   const [dados, setDados] = useState<RelatorioVendas | null>(null)
   const [erro, setErro] = useState('')
@@ -52,21 +57,28 @@ export default function VistaVendas() {
   }, [inicio, fim])
 
   const totais = dados?.totais
+  const escolhido = atalhos.find((a) => intervalo(a).inicio === inicio && intervalo(a).fim === fim)
+  const periodo = escolhido ? t(escolhido) : inicio && fim ? `${formatarDia(inicio)} - ${formatarDia(fim)}` : t('Período')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-end gap-3">
+        <Filtros titulo={t('Período')} texto={periodo} icone={Calendar}>
         <Campo rotulo={t('De')} type="date" value={inicio} max={fim || undefined} onChange={(e) => setDatas({ ...datas, inicio: e.target.value })} />
         <Campo rotulo={t('Até')} type="date" value={fim} min={inicio || undefined} onChange={(e) => setDatas({ ...datas, fim: e.target.value })} />
-        {atalhos.map((nome) => <Botao key={nome} variante="secundario" onClick={() => setDatas(intervalo(nome))}>{t(nome)}</Botao>)}
+        <div className="contents max-md:grid max-md:grid-cols-2 max-md:gap-2">
+          {atalhos.map((nome) => <Botao key={nome} variante="secundario" aria-pressed={nome === escolhido} onClick={() => setDatas(intervalo(nome))} className="max-md:px-2 max-md:aria-pressed:outline-2 max-md:aria-pressed:outline-dour">{t(nome)}</Botao>)}
+        </div>
+        </Filtros>
       </div>
 
       <Alerta>{erro}</Alerta>
       {!dados && !erro && <Carregando />}
       {dados && totais && (
         <>
-          <div className={`grid gap-4 sm:grid-cols-2 ${totais.lucro === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
-            <Indicador titulo={t('Receita')} valor={formatarKz(totais.receita)} />
+          {telemovel && <ReceitaMovel receita={totais.receita} nota={periodo} grafico={dados.grafico} />}
+          <div className={`grid gap-4 max-md:grid-cols-2 max-md:gap-2.5 max-md:[&>*:last-child:nth-child(even)]:col-span-2 sm:grid-cols-2 ${totais.lucro === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+            <Indicador titulo={t('Receita')} valor={formatarKz(totais.receita)} className="max-md:hidden" />
             <Indicador titulo={t('Vendas pagas')} valor={totais.vendas} />
             <Indicador titulo={t('Valor médio por venda')} valor={formatarKz(totais.ticket_medio)} />
             {totais.lucro !== undefined && <Indicador titulo={t('Lucro')} valor={totais.lucro === null ? '-' : formatarKz(totais.lucro)} nota={notaLucro(totais)} />}

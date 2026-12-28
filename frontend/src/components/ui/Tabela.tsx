@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { t } from '@/lib/idioma'
+import LinhaMovel, { type DadosLinha } from './LinhaMovel'
 
 export interface Coluna<T> {
   titulo: string
@@ -12,11 +13,18 @@ interface TabelaProps<T> {
   linhas: T[]
   chave: (linha: T) => string | number
   vazio?: string
+  // como cada linha aparece no telemovel
+  movel: (linha: T, indice: number) => DadosLinha
 }
 
-export default function Tabela<T>({ colunas, linhas, chave, vazio = t('Sem dados') }: TabelaProps<T>) {
+export default function Tabela<T>({ colunas, linhas, chave, vazio = t('Sem dados'), movel }: TabelaProps<T>) {
   return (
-    <div className="overflow-x-auto">
+    <>
+    <ul className="-my-2 divide-y divide-linha md:hidden">
+      {linhas.length === 0 && <li className="py-6 text-center text-gray-500">{vazio}</li>}
+      {linhas.map((linha, i) => <li key={chave(linha)}><LinhaMovel {...movel(linha, i)} /></li>)}
+    </ul>
+    <div className="hidden overflow-x-auto md:block">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-gray-300">
@@ -39,5 +47,6 @@ export default function Tabela<T>({ colunas, linhas, chave, vazio = t('Sem dados
         </tbody>
       </table>
     </div>
+    </>
   )
 }

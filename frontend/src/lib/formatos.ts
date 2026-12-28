@@ -25,6 +25,11 @@ export function formatarData(data: string | Date) {
   return `${formatarDia(data)}, ${formatarHora(data)}`
 }
 
+// nas vendas de hoje basta a hora
+export function formatarRecente(data: string | Date) {
+  return new Date(data).toDateString() === new Date().toDateString() ? formatarHora(data) : formatarData(data)
+}
+
 // para os eixos dos graficos: 12 mil, 1,5 M
 export function formatarCurto(valor: number) {
   const numero = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 1 })

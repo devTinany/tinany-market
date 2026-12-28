@@ -57,7 +57,7 @@ export default function Copias() {
       <Alerta>{erro}</Alerta>
       {!dados && !erro && <Carregando />}
       {dados && (
-        <div className="p-6 space-y-5 bg-white rounded-xl">
+        <div className="caixa-movel entra p-6 space-y-5 bg-white rounded-xl">
           {dados.falhou && <Alerta>{t('A última cópia automática falhou.')}</Alerta>}
           {dados.extra_falhou && <Alerta>{t('A última cópia não chegou à segunda pasta. Vê se o disco ou a pen está ligada.')}</Alerta>}
           {feita && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">{t('Cópia de segurança feita.')}</p>}
@@ -75,6 +75,11 @@ export default function Copias() {
             linhas={dados.copias}
             chave={(c) => c.nome}
             vazio={t('Ainda não há cópias')}
+            movel={(c) => ({
+              titulo: formatarData(c.feita_em),
+              nota: tamanho(c.tamanho),
+              porBaixo: <button type="button" onClick={() => descarregar(c.nome)} aria-label={t('Descarregar {nome}', { nome: formatarData(c.feita_em) })} className="p-3 text-gray-900 rounded-lg bg-cizento"><Download size={18} /></button>,
+            })}
             colunas={[
               { titulo: t('Data'), mostrar: (c) => <span className="font-semibold">{formatarData(c.feita_em)}</span> },
               { titulo: t('Tamanho'), direita: true, mostrar: (c) => <span className="whitespace-nowrap">{tamanho(c.tamanho)}</span> },

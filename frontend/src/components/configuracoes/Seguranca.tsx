@@ -59,7 +59,7 @@ export default function Seguranca() {
 
   return (
     <Seccao titulo={t('Segurança')} texto={t('Muda a tua senha e vê onde tens a sessão aberta.')}>
-      <form onSubmit={submeter} className="p-6 space-y-4 bg-white rounded-xl">
+      <form onSubmit={submeter} className="caixa-movel entra p-6 space-y-4 bg-white rounded-xl">
         <h3 className="font-semibold text-gray-900">{t('Mudar a senha')}</h3>
         <CampoSenha rotulo={t('Senha atual')} autoComplete="current-password" {...campo('atual')} required />
         <CampoSenha rotulo={t('Senha nova (mínimo 8 caracteres)')} autoComplete="new-password" minLength={8} maxLength={72} {...campo('nova')} required />
@@ -68,7 +68,7 @@ export default function Seguranca() {
         <BotaoGuardar {...estado} texto={t('Mudar senha')} />
       </form>
 
-      <div className="p-6 space-y-4 bg-white rounded-xl">
+      <div className="caixa-movel entra p-6 space-y-4 bg-white rounded-xl">
         <h3 className="font-semibold text-gray-900">{t('Onde tens a sessão aberta')}</h3>
         <Alerta>{erroSessoes}</Alerta>
         {!sessoes && !erroSessoes && <Carregando />}

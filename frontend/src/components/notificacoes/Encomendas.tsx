@@ -8,6 +8,7 @@ import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Etiqueta from '@/components/ui/Etiqueta'
+import Fichas from '@/components/ui/Fichas'
 import Paginacao from '@/components/ui/Paginacao'
 import Selecao from '@/components/ui/Selecao'
 import { estadosEncomenda } from '@/lib/encomendas'
@@ -61,8 +62,9 @@ export default function Encomendas() {
         <p className="text-sm text-gray-600">{t('Para criar uma encomenda, põe os produtos no carrinho da venda e escolhe "Guardar como encomenda".')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Número ou cliente')} value={filtros.pesquisa} onChange={(e) => setFiltros({ ...filtros, pesquisa: e.target.value, pagina: 1 })} />
-          <Selecao rotulo={t('Estado')} value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value, pagina: 1 })} opcoes={opcoesEstado()} />
+          <div className="max-md:hidden"><Selecao rotulo={t('Estado')} value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value, pagina: 1 })} opcoes={opcoesEstado()} /></div>
         </div>
+        <Fichas rotulo={t('Estado')} opcoes={opcoesEstado()} valor={filtros.estado} onMudar={(estado) => setFiltros({ ...filtros, estado, pagina: 1 })} />
         <Alerta>{erro}</Alerta>
         {!dados && !erro && <Carregando />}
         {dados?.encomendas.length === 0 && <p className="text-sm text-gray-600">{t('Nenhuma encomenda encontrada.')}</p>}

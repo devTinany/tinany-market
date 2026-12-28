@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
 import AcoesLinha from '@/components/ui/AcoesLinha'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
+import BotaoNovo from '@/components/ui/BotaoNovo'
 import Campo from '@/components/ui/Campo'
 import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
@@ -66,10 +66,10 @@ export default function ListaCategorias({ categorias, podeEditar, onMudou }: Lis
   return (
     <section className="space-y-4">
       {podeEditar && (
-        <Botao onClick={() => setForm({ aberto: true, categoria: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Nova categoria')}</Botao>
+        <BotaoNovo onClick={() => setForm({ aberto: true, categoria: null })}>{t('Nova categoria')}</BotaoNovo>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid max-md:grid-cols-2 max-md:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {categorias.map((c) => (
           <Cartao key={c.id} className="flex flex-col items-center text-center">
             <Foto imagem={c.imagem} tamanho={96} />

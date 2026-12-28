@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Package } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
+import { Figura } from '@/components/ui/LinhaMovel'
 import Tabela from '@/components/ui/Tabela'
 import { formatarKz } from '@/lib/formatos'
 import { contar, t } from '@/lib/idioma'
@@ -29,7 +31,7 @@ export default function VistaStock() {
 
   return (
     <div className="space-y-6">
-      <div className={`grid gap-4 sm:grid-cols-2 ${dados.valor_custo === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+      <div className={`grid gap-4 max-md:grid-cols-2 max-md:gap-2.5 max-md:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-2 ${dados.valor_custo === undefined ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
         <Indicador titulo={t('Produtos')} valor={dados.produtos} nota={t('{n} unidades em stock', { n: dados.unidades.toLocaleString('pt-PT') })} />
         <Indicador titulo={t('Valor a preço de venda')} valor={formatarKz(dados.valor_venda)} />
         {dados.valor_custo !== undefined && (
@@ -47,6 +49,13 @@ export default function VistaStock() {
           linhas={dados.repor}
           chave={(p) => p.id}
           vazio={t('Nenhum produto precisa de reposição')}
+          movel={(p) => ({
+            figura: <Figura><Package size={20} aria-hidden /></Figura>,
+            titulo: p.nome,
+            nota: [p.categoria ?? t('Sem categoria'), p.fornecedor].filter(Boolean).join(', '),
+            valor: t('{n} em stock', { n: p.estoque }),
+            porBaixo: t('mínimo {n}', { n: p.estoque_minimo }),
+          })}
           colunas={[
             { titulo: t('Produto'), mostrar: (p) => <span className="font-semibold">{p.nome}</span> },
             { titulo: t('Categoria'), mostrar: (p) => p.categoria ?? t('Sem categoria') },

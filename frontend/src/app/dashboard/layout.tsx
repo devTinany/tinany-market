@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useSyncExternalStore } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import MenuMovel from '@/components/layout/MenuMovel'
 import Sidebar from '@/components/layout/sidebar'
 import Navbar from '@/components/layout/navbar'
 import Carregando from '@/components/ui/Carregando'
@@ -16,8 +17,21 @@ function ouvirSistema(avisar: () => void) {
   return () => lista.removeEventListener('change', avisar)
 }
 
+function Conteudo({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const parametros = useSearchParams()
+  // a conversa aberta fica com o ecra todo do telemovel
+  const aConversar = pathname === '/dashboard/notificacoes' && parametros.has('conversa')
+
+  return (
+    <>
+      <main className={`flex-1 overflow-y-auto ${aConversar ? '' : 'max-md:pb-[calc(100px+env(safe-area-inset-bottom))]'}`}>{children}</main>
+      {!aConversar && <MenuMovel />}
+    </>
+  )
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const { usuario, carregando } = useAuth()
   const router = useRouter()
   const sistemaEscuro = useSyncExternalStore(ouvirSistema, () => window.matchMedia(consulta).matches, () => false)
@@ -40,13 +54,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const escuro = tema === 'escuro' || (tema === 'sistema' && sistemaEscuro)
 
   return (
-    <div className="flex h-screen bg-branco overflow-hidden">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className="flex h-dvh bg-branco overflow-hidden">
+      <Sidebar />
 
       <div className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-branco ${escuro ? 'tema-escuro' : ''}`}>
-        <Navbar onMenuClick={() => setSidebarOpen(true)} />
+        <Navbar />
 
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <Conteudo>{children}</Conteudo>
       </div>
     </div>
   )

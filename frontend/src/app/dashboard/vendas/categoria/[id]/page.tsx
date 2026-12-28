@@ -27,7 +27,7 @@ export default function CategoriaPage() {
   }, [id])
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={nome} caminho={[t('Vendas'), t('Categorias'), nome]} voltar="/dashboard/vendas"><AcoesVenda /></CabecalhoPagina>
       <div className="space-y-6">
         <PesquisaVenda rotulo={t('Pesquisar nesta categoria')} valor={pesquisa} onMudar={setPesquisa} />

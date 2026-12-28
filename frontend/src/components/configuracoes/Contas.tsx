@@ -45,11 +45,22 @@ export default function Contas() {
       <Alerta>{erro}</Alerta>
       {!contas && !erro && <Carregando />}
       {contas && (
-        <div className="p-6 space-y-5 bg-white rounded-xl">
+        <div className="caixa-movel entra p-6 space-y-5 bg-white rounded-xl">
           <Botao onClick={() => setForm({ aberto: true, conta: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Novo utilizador')}</Botao>
           <Tabela
             linhas={contas}
             chave={(c) => c.id}
+            movel={(c) => ({
+              titulo: c.nome,
+              nota: c.email,
+              extra: (
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="capitalize">{t(c.nivel ?? '-')}</span>
+                  {c.bloqueado ? <Etiqueta texto="Bloqueado" cor="bg-red-100 text-red-700" /> : <Etiqueta texto="Ativo" cor="bg-green-100 text-green-800" />}
+                </span>
+              ),
+              porBaixo: <AcoesLinha nome={c.nome} onEditar={() => setForm({ aberto: true, conta: c })} onEliminar={() => setAEliminar(c)} />,
+            })}
             colunas={[
               { titulo: t('Nome'), mostrar: (c) => <><span className="block font-semibold">{c.nome}</span><span className="text-xs text-gray-600">{c.email}</span></> },
               { titulo: t('Nível'), mostrar: (c) => <span className="capitalize">{t(c.nivel ?? '-')}</span> },

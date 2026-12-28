@@ -61,3 +61,81 @@
   animation: shake 0.8s cubic-bezier(.36,.07,.19,.97) both;
   animation-iteration-count: 3;
 }
+
+/* telemovel: tudo o que esta aqui nao muda a versao do computador */
+@media (width < 48rem) {
+  body { font-family: system-ui, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  h1, h2, .com-serifa { font-family: var(--font-merriweather), Georgia, serif; }
+
+  /* abaixo de 16px o iphone aproxima a pagina ao escrever */
+  input, select, textarea { font-size: 16px; }
+
+  .campo { min-height: 48px; border-radius: 10px; font-size: 16px; background-color: var(--color-white); }
+  .campo:not(:focus, [aria-invalid="true"]) { border-color: var(--color-linha); }
+
+  .bg-dour.text-white, .tema-escuro .bg-dour.text-white { color: #1a1a1a; }
+
+  .caixa-movel { padding: 1rem; border: 1px solid var(--color-linha); border-radius: 14px; background-color: var(--color-white); }
+  .caixa-movel.escolhida { border-color: var(--color-dour); }
+  .caixa-movel.sem-margem { padding: 0; }
+
+  .ficha {
+    flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border: 0; border-radius: 19px;
+    font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--color-gray-900); background-color: var(--color-cizento);
+  }
+  .ficha:is([aria-selected="true"], [aria-pressed="true"]) { color: #fff; background-color: var(--color-verde); }
+  .tema-escuro .ficha:is([aria-selected="true"], [aria-pressed="true"]) { color: #1a1a1a; background-color: var(--color-dour); }
+
+  .fila { display: flex; gap: 8px; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
+  .fila::-webkit-scrollbar { display: none; }
+
+  .entra { animation: entra .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+  /* as janelas sobem de baixo */
+  dialog.folha {
+    width: 100%; max-width: 100%; height: fit-content; max-height: 88dvh; margin: auto 0 0; border-radius: 20px 20px 0 0;
+    background-color: var(--color-branco); overscroll-behavior: contain; scrollbar-width: none;
+  }
+  dialog.folha[open] { animation: folha .42s cubic-bezier(.2, .8, .2, 1); }
+  dialog.folha[open]::backdrop { animation: aparece .25s; }
+  dialog.folha > div { padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); }
+  dialog.folha > div::before { content: ""; display: block; width: 38px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background-color: var(--color-linha); }
+
+  /* menu solto em baixo, a parte escura desliza para a pagina aberta */
+  .menu-movel {
+    position: fixed; z-index: 30; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); height: 70px; padding: 6px;
+    display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid rgb(255 255 255 / .7); border-radius: 35px;
+    background-color: rgb(236 238 235 / .82); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 8px 26px rgb(20 40 36 / .16);
+  }
+  .menu-movel > span {
+    position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); border-radius: 29px; background-color: var(--color-verde);
+    transition: transform .45s cubic-bezier(.3, 1.25, .5, 1);
+  }
+  .menu-movel a {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0;
+    font-size: 11.5px; color: #4d5955; border-radius: 29px; transition: color .25s;
+  }
+  .menu-movel a[aria-current] { font-weight: 700; color: #fff; }
+  .tema-escuro .menu-movel { border-color: rgb(255 255 255 / .08); background-color: rgb(38 50 47 / .82); }
+  .tema-escuro .menu-movel > span { background-color: var(--color-dour); }
+  .tema-escuro .menu-movel a { color: #b3beba; }
+  .tema-escuro .menu-movel a[aria-current] { color: #1a1a1a; }
+
+  /* botoes soltos por cima do menu */
+  .solto { position: fixed; z-index: 20; bottom: calc(98px + env(safe-area-inset-bottom)); box-shadow: 0 6px 18px rgb(0 0 0 / .2); }
+}
+
+@media (width < 360px) {
+  .menu-movel { left: 8px; right: 8px; }
+  .menu-movel a { font-size: 10.5px; }
+}
+
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes folha { from { transform: translateY(100%); } }
+@keyframes aparece { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .entra, dialog.folha[open], dialog.folha[open]::backdrop { animation: none; }
+  .menu-movel > span { transition: none; }
+}

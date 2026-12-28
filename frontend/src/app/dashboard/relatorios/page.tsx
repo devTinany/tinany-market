@@ -27,7 +27,7 @@ export default function RelatoriosPage() {
   }, [])
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t('Relatórios')} caminho={[t('Relatórios'), t(separador)]} voltar="/dashboard" />
       <div className="space-y-6">
         <Alerta>{erro}</Alerta>

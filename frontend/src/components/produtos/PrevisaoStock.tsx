@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Carregando from '@/components/ui/Carregando'
+import DinheiroRepor from '@/components/ui/DinheiroRepor'
 import Etiqueta from '@/components/ui/Etiqueta'
 import Interruptor from '@/components/ui/Interruptor'
 import Separadores from '@/components/ui/Separadores'
@@ -25,10 +26,10 @@ function QuandoAcaba({ p }: { p: PrevisaoProduto }) {
   const cor = p.dias_restantes <= 3 ? 'text-red-700' : p.dias_restantes <= 7 ? 'text-amber-700' : 'text-gray-900'
   const texto = p.estoque <= 0 ? t('Esgotado') : p.dias_restantes < 1 ? t('Hoje') : contar(Math.floor(p.dias_restantes), 'em {n} dia', 'em {n} dias')
   return (
-    <div>
-      <p className={`font-semibold ${cor}`}>{texto}</p>
-      {p.estoque > 0 && <p className="text-xs text-gray-500">{formatarDia(p.acaba_em)}</p>}
-    </div>
+    <span className="block">
+      <span className={`block font-semibold ${cor}`}>{texto}</span>
+      {p.estoque > 0 && <span className="block text-xs text-gray-500">{formatarDia(p.acaba_em)}</span>}
+    </span>
   )
 }
 
@@ -65,7 +66,7 @@ export default function PrevisaoStock({ verCusto }: { verCusto: boolean }) {
           <p className="mb-2 text-xs font-medium text-gray-600">{t('Comprar para')}</p>
           <Separadores itens={coberturas} ativo={cobertura} onMudar={setCobertura} />
         </div>
-        <div className="flex items-center gap-3 text-sm text-gray-700">
+        <div className="flex items-center gap-3 text-sm text-gray-700 max-md:w-full max-md:justify-between">
           <span aria-hidden>{t('Só o que é preciso comprar')}</span>
           <Interruptor ligado={soComprar} onMudar={setSoComprar} rotulo={t('Só o que é preciso comprar')} />
         </div>
@@ -74,11 +75,26 @@ export default function PrevisaoStock({ verCusto }: { verCusto: boolean }) {
       <Alerta>{erro}</Alerta>
       {!dados && !erro && <Carregando />}
       {dados && (
-        <div className="p-5 bg-cizento rounded-2xl">
+        <>
+        {verCusto && <DinheiroRepor dias={dias[cobertura]} valor={total} />}
+        <div className="p-5 bg-cizento caixa-movel entra rounded-2xl">
           <Tabela
             linhas={dados.produtos}
             chave={(p) => p.id}
             vazio={soComprar ? t('Nada para comprar: o stock chega para estes dias') : t('Sem produtos')}
+            movel={(p) => ({
+              titulo: p.nome,
+              nota: `${t('{n} em stock', { n: p.estoque })}, ${t('vende {n} por dia', { n: p.media_diaria.toLocaleString('pt-PT') })}`,
+              extra: (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <QuandoAcaba p={p} />
+                  <Tendencia tendencia={p.tendencia} />
+                  {p.dias_restantes !== null && <Etiqueta texto={t('confiança {n}', { n: t(p.confianca) })} cor={coresConfianca[p.confianca]} />}
+                </span>
+              ),
+              valor: p.sugestao > 0 ? contar(p.sugestao, '{n} unidade', '{n} unidades') : '—',
+              porBaixo: verCusto && p.custo_sugestao !== undefined && p.sugestao > 0 && formatarKz(p.custo_sugestao),
+            })}
             colunas={[
               { titulo: t('Produto'), mostrar: (p) => <><span className="font-semibold">{p.nome}</span><span className="block text-xs text-gray-600">{p.categoria ?? t('Sem categoria')}</span></> },
               { titulo: t('Stock'), direita: true, mostrar: (p) => p.estoque },
@@ -103,11 +119,12 @@ export default function PrevisaoStock({ verCusto }: { verCusto: boolean }) {
             ]}
           />
           {verCusto && total > 0 && (
-            <p className="pt-4 mt-4 text-sm text-right text-gray-700 border-t border-gray-300">
+            <p className="pt-4 mt-4 max-md:hidden text-sm text-right text-gray-700 border-t border-gray-300">
               {t('Custo estimado da compra:')} <span className="font-bold text-gray-900">{formatarKz(total)}</span>
             </p>
           )}
         </div>
+        </>
       )}
     </div>
   )

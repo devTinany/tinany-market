@@ -7,6 +7,7 @@ import { useVendas } from '@/context/vendas'
 import { t } from '@/lib/idioma'
 import { useLeitor } from '@/lib/leitor'
 import { mensagemErro } from '@/services/api'
+import LerCamera from './LerCamera'
 
 interface PesquisaVendaProps {
   rotulo: string
@@ -52,7 +53,8 @@ export default function PesquisaVenda({ rotulo, valor, onMudar }: PesquisaVendaP
   }
 
   return (
-    <div className="max-w-md space-y-3">
+    <div className="space-y-3 md:max-w-md">
+      <div className="flex gap-2 *:first:flex-1 *:first:min-w-0">
       <Campo
         rotulo={rotulo}
         type="search"
@@ -61,6 +63,8 @@ export default function PesquisaVenda({ rotulo, valor, onMudar }: PesquisaVendaP
         onChange={(e) => { onMudar(e.target.value); setErro('') }}
         onKeyDown={aoCarregar}
       />
+      {podeVender && <LerCamera aoLer={ler} />}
+      </div>
       {adicionado && <p role="status" className="px-4 py-3 text-sm text-green-800 bg-green-100 rounded-lg">{adicionado} {t('no carrinho.')}</p>}
       <Alerta>{erro}</Alerta>
     </div>

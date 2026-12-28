@@ -60,7 +60,7 @@ export default function ListaConversas({ conversas, escolhida, onAbrir, onCriada
   const mensagens = procura.length >= 2 && resultados?.termo === procura ? resultados.mensagens : null
 
   return (
-    <aside className={`flex-col w-full min-h-0 border-r lg:w-80 shrink-0 bg-cizento border-linha ${className}`}>
+    <aside className={`flex-col w-full min-h-0 border-r lg:w-80 shrink-0 bg-cizento max-md:bg-white border-linha ${className}`}>
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-gray-700">{porLer === 0 ? t('Tudo lido') : t('{n} por ler', { n: porLer })}</p>
@@ -76,7 +76,7 @@ export default function ListaConversas({ conversas, escolhida, onAbrir, onCriada
             placeholder={t('Pesquisar conversas...')}
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
-            className="w-full py-2.5 pl-9 pr-3 text-sm bg-white border border-transparent rounded-lg focus:border-dour focus:outline-none focus:ring-1 focus:ring-dour"
+            className="w-full py-2.5 pl-9 pr-3 text-sm bg-white border border-transparent max-md:border-linha rounded-lg focus:border-dour focus:outline-none focus:ring-1 focus:ring-dour"
           />
         </div>
         <div className="flex justify-between gap-1">

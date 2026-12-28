@@ -1,14 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Boxes, Plus } from 'lucide-react'
+import { Boxes } from 'lucide-react'
 import AcoesLinha from '@/components/ui/AcoesLinha'
 import Alerta from '@/components/ui/Alerta'
-import Botao from '@/components/ui/Botao'
+import BotaoNovo from '@/components/ui/BotaoNovo'
 import Campo from '@/components/ui/Campo'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
+import Etiqueta from '@/components/ui/Etiqueta'
+import Filtros from '@/components/ui/Filtros'
 import Foto from '@/components/ui/Foto'
 import Modal from '@/components/ui/Modal'
 import Paginacao from '@/components/ui/Paginacao'
@@ -20,6 +22,7 @@ import { contar, t } from '@/lib/idioma'
 import { mensagemErro } from '@/services/api'
 import { eliminarProduto, pesquisarProdutos } from '@/services/produtos'
 import type { Categoria, FiltrosProduto, Fornecedor, PaginaProdutos, Produto } from '@/types'
+import FichaProduto from './FichaProduto'
 import FormProduto from './FormProduto'
 import StockProduto from './StockProduto'
 
@@ -43,6 +46,7 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
   const [dados, setDados] = useState<PaginaProdutos | null>(null)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState<{ aberto: boolean; produto: Produto | null }>({ aberto: false, produto: null })
+  const [ficha, setFicha] = useState<Produto | null>(null)
   const [stock, setStock] = useState<Produto | null>(null)
   const [aEliminar, setAEliminar] = useState<Produto | null>(null)
 
@@ -117,8 +121,9 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
 
   return (
     <section className="space-y-4">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-        <Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome ou código de barras')} value={filtros.nome} onChange={filtrar('nome')} />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end max-md:flex max-md:gap-2">
+        <div className="max-md:flex-1 max-md:min-w-0"><Campo rotulo={t('Pesquisar')} type="search" placeholder={t('Nome ou código de barras')} value={filtros.nome} onChange={filtrar('nome')} /></div>
+        <Filtros titulo={t('Filtros')} ativos={Boolean(filtros.categoria_id || filtros.situacao) || filtros.ordenar !== 'nome_asc'}>
         <Selecao rotulo={t('Categoria')} value={filtros.categoria_id} onChange={filtrar('categoria_id')} opcoes={[{ valor: '', texto: t('Todas') }, ...categorias.map((c) => ({ valor: c.id, texto: c.nome }))]} />
         <Selecao rotulo={t('Stock')} value={filtros.situacao} onChange={filtrar('situacao')} opcoes={[{ valor: '', texto: t('Todos') }, { valor: 'baixo', texto: t('Baixo') }, { valor: 'esgotado', texto: t('Esgotado') }]} />
         <Selecao
@@ -131,16 +136,26 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
             { valor: 'estoque_asc', texto: t('Menos stock') }, { valor: 'estoque_desc', texto: t('Mais stock') },
           ]}
         />
-        {podeEditar && (
-          <Botao onClick={() => setForm({ aberto: true, produto: null })} className="flex items-center justify-center gap-2"><Plus size={16} /> {t('Novo produto')}</Botao>
-        )}
+        </Filtros>
+        {podeEditar && <BotaoNovo onClick={() => setForm({ aberto: true, produto: null })}>{t('Novo produto')}</BotaoNovo>}
       </div>
 
       <Alerta>{erro}</Alerta>
       {!dados && !erro && <Carregando />}
       {dados && (
         <Cartao>
-          <Tabela colunas={colunas} linhas={dados.produtos} chave={(p) => p.id} vazio={t('Nenhum produto encontrado')} />
+          <Tabela colunas={colunas} linhas={dados.produtos} chave={(p) => p.id} vazio={t('Nenhum produto encontrado')}
+            movel={(p) => ({
+              figura: <Foto imagem={p.imagem} tamanho={42} />,
+              titulo: p.nome,
+              nota: p.categoria_nome ?? t('Sem categoria'),
+              valor: formatarKz(p.preco),
+              porBaixo: p.estoque > p.estoque_minimo
+                ? t('{n} em stock', { n: p.estoque })
+                : <Etiqueta texto={p.estoque === 0 ? 'Esgotado' : t('Restam {n}', { n: p.estoque })} cor={estadoStock(p).cor} />,
+              onClick: () => setFicha(p),
+            })}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-sm text-gray-600">
             <span>{contar(dados.total, '{n} produto', '{n} produtos')}</span>
             <Paginacao pagina={dados.pagina} total={dados.totalPaginas} onMudar={(pagina) => setFiltros({ ...filtros, pagina })} />
@@ -148,6 +163,18 @@ export default function ListaProdutos({ categorias, fornecedores, podeEditar, pe
         </Cartao>
       )}
 
+      <Modal aberto={ficha !== null} titulo={ficha?.nome ?? ''} onFechar={() => setFicha(null)}>
+        {ficha && (
+          <FichaProduto
+            produto={ficha}
+            estado={estadoStock(ficha)}
+            podeEditar={podeEditar}
+            onStock={() => { setFicha(null); setStock(ficha) }}
+            onEditar={() => { setFicha(null); setForm({ aberto: true, produto: ficha }) }}
+            onEliminar={() => { setFicha(null); setAEliminar(ficha) }}
+          />
+        )}
+      </Modal>
       <Modal aberto={form.aberto} titulo={form.produto ? t('Editar produto') : t('Novo produto')} onFechar={() => setForm({ aberto: false, produto: null })}>
         <FormProduto
           produto={form.produto}

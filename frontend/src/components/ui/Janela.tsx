@@ -28,7 +28,7 @@ export default function Janela({ aberta, titulo, onFechar, children, className }
       aria-label={titulo}
       onClose={onFechar}
       onClick={(e) => e.target === e.currentTarget && onFechar()}
-      className={`p-0 backdrop:bg-black/50 ${className}`}
+      className={`folha p-0 backdrop:bg-black/50 ${className}`}
     >
       <div className="p-6 h-full overflow-y-auto">
         <div className="flex items-center justify-between mb-5">

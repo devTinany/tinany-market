@@ -21,7 +21,7 @@ const perguntas = [
   ['Como falo com os colegas?', 'Em Notificações, Mensagens. Escolhe uma equipa, ou carrega em "Nova conversa" para falares só com uma pessoa.'],
   ['Como guardo uma encomenda?', 'Põe os produtos no carrinho e escolhe "Guardar como encomenda". O stock só baixa quando a entregares.'],
   ['Porque o dashboard mostra só as minhas vendas?', 'O gerente e o admin veem a loja toda. As outras contas veem apenas o que venderam.'],
-  ['Esqueci-me da senha. E agora?', 'Na entrada, carrega em "Esqueceste a tua palavra-passe?". Se não receberes o email, pede ao administrador uma senha nova.'],
+  ['Esqueci-me da senha. E agora?', 'Na entrada, carrega em "Esqueceste a tua palavra-passe?". Escreve o código de 6 números que chega ao teu email e escolhe a senha nova. Se não receberes o email, pede ao administrador uma senha nova.'],
 ]
 
 export default function SuportePage() {
@@ -37,13 +37,13 @@ export default function SuportePage() {
   }, [])
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t('Suporte')} caminho={[t('Suporte')]} voltar="/dashboard" />
       <div className="grid items-start gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         <section className="space-y-3 lg:col-span-2">
           <h2 className="font-bold text-gray-900">{t('Perguntas frequentes')}</h2>
           {perguntas.map(([pergunta, resposta]) => (
-            <details key={pergunta} className="group bg-cizento rounded-2xl">
+            <details key={pergunta} className="group bg-cizento caixa-movel sem-margem rounded-2xl">
               <summary className="flex items-center justify-between gap-4 p-5 text-sm font-semibold text-gray-900 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 {t(pergunta)}
                 <ChevronDown size={18} className="transition-transform shrink-0 group-open:rotate-180" />

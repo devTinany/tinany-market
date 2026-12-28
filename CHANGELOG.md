@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## Por lançar
+
+- Desenho próprio para telemóvel em todas as páginas, com menu em baixo
+- Leitura do código de barras com a câmara, nos navegadores que o permitem
+- Recuperação de senha com um código de 6 números, em vez de um link
+- Corrigido: as conversas do chat não abriam em inglês e francês
+
 ## 1.0.0, de 23/12/2026
 
 Primeira versão completa do Tinany Market, um sistema de ponto de venda para supermercados.

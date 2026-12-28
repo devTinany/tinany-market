@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
 import AcoesLinha from '@/components/ui/AcoesLinha'
 import Alerta from '@/components/ui/Alerta'
-import Botao from '@/components/ui/Botao'
+import BotaoNovo from '@/components/ui/BotaoNovo'
 import Carregando from '@/components/ui/Carregando'
 import Cartao from '@/components/ui/Cartao'
 import Confirmar from '@/components/ui/Confirmar'
@@ -54,7 +53,7 @@ export default function Promocoes() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-gray-600">{t('As promoções ativas são descontadas sozinhas no carrinho. Cada produto fica com a melhor.')}</p>
-        {podeEditar && <Botao onClick={() => setForm({ aberto: true, promocao: null })} className="flex items-center gap-2"><Plus size={16} /> {t('Nova promoção')}</Botao>}
+        {podeEditar && <BotaoNovo onClick={() => setForm({ aberto: true, promocao: null })}>{t('Nova promoção')}</BotaoNovo>}
       </div>
       <Alerta>{erro}</Alerta>
       {!promocoes && !erro && <Carregando />}

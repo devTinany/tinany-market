@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Download, Printer } from 'lucide-react'
 import Alerta from '@/components/ui/Alerta'
 import Botao from '@/components/ui/Botao'
@@ -10,6 +11,7 @@ import Modal from '@/components/ui/Modal'
 import { useVendas } from '@/context/vendas'
 import { formatarData, formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
+import { useTelemovel } from '@/lib/telemovel'
 import { nomeMetodo } from '@/lib/vendas'
 import { mensagemErro } from '@/services/api'
 import { buscarLoja } from '@/services/loja'
@@ -18,6 +20,7 @@ import type { DetalheVenda } from '@/types'
 import Estado from './Estado'
 import FormCancelar from './FormCancelar'
 import FormCobrar from './FormCobrar'
+import VendaPaga from './VendaPaga'
 
 interface DetalheFaturaProps {
   id: number
@@ -26,10 +29,13 @@ interface DetalheFaturaProps {
 
 export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
   const { pode } = useVendas()
+  const telemovel = useTelemovel()
+  // no telemovel, quem acaba a venda passa logo a cobranca
+  const cobrarLogo = useSearchParams().has('cobrar')
   const [venda, setVenda] = useState<DetalheVenda | null>(null)
   const [versao, setVersao] = useState(0)
   const [erro, setErro] = useState('')
-  const [janela, setJanela] = useState<'cobrar' | 'cancelar' | null>(null)
+  const [janela, setJanela] = useState<'cobrar' | 'cancelar' | 'paga' | null>(cobrarLogo ? 'cobrar' : null)
   const [troco, setTroco] = useState<number | null>(null)
 
   useEffect(() => {
@@ -68,6 +74,7 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
   async function cobrada(valor: number) {
     setTroco(valor)
     atualizar()
+    if (telemovel) setJanela('paga')
     const loja = await buscarLoja().catch(() => null)
     if (loja?.imprimir_sozinho) await imprimir()
   }
@@ -148,8 +155,11 @@ export default function DetalheFatura({ id, onMudou }: DetalheFaturaProps) {
         )}
       </div>
 
-      <Modal aberto={janela === 'cobrar'} titulo={t('Cobrar')} onFechar={() => setJanela(null)}>
+      <Modal aberto={janela === 'cobrar' && venda.status === 'pendente'} titulo={t('Cobrar')} onFechar={() => setJanela((j) => (j === 'cobrar' ? null : j))}>
         <FormCobrar venda={venda} onCobrada={cobrada} />
+      </Modal>
+      <Modal aberto={janela === 'paga'} titulo={t('Venda paga')} onFechar={() => setJanela(null)}>
+        <VendaPaga numero={venda.numero_venda} total={venda.total} troco={troco ?? 0} erro={erro} onImprimir={imprimir} onDescarregar={recibo} />
       </Modal>
       <Modal aberto={janela === 'cancelar'} titulo={t('Cancelar venda')} onFechar={() => setJanela(null)}>
         <FormCancelar venda={venda} onCancelada={atualizar} />

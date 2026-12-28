@@ -72,8 +72,9 @@ jobs:
         run: docker compose up -d --build --wait
       - name: Ver se o site e a api respondem
         run: |
-          curl -fsS -o /dev/null http://localhost:4001
-          curl -fsS http://localhost:4000/docs/ | grep -q "Tinany Market API"
+          # o contentor liga antes de o site estar pronto, por isso tenta ate um minuto
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:4001
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:4000/docs/ | grep -q "Tinany Market API"
           # a demonstracao enche a base uns segundos depois de ligar, as vezes demora mais
           for i in $(seq 1 60); do
             docker compose logs backend | grep -q "Dados de demonstração repostos" && break

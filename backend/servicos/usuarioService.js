@@ -8,6 +8,7 @@ const { lerPreferencias } = require("./preferenciaService")
 const { apagarFicheiro } = require("./imagemService")
 const { entrarNaLoja } = require("./chatService")
 const { contar, esquecer } = require("./tentativas")
+const { garantirTabela, apagarRecuperacoes } = require("./recuperacaoService")
 
 // sem conta compara na mesma, para o tempo nao dizer se o email existe
 const hashVazio = bcrypt.hashSync("sem conta", 10)
@@ -60,6 +61,7 @@ async function listarUsuarios() {
 async function alterarConta(id, { nome, email, senha, nivelId, bloqueado }, adminId) {
     let nivel = await lerNivel(nivelId)
     let senhaHash = senha ? await bcrypt.hash(senha, 10) : null
+    await garantirTabela()
 
     await semRepetidos(() => transacao(async (con) => {
         let [contas] = await con.query("select tipo, senha, bloqueado from usuarios where id = ? for update", [id])
@@ -76,7 +78,7 @@ async function alterarConta(id, { nome, email, senha, nivelId, bloqueado }, admi
 
         // quem fica sem acesso ou com outra senha tem de sair
         if (bloqueado || (senhaHash && id !== adminId)) await terminarSessoes(id, "", con)
-        if (bloqueado || senhaHash) await con.query("delete from recuperacoes_senha where usuario_id = ?", [id])
+        if (bloqueado || senhaHash) await apagarRecuperacoes(con, id)
     }))
     esquecerAcessos()
 }
@@ -149,9 +151,10 @@ async function mudarSenha(id, atual, nova, sessaoId) {
     let { certa } = await confirmarSenha(id, atual)
     if (!certa) throw erroPedido("a senha atual não está certa")
     let senhaHash = await bcrypt.hash(nova, 10)
+    await garantirTabela()
     await transacao(async (con) => {
         await con.query("update usuarios set senha = ? where id = ?", [senhaHash, id])
-        await con.query("delete from recuperacoes_senha where usuario_id = ?", [id])
+        await apagarRecuperacoes(con, id)
         await terminarSessoes(id, sessaoId, con)
     })
     esquecerAcessos()

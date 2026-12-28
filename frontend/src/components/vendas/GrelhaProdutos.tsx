@@ -45,7 +45,7 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
     <div className="space-y-5">
       <Alerta>{erroCarrinho}</Alerta>
       {dados.produtos.length === 0 && <p className="text-sm text-gray-500">{t('Nenhum produto encontrado.')}</p>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 max-md:gap-2.5">
         {dados.produtos.map((p) => {
           const noCarrinho = carrinho.itens.find((i) => i.produto_id === p.id)?.quantidade ?? 0
           return (
@@ -54,10 +54,11 @@ export default function GrelhaProdutos({ nome, categoriaId }: GrelhaProdutosProp
               selecionado={noCarrinho > 0}
               desativado={!pode('vendas.criar') || noCarrinho >= p.estoque}
               onClick={() => adicionar(p.id)}
-              className="flex flex-col items-center gap-2 text-center"
+              className="relative flex flex-col items-center gap-2 text-center max-md:items-stretch max-md:text-left max-md:gap-1"
             >
-              <Foto imagem={p.imagem} tamanho={88} />
-              <span className="text-sm font-bold text-center text-gray-900">{p.nome}</span>
+              <span className="max-md:flex max-md:justify-center max-md:mb-1 max-md:rounded-[10px] max-md:bg-cizento"><Foto imagem={p.imagem} tamanho={88} /></span>
+              {noCarrinho > 0 && <span aria-hidden className="absolute flex items-center justify-center h-[26px] min-w-[26px] px-1.5 text-sm font-bold rounded-full top-2 right-2 bg-dour text-[#1a1a1a] md:hidden">{noCarrinho}</span>}
+              <span className="text-sm font-bold text-center text-gray-900 max-md:flex-1 max-md:text-left">{p.nome}</span>
               <span className={`text-xs ${noCarrinho > 0 ? 'text-gray-900' : 'text-gray-600'}`}>
                 {p.estoque === 0 ? t('Esgotado') : noCarrinho > 0 ? t('{n} no carrinho', { n: noCarrinho }) : t('{n} em stock', { n: p.estoque })}
               </span>

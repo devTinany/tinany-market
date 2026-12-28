@@ -76,7 +76,7 @@ export default function Escrever({ conversa, onEnviada }: { conversa: number; on
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); enviar() }} className="relative p-3 space-y-2 border-t border-linha">
+    <form onSubmit={(e) => { e.preventDefault(); enviar() }} className="relative p-3 space-y-2 border-t border-linha max-md:pb-[calc(12px+env(safe-area-inset-bottom))]">
       <Alerta>{erro}</Alerta>
       {ficheiro && (
         <p className="flex items-center max-w-full gap-2 px-3 py-2 text-sm text-gray-900 rounded-lg bg-cizento w-fit">

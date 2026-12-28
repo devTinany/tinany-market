@@ -31,6 +31,11 @@ export default function ResumoCaixa({ caixa }: { caixa: DetalheCaixa }) {
         linhas={caixa.movimentos}
         chave={(m) => m.id}
         vazio={t('Ainda não há movimentos')}
+        movel={(m) => ({
+          titulo: (m.descricao && (traduzirServidor(m.descricao) ?? m.descricao)) || (m.tipo === 'entrada' ? t('Entrada') : t('Saída')),
+          nota: formatarData(m.criado_em),
+          valor: <span className={m.tipo === 'saida' ? 'text-red-600' : ''}>{m.tipo === 'saida' && '- '}{formatarKz(m.valor)}</span>,
+        })}
         colunas={[
           { titulo: t('Movimento'), mostrar: (m) => <><span className="font-semibold">{(m.descricao && (traduzirServidor(m.descricao) ?? m.descricao)) || (m.tipo === 'entrada' ? t('Entrada') : t('Saída'))}</span><span className="block text-xs text-gray-600">{formatarData(m.criado_em)}</span></> },
           { titulo: t('Valor'), direita: true, mostrar: (m) => <span className={`whitespace-nowrap ${m.tipo === 'saida' ? 'text-red-600' : ''}`}>{m.tipo === 'saida' && '- '}{formatarKz(m.valor)}</span> },

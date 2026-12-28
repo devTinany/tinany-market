@@ -1,19 +1,25 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
+import Topo from '@/components/layout/Topo'
 import { t } from '@/lib/idioma'
 
 interface CabecalhoPaginaProps {
   titulo: string
   caminho: string[]
   voltar: string
+  // quando no telemovel o titulo ou a volta sao outros
+  tituloMovel?: string
+  voltarMovel?: string
   children?: ReactNode
 }
 
-export default function CabecalhoPagina({ titulo, caminho, voltar, children }: CabecalhoPaginaProps) {
+export default function CabecalhoPagina({ titulo, caminho, voltar, tituloMovel, voltarMovel, children }: CabecalhoPaginaProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 mb-6">
-      <div>
+    <>
+    <Topo titulo={tituloMovel ?? titulo} voltar={voltarMovel ?? voltar} />
+    <header className={`flex flex-wrap items-end justify-between gap-4 mb-6 max-md:mb-0 ${children ? '' : 'max-md:hidden'}`}>
+      <div className="hidden md:block">
         <div className="flex items-center gap-4 mb-2">
           <Link href={voltar} aria-label={t('Voltar')} className="px-3 py-1.5 bg-cizento hover:bg-cizento-escuro rounded-lg transition-colors">
             <ArrowLeft size={18} />
@@ -31,5 +37,6 @@ export default function CabecalhoPagina({ titulo, caminho, voltar, children }: C
       </div>
       {children}
     </header>
+    </>
   )
 }

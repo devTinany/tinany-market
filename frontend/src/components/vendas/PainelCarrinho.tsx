@@ -10,19 +10,21 @@ import Modal from '@/components/ui/Modal'
 import { useVendas } from '@/context/vendas'
 import { formatarKz } from '@/lib/formatos'
 import { t } from '@/lib/idioma'
+import { useTelemovel } from '@/lib/telemovel'
 import EscolherCliente from './EscolherCliente'
 import FormEncomenda from './FormEncomenda'
 
 export default function PainelCarrinho() {
   const { carrinho, erro, adicionar, retirar, limpar, finalizar } = useVendas()
   const router = useRouter()
+  const telemovel = useTelemovel()
   const [ocupado, setOcupado] = useState(false)
   const [encomenda, setEncomenda] = useState(false)
 
   async function concluir() {
     setOcupado(true)
     const id = await finalizar()
-    if (id) router.push(`/dashboard/vendas/faturas?venda=${id}`)
+    if (id) router.push(`/dashboard/vendas/faturas?venda=${id}${telemovel ? '&cobrar=1' : ''}`)
     else setOcupado(false)
   }
 
@@ -39,8 +41,8 @@ export default function PainelCarrinho() {
     <div className="space-y-6">
       <ul className="divide-y divide-gray-300">
         {carrinho.itens.map((item) => (
-          <li key={item.produto_id} className="flex items-center gap-3 py-3">
-            <Foto imagem={item.imagem} tamanho={44} />
+          <li key={item.produto_id} className="flex items-center gap-3 py-3 max-md:gap-1.5">
+            <span className="max-md:hidden"><Foto imagem={item.imagem} tamanho={44} /></span>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{item.nome}</p>
               <p className="text-xs text-gray-600">
@@ -49,10 +51,10 @@ export default function PainelCarrinho() {
               </p>
               {item.promocao && <p className="text-xs font-semibold text-dourado truncate">{item.promocao}</p>}
             </div>
-            <button type="button" onClick={() => retirar(item.produto_id)} aria-label={t('Menos um {nome}', { nome: item.nome })} className="p-2 rounded-lg bg-white hover:bg-gray-100"><Minus size={14} /></button>
+            <button type="button" onClick={() => retirar(item.produto_id)} aria-label={t('Menos um {nome}', { nome: item.nome })} className="p-2 max-md:p-3 rounded-lg bg-white max-md:bg-cizento hover:bg-gray-100"><Minus size={14} /></button>
             <span className="w-8 text-center text-sm font-semibold">{item.quantidade}</span>
-            <button type="button" onClick={() => adicionar(item.produto_id)} disabled={item.quantidade >= item.estoque} aria-label={t('Mais um {nome}', { nome: item.nome })} className="p-2 rounded-lg bg-dour text-white hover:bg-[#9a7420] disabled:opacity-50"><Plus size={14} /></button>
-            <button type="button" onClick={() => retirar(item.produto_id, true)} aria-label={t('Tirar {nome}', { nome: item.nome })} className="p-2 rounded-lg text-red-600 hover:bg-white"><Trash2 size={14} /></button>
+            <button type="button" onClick={() => adicionar(item.produto_id)} disabled={item.quantidade >= item.estoque} aria-label={t('Mais um {nome}', { nome: item.nome })} className="p-2 max-md:p-3 rounded-lg bg-dour text-white hover:bg-[#9a7420] disabled:opacity-50"><Plus size={14} /></button>
+            <button type="button" onClick={() => retirar(item.produto_id, true)} aria-label={t('Tirar {nome}', { nome: item.nome })} className="p-2 max-md:p-3 rounded-lg text-red-600 hover:bg-white"><Trash2 size={14} /></button>
           </li>
         ))}
       </ul>

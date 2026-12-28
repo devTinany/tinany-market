@@ -52,7 +52,7 @@ export default function EscolherCliente({ opcional = true }: { opcional?: boolea
 
   return (
     <div className="space-y-2">
-      <Campo rotulo={opcional ? t('Cliente (opcional)') : t('Cliente')} type="search" placeholder={t('Nome, telefone ou NIF')} value={termo} onChange={(e) => setTermo(e.target.value)} />
+      <Campo rotulo={opcional ? t('Cliente (opcional)') : t('Cliente')} comNome type="search" placeholder={t('Nome, telefone ou NIF')} value={termo} onChange={(e) => setTermo(e.target.value)} />
       {procura && resultado?.termo === procura && (
         <ul className="overflow-hidden bg-white divide-y divide-gray-200 rounded-lg">
           {resultado.clientes.map((c) => (

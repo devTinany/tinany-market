@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt")
 const conexao = require("../database/conexao")
 const { senhaValida } = require("../servicos/validar")
+const { garantirTabela, apagarRecuperacoes } = require("../servicos/recuperacaoService")
 const abrirPerguntas = require("./perguntar")
 
 // muda a senha de uma conta sem precisar do email, e termina as sessoes dela
@@ -19,7 +20,8 @@ async function novaSenha() {
 
         await conexao.query("update usuarios set senha = ? where id = ?", [await bcrypt.hash(senha, 10), conta.id])
         await conexao.query("delete from sessoes where usuario_id = ?", [conta.id])
-        await conexao.query("delete from recuperacoes_senha where usuario_id = ?", [conta.id])
+        await garantirTabela()
+        await apagarRecuperacoes(conexao, conta.id)
         console.log("Senha mudada: " + conta.nome)
     } catch (erro) {
         console.error("Erro: " + erro.message)

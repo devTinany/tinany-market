@@ -46,7 +46,7 @@ export default function Checkout() {
 
   return (
     <Seccao titulo={t('Configurações de Checkout')} texto={t('Vale para toda a loja. Só o administrador pode mudar.')}>
-      <form onSubmit={(e) => { e.preventDefault(); guardar(async () => setLoja(await guardarLoja(loja))) }} className="p-6 space-y-6 bg-white rounded-xl">
+      <form onSubmit={(e) => { e.preventDefault(); guardar(async () => setLoja(await guardarLoja(loja))) }} className="caixa-movel entra p-6 space-y-6 bg-white rounded-xl">
         <div>
           <h3 className="text-sm font-semibold text-gray-900">{t('Métodos de pagamento')}</h3>
           <ul className="divide-y divide-gray-200">

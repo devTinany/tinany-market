@@ -46,9 +46,9 @@ function Produtos() {
   const atualizar = () => setVersao((v) => v + 1)
 
   return (
-    <div className="p-6">
+    <div className="px-4 pb-4 md:p-6">
       <CabecalhoPagina titulo={t(separador)} caminho={separador === 'Produtos' ? [t('Produtos')] : [t('Produtos'), t(separador)]} voltar="/dashboard" />
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <Separadores itens={separadores} ativo={separador} onMudar={setSeparador} />
         <Alerta>{erro}</Alerta>
         {separador === 'Produtos' && <ListaProdutos key={pesquisa} pesquisa={pesquisa} categorias={categorias} fornecedores={fornecedores} podeEditar={podeEditar} onMudou={atualizar} />}

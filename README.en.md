@@ -26,7 +26,9 @@ The cash register opens and closes with every movement recorded. There are custo
 
 The dashboard shows revenue, profit and sales, and updates by itself on every sale. The reports have charts by period and by payment method.
 
-Everyone signs in with their own account, with an access level: admin, manager, cashier or operator. The system records who changed prices, stock, accounts, permissions or the cash register, with the value before and after. Login locks after 5 wrong attempts and passwords can be recovered by email.
+Everyone signs in with their own account, with an access level: admin, manager, cashier or operator. The system records who changed prices, stock, accounts, permissions or the cash register, with the value before and after. Login locks after 5 wrong attempts and passwords can be recovered with a 6-digit code sent by email.
+
+On phones the system has its own layout, with the menu at the bottom and everything the desktop version has.
 
 The system is in Portuguese, English and French, and the receipt comes out in the seller's language. It also has WhatsApp messages to customers, an internal team chat and automatic database backups.
 
@@ -103,13 +105,14 @@ cd backend
 npm test
 ```
 
-There are 198 tests, split like this:
+There are 208 tests, split like this:
 
 | Group | Tests | What they check |
 |---|---|---|
 | Security | 137 | Every private route refuses requests without a session; forged tokens, malicious SQL and files, and too many requests are blocked |
 | Stock forecast | 13 | The sales average, the days left and how much to buy, with more weight on the last week |
 | Audit log | 10 | Every change is recorded with the value before and after, and passwords are never stored |
+| Password recovery | 10 | The emailed code works once, expires and stops working after several wrong attempts |
 | Idempotency | 8 | The same sale sent twice, even at the same time, is only saved once |
 | Login | 8 | Logging in, logging out and the account locked after 5 wrong attempts |
 | Real time | 7 | The dashboard is told about every sale, without receiving the sale's data |

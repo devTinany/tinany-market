@@ -3,7 +3,7 @@ const verificarToken = require("../middleware/auth")
 const { responderErro } = require("../servicos/erros")
 const { loginUsuario } = require("../servicos/usuarioService")
 const { criarSessao, terminarSessao } = require("../servicos/sessaoService")
-const { emailLigado, pedirRecuperacao, usarRecuperacao } = require("../servicos/recuperacaoService")
+const { emailLigado, pedirRecuperacao, confirmarCodigo, usarRecuperacao } = require("../servicos/recuperacaoService")
 const { contar, descontar, esquecer } = require("../servicos/tentativas")
 const { texto, emailValido, senhaValida } = require("../servicos/validar")
 
@@ -52,12 +52,30 @@ router.post("/recuperar-senha", (req, res) => {
         return responderErro(res, erro, "erro ao recuperar a senha")
     }
     pedirRecuperacao(email).catch(erro => console.error("erro ao enviar o email de recuperação:", erro.message))
-    res.status(200).json({ mensagem: "Se houver uma conta com esse email, vais receber um link dentro de minutos." })
+    res.status(200).json({ mensagem: "Se houver uma conta com esse email, vais receber um código dentro de minutos." })
+})
+
+// devolve a chave que serve para mudar a senha
+router.post("/confirmar-codigo", async (req, res) => {
+    let email = texto(req.body?.email)
+    let codigo = texto(req.body?.codigo)
+    if (!emailValido(email) || !/^\d{6}$/.test(codigo)) return res.status(400).json({ mensagem: "o código tem 6 números" })
+    let daConta = `codigo|${email.toLowerCase()}`
+    try {
+        // o limite por email conta mesmo que se peca outro codigo
+        contar(daConta, 15)
+        contar(`codigo|${req.ip}`, 30)
+        let chave = await confirmarCodigo(email, codigo)
+        esquecer(daConta)
+        res.status(200).json({ chave })
+    } catch (erro) {
+        responderErro(res, erro, "erro ao confirmar o código")
+    }
 })
 
 router.post("/nova-senha", async (req, res) => {
     let { codigo, senha } = req.body || {}
-    if (typeof codigo !== "string" || !/^[0-9a-f]{64}$/.test(codigo)) return res.status(400).json({ mensagem: "este link já não é válido, pede outro" })
+    if (typeof codigo !== "string" || !/^[0-9a-f]{64}$/.test(codigo)) return res.status(400).json({ mensagem: "o pedido já não é válido, pede outro código" })
     if (!senhaValida(senha)) return res.status(400).json({ mensagem: "a senha deve ter entre 8 e 72 caracteres" })
     try {
         await usarRecuperacao(codigo, senha)

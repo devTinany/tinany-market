@@ -1,10 +1,13 @@
 'use client'
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Abertura from "@/components/entrada/Abertura";
+import EntradaMovel from "@/components/entrada/EntradaMovel";
 import { useAuth } from "@/context/AuthContext";
 import { t } from "@/lib/idioma";
+import { useTelemovel } from "@/lib/telemovel";
 import { mensagemErro } from "@/services/api";
 
 // so no site de demonstracao
@@ -19,9 +22,22 @@ export default function LoginPage() {
 
   const { login, usuario, carregando: authCarregando } = useAuth();
   const router = useRouter();
+  const telemovel = useTelemovel();
+  // no telemovel a animacao acaba antes de mudar de pagina
+  const aDespedir = useRef(false);
+  const [aAbrir, setAAbrir] = useState(true);
+
+  // a abertura do telemovel so se ve uma vez em cada visita
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      sessionStorage.setItem("aberto", "1");
+      setAAbrir(false);
+    }, sessionStorage.getItem("aberto") ? 0 : 1700);
+    return () => clearTimeout(espera);
+  }, []);
 
   useEffect(() => {
-    if (!authCarregando && usuario) {
+    if (!authCarregando && usuario && !aDespedir.current) {
       router.push("/dashboard");
     }
   }, [usuario, authCarregando, router]);
@@ -44,12 +60,34 @@ export default function LoginPage() {
     }
   }
 
+  async function entrarMovel(comEmail: string, comSenha: string) {
+    aDespedir.current = true;
+    try {
+      await login(comEmail, comSenha);
+      return "";
+    } catch (error) {
+      aDespedir.current = false;
+      return mensagemErro(error, "Erro ao fazer login.");
+    }
+  }
+
+  // sempre no mesmo sitio, para a animacao nao recomecar
+  const abertura = <div key="abertura" className="md:hidden"><Abertura aSair={!aAbrir} /></div>;
+
   if (authCarregando) {
     return (
+      <>
+      {abertura}
       <main className="bg-cizento min-h-screen w-full flex flex-col justify-center items-center">
         <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-dour"></div>
       </main>
+      </>
     );
+  }
+
+  if (telemovel) {
+    const demo = demoEmail && demoSenha ? { email: demoEmail, senha: demoSenha } : null;
+    return <>{abertura}<EntradaMovel onEntrar={entrarMovel} onPronto={() => router.push("/dashboard")} demo={demo} /></>;
   }
 
   return (
